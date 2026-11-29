@@ -1,0 +1,307 @@
+# Generated from Red Scripts scripts.yaml (starters + quickchat). Do not edit by hand.
+
+[[no]]
+name = "Samtalestartere"
+items = [
+    ["Aktivitet", "hva synes du er den aller artigste speideraktiviteten?"],
+    ["Tur", "når var du sist på speidertur? :)"],
+    ["Mat", "hva er din favorittmat?"],
+    ["Turmat", "hva er det beste du har laget på bål?"],
+    ["Merke", "hvilket aktivitetsmerke er ditt favorittmerke?"],
+    ["Lek", "hvilken lek er din favorittlek i speideren?"],
+    ["Jobb", "hva har du lyst til å jobbe med når du blir stor?"],
+    ["Leir", "har du vært på speiderleir? Hva er det beste med å være på leir?"],
+    ["Dyr", "hva er ditt favorittdyr?"],
+    ["Sang", "hvilken sang liker du best å synge rundt bålet?"],
+    ["Bål", "hva liker du best å gjøre ved bålet?"],
+    ["Knute", "hvilken knute er du best på?"],
+    ["Gruppe", "hva heter speidergruppa di, og hvor holder dere til?"],
+    ["Hobby", "hva liker du aller best å gjøre på fritida?"],
+    ["Film", "hvilken film har du sett i det siste som du kan anbefale?"],
+    ["Sport", "driver du med noe sport ved siden av speideren?"],
+    ["Natur", "hva er det fineste stedet du har vært i naturen?"],
+    ["Telt", "har du sovet i telt? Hvordan gikk det? :)"],
+]
+
+[[no]]
+name = "Hilsen"
+items = [
+    ["Velkommen", "Velkommen til {chan}! Hyggelig at du er her :)"],
+    ["Hei", "Hei og hallo! Fint å se deg her i {chan}"],
+    ["Ny her", "Er du ny her? Spør gjerne om hva som helst, vi hjelper deg :)"],
+    ["God dag", "God dag, speidervenner! Hvordan går det med dere i dag?"],
+    ["Hyggelig", "Så hyggelig at du kom innom {chan} i dag!"],
+    ["Tilbake", "Velkommen tilbake! Så fint å se deg igjen :)"],
+]
+
+[[no]]
+name = "Regler"
+items = [
+    ["Reglene", "Husk å lese reglene våre på https://www.scoutlink.net/rules"],
+    ["Sikkerhet", "Les sikkerhetsinformasjonen på https://www.scoutlink.net/safety/ før du chatter"],
+    ["Personlig info", "Ikke del telefonnummer, adresse eller passord i chatten, hverken her eller privat"],
+    ["Vær snill", "Husk å være snill og høflig mot alle i {chan}"],
+    ["Stygt språk", "Stygt språk hører ikke hjemme her, takk for at du holder tonen god"],
+    ["Fremmede", "Møt aldri noen du har truffet på nettet uten at en voksen vet om det"],
+]
+
+[[no]]
+name = "Hjelp"
+items = [
+    ["Trenger hjelp", "Trenger du hjelp? Skriv i kanalen #help, så kommer en voksen og hjelper deg"],
+    ["Bli med", "Du kan bli med i en kanal ved å skrive /join og navnet, for eksempel /join #scandinavia"],
+    ["Kallenavn", "Vil du ha et eget kallenavn? Skriv /nick og navnet du vil ha, for eksempel /nick Ola"],
+    ["Registrere", "Du kan registrere kallenavnet ditt med /msg NickServ REGISTER passord e-post, men spør en voksen først"],
+    ["Annet språk", "Vil du snakke et annet språk? Skriv /list for å se alle kanalene"],
+    ["Spørsmål", "Har du et spørsmål om ScoutLink? Se https://www.scoutlink.net eller spør her i kanalen"],
+]
+
+[[no]]
+name = "Hold praten i gang"
+items = [
+    ["Fortell", "Fortell gjerne litt om speidergruppa di, det vil vi gjerne høre!"],
+    ["Så flott", "Så flott! Fortell mer :)"],
+    ["Hva synes dere", "Hva synes dere andre? Alle er velkomne til å bli med i praten!"],
+    ["Stille", "Det ble litt stille her, hva har dere gjort på speideren i det siste?"],
+    ["Bra jobbet", "Bra jobbet, alle sammen, dere er flotte!"],
+    ["Takk", "Takk for at du er så hyggelig å prate med :)"],
+]
+
+[[no]]
+name = "Farvel"
+items = [
+    ["Hadet", "Hadet bra! Takk for praten, kom gjerne tilbake snart :)"],
+    ["God natt", "God natt og sov godt!"],
+    ["Må gå", "Jeg må dessverre gå nå, ha det gøy videre, alle sammen!"],
+    ["Snakkes", "Snakkes snart! Ha en fin dag :)"],
+    ["Vær beredt", "Ha en fin tur videre, og vær beredt!"],
+]
+
+[[da]]
+name = "Samtalestartere"
+items = [
+    ["Aktivitet", "hvad synes du er den sjoveste spejderaktivitet?"],
+    ["Tur", "hvornår var du sidst på spejdertur? :)"],
+    ["Mad", "hvad er din yndlingsmad?"],
+    ["Turmad", "hvad er det bedste du har lavet over bål?"],
+    ["Mærke", "hvilket aktivitetsmærke er dit yndlingsmærke?"],
+    ["Spil", "hvilken leg er din yndlingsleg til spejder?"],
+    ["Job", "hvad vil du arbejde med, når du bliver stor?"],
+    ["Lejr", "har du været på spejderlejr? Hvad er det bedste ved at være på lejr?"],
+    ["Dyr", "hvad er dit yndlingsdyr?"],
+    ["Sang", "hvad er din yndlingssang at synge ved bålet?"],
+    ["Bål", "hvad kan du bedst lide at lave ved bålet?"],
+    ["Knob", "hvilket knob er du bedst til?"],
+    ["Gruppe", "hvad hedder din spejdergruppe, og hvor ligger den?"],
+    ["Hobby", "hvad kan du allerbedst lide at lave i din fritid?"],
+    ["Film", "hvilken film har du set for nylig, som du kan anbefale?"],
+    ["Sport", "dyrker du nogen sport ved siden af spejder?"],
+    ["Natur", "hvad er det flotteste sted, du har været i naturen?"],
+    ["Telt", "har du sovet i telt? Hvordan gik det? :)"],
+]
+
+[[da]]
+name = "Hilsen"
+items = [
+    ["Velkommen", "Velkommen til {chan}! Det er hyggeligt, at du er her :)"],
+    ["Hej", "Hej og goddag! Dejligt at se dig her i {chan}"],
+    ["Ny her", "Er du ny her? Spørg endelig om hvad som helst, vi hjælper dig :)"],
+    ["God dag", "God dag, spejdervenner! Hvordan går det med jer i dag?"],
+    ["Hyggeligt", "Hvor er det hyggeligt, at du kiggede forbi {chan} i dag!"],
+    ["Tilbage", "Velkommen tilbage! Dejligt at se dig igen :)"],
+]
+
+[[da]]
+name = "Regler"
+items = [
+    ["Reglerne", "Husk at læse vores regler på https://www.scoutlink.net/rules"],
+    ["Sikkerhed", "Læs sikkerhedsinformationen på https://www.scoutlink.net/safety/ før du chatter"],
+    ["Personlig info", "Del aldrig telefonnummer, adresse eller adgangskode i chatten, hverken her eller privat"],
+    ["Vær sød", "Husk at være sød og høflig over for alle i {chan}"],
+    ["Grimt sprog", "Grimt sprog hører ikke til her, tak fordi du holder tonen god"],
+    ["Fremmede", "Mød aldrig nogen, du har truffet på nettet, uden at en voksen ved det"],
+]
+
+[[da]]
+name = "Hjælp"
+items = [
+    ["Brug for hjælp", "Har du brug for hjælp? Skriv i kanalen #help, så kommer en voksen og hjælper dig"],
+    ["Kom med", "Du kan komme ind i en kanal ved at skrive /join og navnet, for eksempel /join #scandinavia"],
+    ["Kaldenavn", "Vil du have et eget kaldenavn? Skriv /nick og det navn, du vil have, for eksempel /nick Ole"],
+    ["Registrere", "Du kan registrere dit kaldenavn med /msg NickServ REGISTER adgangskode e-mail, men spørg en voksen først"],
+    ["Andet sprog", "Vil du tale et andet sprog? Skriv /list for at se alle kanalerne"],
+    ["Spørgsmål", "Har du et spørgsmål om ScoutLink? Se https://www.scoutlink.net eller spørg her i kanalen"],
+]
+
+[[da]]
+name = "Hold snakken i gang"
+items = [
+    ["Fortæl", "Fortæl endelig lidt om din spejdergruppe, det vil vi gerne høre!"],
+    ["Hvor flot", "Hvor flot! Fortæl mere :)"],
+    ["Hvad synes I", "Hvad synes I andre? Alle er velkomne til at være med i snakken!"],
+    ["Stille", "Det blev lidt stille her, hvad har I lavet i spejder på det seneste?"],
+    ["Godt klaret", "Godt klaret, alle sammen, I er seje!"],
+    ["Tak", "Tak fordi du er så rar at snakke med :)"],
+]
+
+[[da]]
+name = "Farvel"
+items = [
+    ["Farvel", "Farvel og tak for snakken, kom endelig snart igen :)"],
+    ["Godnat", "Godnat og sov godt!"],
+    ["Må gå", "Jeg må desværre gå nu, god fornøjelse videre, alle sammen!"],
+    ["Vi ses", "Vi ses snart! Hav en dejlig dag :)"],
+    ["Vær beredt", "God tur videre, og vær beredt!"],
+]
+
+[[sv]]
+name = "Samtalsstartare"
+items = [
+    ["Aktivitet", "vad tycker du är den roligaste scoutaktiviteten?"],
+    ["Tur", "när var du senast på hajk? :)"],
+    ["Mat", "vad är din favoritmat?"],
+    ["Turmat", "vad är det godaste du har lagat över lägereld?"],
+    ["Märke", "vilket aktivitetsmärke är ditt favoritmärke?"],
+    ["Spel", "vilken lek är din favoritlek på scouterna?"],
+    ["Jobb", "vad vill du jobba med när du blir stor?"],
+    ["Läger", "har du varit på scoutläger? Vad är det bästa med att vara på läger?"],
+    ["Djur", "vilket är ditt favoritdjur?"],
+    ["Sång", "vilken sång tycker du bäst om att sjunga vid lägerelden?"],
+    ["Eld", "vad tycker du är roligast att göra vid lägerelden?"],
+    ["Knop", "vilken knop är du bäst på?"],
+    ["Kår", "vad heter din scoutkår, och var håller ni till?"],
+    ["Hobby", "vad gör du helst på fritiden?"],
+    ["Film", "vilken film har du sett på sistone som du kan rekommendera?"],
+    ["Sport", "håller du på med någon sport vid sidan av scouterna?"],
+    ["Natur", "vilket är det finaste stället du har varit på i naturen?"],
+    ["Tält", "har du sovit i tält? Hur gick det? :)"],
+]
+
+[[sv]]
+name = "Hälsningar"
+items = [
+    ["Välkommen", "Välkommen till {chan}! Vad kul att du är här :)"],
+    ["Hej", "Hej och hallå! Roligt att se dig här i {chan}"],
+    ["Ny här", "Är du ny här? Fråga gärna vad som helst, vi hjälper dig :)"],
+    ["God dag", "God dag, scoutkompisar! Hur mår ni idag?"],
+    ["Vad kul", "Vad kul att du tittade in i {chan} idag!"],
+    ["Tillbaka", "Välkommen tillbaka! Kul att se dig igen :)"],
+]
+
+[[sv]]
+name = "Regler"
+items = [
+    ["Reglerna", "Kom ihåg att läsa våra regler på https://www.scoutlink.net/rules"],
+    ["Säkerhet", "Läs säkerhetsinformationen på https://www.scoutlink.net/safety/ innan du chattar"],
+    ["Personlig info", "Dela aldrig telefonnummer, adress eller lösenord i chatten, varken här eller privat"],
+    ["Var snäll", "Kom ihåg att vara snäll och artig mot alla i {chan}"],
+    ["Fult språk", "Fult språk hör inte hemma här, tack för att du håller en bra ton"],
+    ["Främlingar", "Träffa aldrig någon du bara känner från nätet utan att en vuxen vet om det"],
+]
+
+[[sv]]
+name = "Hjälp"
+items = [
+    ["Behöver hjälp", "Behöver du hjälp? Skriv i kanalen #help, så kommer en vuxen och hjälper dig"],
+    ["Gå med", "Du går med i en kanal genom att skriva /join och namnet, till exempel /join #scandinavia"],
+    ["Smeknamn", "Vill du ha ett eget smeknamn? Skriv /nick och namnet du vill ha, till exempel /nick Olle"],
+    ["Registrera", "Du kan registrera ditt smeknamn med /msg NickServ REGISTER lösenord e-post, men fråga en vuxen först"],
+    ["Annat språk", "Vill du prata ett annat språk? Skriv /list för att se alla kanaler"],
+    ["Fråga", "Har du en fråga om ScoutLink? Titta på https://www.scoutlink.net eller fråga här i kanalen"],
+]
+
+[[sv]]
+name = "Håll samtalet igång"
+items = [
+    ["Berätta", "Berätta gärna lite om din scoutkår, det vill vi gärna höra!"],
+    ["Vad bra", "Vad bra! Berätta mer :)"],
+    ["Vad tycker ni", "Vad tycker ni andra? Alla får vara med i snacket!"],
+    ["Tyst", "Det blev lite tyst här, vad har ni gjort på scouterna på sistone?"],
+    ["Bra jobbat", "Bra jobbat allihop, ni är fantastiska!"],
+    ["Tack", "Tack för att du är så trevlig att prata med :)"],
+]
+
+[[sv]]
+name = "Hej då"
+items = [
+    ["Hej då", "Hej då och tack för snacket, kom gärna tillbaka snart :)"],
+    ["Godnatt", "Godnatt och sov gott!"],
+    ["Måste gå", "Jag måste tyvärr gå nu, ha det kul allihop!"],
+    ["Vi ses", "Vi ses snart! Ha en fin dag :)"],
+    ["Var redo", "Ha en fin tur vidare, och var redo!"],
+]
+
+[[en]]
+name = "Conversation starters"
+items = [
+    ["Activity", "what is your favourite Scouting activity?"],
+    ["Camping", "when did you last go camping? :)"],
+    ["Food", "what is your favourite food?"],
+    ["Badge", "what is your favourite Scout badge?"],
+    ["Games", "what is your favourite game to play at Scouts?"],
+    ["Job", "what job do you want to do when you're older?"],
+    ["Animal", "what is your favourite animal?"],
+    ["Song", "what is your favourite song to sing round the campfire?"],
+    ["Campfire", "what do you like best to do at the campfire?"],
+    ["Knots", "which knot are you best at?"],
+    ["Group", "what is your Scout group called, and where is it based?"],
+    ["Hobby", "what do you like doing most in your free time?"],
+    ["Film", "seen any good films lately that you can recommend?"],
+    ["Sport", "do you do any sport besides Scouting?"],
+    ["Nature", "what is the most beautiful place you have been in nature?"],
+    ["Tent", "have you slept in a tent? How did it go? :)"],
+]
+
+[[en]]
+name = "Greetings"
+items = [
+    ["Welcome", "Welcome to {chan}! Great to have you here :)"],
+    ["Hello", "Hello and hi! Nice to see you in {chan}"],
+    ["New here", "Are you new here? Ask us anything, we are happy to help :)"],
+    ["Good day", "Good day, fellow Scouts! How is everyone doing today?"],
+    ["Glad you came", "So glad you popped into {chan} today!"],
+    ["Welcome back", "Welcome back! Lovely to see you again :)"],
+]
+
+[[en]]
+name = "Rules"
+items = [
+    ["The rules", "Please remember to read our rules at https://www.scoutlink.net/rules"],
+    ["Safety", "Read the safety info at https://www.scoutlink.net/safety/ before you chat"],
+    ["Personal info", "Never share your phone number, address or passwords in the chat, here or in private"],
+    ["Be kind", "Please be kind and polite to everyone in {chan}"],
+    ["Bad language", "Bad language does not belong here, thanks for keeping the chat friendly"],
+    ["Strangers", "Never meet anyone you only know from the internet without a grown-up knowing"],
+]
+
+[[en]]
+name = "Help"
+items = [
+    ["Need help", "Need help? Write in the channel #help and a grown-up will come and help you"],
+    ["Join a channel", "You can join a channel by typing /join and its name, for example /join #english"],
+    ["Nickname", "Want a nickname of your own? Type /nick and the name you want, for example /nick Sam"],
+    ["Register", "You can register your nickname with /msg NickServ REGISTER password email, but ask a grown-up first"],
+    ["Other language", "Want to chat in another language? Type /list to see all the channels"],
+    ["Question", "Got a question about ScoutLink? Have a look at https://www.scoutlink.net or ask here in the channel"],
+]
+
+[[en]]
+name = "Keep chatting"
+items = [
+    ["Tell us", "Tell us a bit about your Scout group, we would love to hear it!"],
+    ["Sounds great", "That sounds great! Tell us more :)"],
+    ["What do you think", "What do the rest of you think? Everyone is welcome to join in!"],
+    ["Quiet", "It got a bit quiet in here, what have you been up to at Scouts lately?"],
+    ["Well done", "Well done, everyone, you are awesome!"],
+    ["Thanks", "Thank you for being so nice to talk to :)"],
+]
+
+[[en]]
+name = "Goodbye"
+items = [
+    ["Bye", "Goodbye and thanks for the chat, come back soon :)"],
+    ["Good night", "Good night and sleep well!"],
+    ["Have to go", "I am afraid I have to go now, have fun, everyone!"],
+    ["See you", "See you soon! Have a lovely day :)"],
+    ["Be prepared", "Have a great trip, and be prepared!"],
+]

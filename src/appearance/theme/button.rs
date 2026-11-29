@@ -320,3 +320,64 @@ pub fn preview_card(theme: &Theme, status: Status) -> Style {
         Status::Disabled => self::primary(theme, status, false),
     }
 }
+
+/// Colour-tinted button used by the ScoutLink panels.
+pub fn tinted(theme: &Theme, status: Status, color: Color) -> Style {
+    let _ = theme;
+    let (bg, border) = match status {
+        Status::Active => (0.16, 0.38),
+        Status::Hovered => (0.30, 0.75),
+        Status::Pressed => (0.45, 0.9),
+        Status::Disabled => (0.05, 0.15),
+    };
+    Style {
+        background: Some(Background::Color(Color { a: bg, ..color })),
+        text_color: if matches!(status, Status::Disabled) {
+            Color { a: 0.45, ..color }
+        } else {
+            color
+        },
+        border: Border {
+            radius: 6.0.into(),
+            width: 1.0,
+            color: Color { a: border, ..color },
+        },
+        ..Default::default()
+    }
+}
+
+/// Selected variant of `tinted` (filled).
+pub fn tinted_selected(theme: &Theme, status: Status, color: Color) -> Style {
+    let background = theme.styles().general.background;
+    let alpha = if matches!(status, Status::Hovered) { 0.85 } else { 1.0 };
+    Style {
+        background: Some(Background::Color(Color { a: alpha, ..color })),
+        text_color: background,
+        border: Border {
+            radius: 6.0.into(),
+            width: 1.0,
+            color,
+        },
+        ..Default::default()
+    }
+}
+
+/// Flat list item that lights up on hover (quick chat, menus).
+pub fn list_item(theme: &Theme, status: Status, accent: Color) -> Style {
+    let text = theme.styles().text.primary.color;
+    let bg = match status {
+        Status::Hovered => Some(Background::Color(Color { a: 0.16, ..accent })),
+        Status::Pressed => Some(Background::Color(Color { a: 0.28, ..accent })),
+        _ => None,
+    };
+    Style {
+        background: bg,
+        text_color: text,
+        border: Border {
+            radius: 8.0.into(),
+            width: if matches!(status, Status::Hovered) { 1.0 } else { 0.0 },
+            color: Color { a: 0.45, ..accent },
+        },
+        ..Default::default()
+    }
+}

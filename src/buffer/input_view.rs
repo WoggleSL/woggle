@@ -97,6 +97,7 @@ pub enum Message {
     SysInfoReceived(iced::system::Information),
     Send,
     Starter(String),
+    QuickTab(usize),
     Kill(text_editor_key_bindings::Kill, bool),
     SelectCompletion(usize),
     Tab(bool),
@@ -498,8 +499,8 @@ pub fn view<'a>(
 
     let maybe_starters_button = (channel_users.is_some()
         && config.scoutlink.applies_to(&server.name)
-        && !config.scoutlink.starters().is_empty())
-    .then(|| starters_button(config, theme));
+        && !config.scoutlink.quickchat().is_empty())
+    .then(|| starters_button(state, config, theme));
 
     let maybe_reply_bar = state.reply_preview.as_ref().map(|reply_preview| {
         reply_bar(reply_preview, channel_users, registry, config, theme)
@@ -583,24 +584,19 @@ pub fn view<'a>(
 }
 
 fn starters_button<'a>(
+    state: &'a State,
     config: &'a Config,
     theme: &'a Theme,
 ) -> Element<'a, Message> {
-    let bolt = crate::widget::text_color_svg::text_color_svg(
-        iced::widget::svg::Handle::from_memory(
-            include_bytes!("../../assets/scoutlink-bolt.svg").as_slice(),
-        ),
-    );
+    let colors = theme.styles().text;
+    let accent = colors.warning.color.unwrap_or(colors.primary.color);
+    let bolt = iced::widget::svg(iced::widget::svg::Handle::from_memory(
+        include_bytes!("../../assets/scoutlink-bolt.svg").as_slice(),
+    ))
+    .width(23)
+    .height(23);
     let base = tooltip(
-        container(center(container(bolt).width(15).height(15)))
-            .padding(4)
-            .width(23)
-            .height(23)
-            .style(|theme| {
-                let mut style = theme::container::tooltip(theme);
-                style.border.radius = 4.0.into();
-                style
-            }),
+        container(bolt),
         config
             .tooltips
             .show_for_buttons()
@@ -609,27 +605,97 @@ fn starters_button<'a>(
         theme,
     );
 
+    let categories = config.scoutlink.quickchat();
+
     context_menu(
         context_menu::MouseButton::Left,
         context_menu::Anchor::Widget,
         context_menu::ToggleBehavior::Close,
         Some(mouse::Interaction::Pointer),
         base,
-        config.scoutlink.starters().iter().collect(),
-        move |(label, line), length| {
-            button(
-                row![
-                    text(label.as_str()).width(110),
-                    text(line.as_str())
-                        .style(theme::text::secondary)
-                        .size(theme::TEXT_SIZE - 1.0),
+        vec![()],
+        move |(), _length| {
+            let small = theme::TEXT_SIZE - 1.0;
+            let tab = state.quick_tab.min(categories.len().saturating_sub(1));
+
+            let header = row![
+                text("⚡").size(theme::TEXT_SIZE + 2.0).style(move |_: &Theme| {
+                    iced::widget::text::Style { color: Some(accent) }
+                }),
+                column![
+                    text(config.scoutlink.t("starters"))
+                        .size(theme::TEXT_SIZE + 2.0)
+                        .font_maybe(theme::font_style::primary(theme).map(font::get)),
+                    text(config.scoutlink.t("quick_hint"))
+                        .size(small - 1.0)
+                        .style(theme::text::secondary),
                 ]
-                .spacing(10)
-                .align_y(Alignment::Center),
+                .spacing(1),
+            ]
+            .spacing(10)
+            .align_y(Alignment::Center);
+
+            let tabs = categories.iter().enumerate().fold(
+                row![].spacing(4),
+                |r, (i, category)| {
+                    let selected = i == tab;
+                    r.push(
+                        button(text(category.name.as_str()).size(small - 1.0))
+                            .padding([3, 9])
+                            .style(move |theme, status| {
+                                if selected {
+                                    theme::button::tinted_selected(theme, status, accent)
+                                } else {
+                                    theme::button::tinted(theme, status, accent)
+                                }
+                            })
+                            .on_press(Message::QuickTab(i)),
+                    )
+                },
+            );
+
+            let items = categories.get(tab).map_or(column![], |category| {
+                category.items.iter().fold(
+                    column![].spacing(2),
+                    |col, (label, line)| {
+                        col.push(
+                            button(
+                                column![
+                                    text(label.as_str())
+                                        .size(small)
+                                        .font_maybe(theme::font_style::primary(theme).map(font::get)),
+                                    text(line.as_str())
+                                        .size(small - 1.0)
+                                        .style(theme::text::secondary),
+                                ]
+                                .spacing(2),
+                            )
+                            .width(Length::Fill)
+                            .padding([6, 10])
+                            .style(move |theme, status| {
+                                theme::button::list_item(theme, status, accent)
+                            })
+                            .on_press(Message::Starter(line.clone())),
+                        )
+                    },
+                )
+            });
+
+            container(
+                column![
+                    header,
+                    tabs.wrap().vertical_spacing(4),
+                    container(
+                        iced::widget::scrollable(items)
+                            .height(Length::Fixed(320.0))
+                    )
+                    .padding(4)
+                    .style(theme::container::section),
+                ]
+                .spacing(10),
             )
-            .width(length)
-            .padding(config.context_menu.padding.entry)
-            .on_press(Message::Starter(line.clone()))
+            .width(460)
+            .padding(12)
             .into()
         },
     )
@@ -769,6 +835,7 @@ pub struct State {
     next_upload_id: u32,
     upload_anim: f32,
     spinner_hovered: bool,
+    quick_tab: usize,
     upload_abort_handles: Vec<futures::future::AbortHandle>,
     draft_reply: Option<input::DraftReply>,
     reply_preview: Option<message::ReplyPreview>,
@@ -788,6 +855,7 @@ impl Default for State {
             next_upload_id: 0,
             upload_anim: 0.0,
             spinner_hovered: false,
+            quick_tab: 0,
             upload_abort_handles: Vec::new(),
             draft_reply: None,
             reply_preview: None,
@@ -1388,8 +1456,16 @@ impl State {
 
                 Self::close_context_menu(vec![task])
             }
+            Message::QuickTab(tab) => {
+                self.quick_tab = tab;
+                (Task::none(), None)
+            }
             Message::Starter(line) => {
-                // Send the starter, keeping whatever was typed as a draft.
+                // Send the line, keeping whatever was typed as a draft.
+                let line = match buffer.target() {
+                    Some(target) => line.replace("{chan}", target.as_str()),
+                    None => line,
+                };
                 let draft = self.input_content.text();
                 self.input_content = text_editor::Content::with_text(&line);
                 let (task, event) = self.update(

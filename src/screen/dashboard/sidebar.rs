@@ -1682,20 +1682,25 @@ fn scoutlink_cog_button<'a>(
     config: &'a Config,
     theme: &'a Theme,
 ) -> Element<'a, Message> {
-    let dimensions = Dimensions::from(&config::sidebar::Sidebar::default());
-    let cog = crate::widget::text_color_svg::text_color_svg(
-        iced::widget::svg::Handle::from_memory(
-            include_bytes!("../../../assets/scoutlink-cog.svg").as_slice(),
-        ),
-    );
-    let base = button(
-        container(cog)
-            .width(dimensions.icon_size)
-            .height(dimensions.icon_size),
-    )
-    .padding(4)
-    .width(Length::Shrink)
-    .on_press(Message::OpenScoutLinkSettings);
+    let cog = iced::widget::svg(iced::widget::svg::Handle::from_memory(
+        include_bytes!("../../../assets/scoutlink-cog.svg").as_slice(),
+    ))
+    .width(22)
+    .height(22);
+    let base = button(cog)
+        .padding(2)
+        .width(Length::Shrink)
+        .style(|theme, status| {
+            let mut style = theme::button::bare(theme, status);
+            if matches!(status, iced::widget::button::Status::Hovered) {
+                style.background = Some(iced::Background::Color(
+                    iced::Color::from_rgba(1.0, 0.8, 0.0, 0.18),
+                ));
+                style.border.radius = 8.0.into();
+            }
+            style
+        })
+        .on_press(Message::OpenScoutLinkSettings);
 
     iced::widget::tooltip(
         base,

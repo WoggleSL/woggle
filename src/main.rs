@@ -1841,6 +1841,23 @@ impl Halloy {
 
             // Modals might have a id representing which window to be presented on.
             // If modal has no id, we show them on main_window.
+            // The WHOIS card floats in a corner and leaves the chat usable.
+            if let Some(whois @ Modal::Whois(_)) = &self.modal {
+                let card = whois
+                    .view(&self.config.font, &self.theme)
+                    .map(Message::Modal);
+                return iced::widget::stack![
+                    content,
+                    container(card)
+                        .width(Length::Fill)
+                        .height(Length::Fill)
+                        .align_x(iced::alignment::Horizontal::Right)
+                        .align_y(iced::alignment::Vertical::Top)
+                        .padding(padding::top(52).right(24)),
+                ]
+                .into();
+            }
+
             let modal = self
                 .modal
                 .as_ref()

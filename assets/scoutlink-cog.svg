@@ -1,12 +1,1 @@
-<svg width="1000" height="1000" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">
-<g fill="#000000" fill-rule="evenodd">
-<path d="M500 230a270 270 0 1 0 0 540a270 270 0 1 0 0-540zM500 360a140 140 0 1 1 0 280a140 140 0 1 1 0-280z"/>
-<rect x="440" y="60" width="120" height="200" rx="30"/>
-<rect x="440" y="740" width="120" height="200" rx="30"/>
-<rect x="60" y="440" width="200" height="120" rx="30"/>
-<rect x="740" y="440" width="200" height="120" rx="30"/>
-<rect x="440" y="60" width="120" height="200" rx="30" transform="rotate(45 500 500)"/>
-<rect x="440" y="740" width="120" height="200" rx="30" transform="rotate(45 500 500)"/>
-<rect x="60" y="440" width="200" height="120" rx="30" transform="rotate(45 500 500)"/>
-<rect x="740" y="440" width="200" height="120" rx="30" transform="rotate(45 500 500)"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><rect width="48" height="48" rx="10" fill="#0b2a4a"/><g transform="translate(7.000 7.000) scale(0.13281)"><path d="M110.4 52.0 L113.2 29.1 L142.8 29.1 L145.6 52.0 L169.3 61.8 L187.5 47.6 L208.4 68.5 L194.2 86.7 L204.0 110.4 L226.9 113.2 L226.9 142.8 L204.0 145.6 L194.2 169.3 L208.4 187.5 L187.5 208.4 L169.3 194.2 L145.6 204.0 L142.8 226.9 L113.2 226.9 L110.4 204.0 L86.7 194.2 L68.5 208.4 L47.6 187.5 L61.8 169.3 L52.0 145.6 L29.1 142.8 L29.1 113.2 L52.0 110.4 L61.8 86.7 L47.6 68.5 L68.5 47.6 L86.7 61.8 Z" fill="#ffcc00" stroke="#eef3f8" stroke-width="14" stroke-linejoin="round"/><circle cx="128" cy="128" r="34" fill="#99cc00" stroke="#eef3f8" stroke-width="14"/></g></svg>

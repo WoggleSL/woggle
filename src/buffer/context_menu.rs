@@ -933,6 +933,7 @@ pub enum Message {
     InsertNickname(Nick),
     CtcpRequest(ctcp::Command, Server, Nick, Option<String>),
     RunCommands(Server, target::Channel, Vec<String>),
+    SetBanMinutes(u32),
     CopyText(String),
     OpenUrl(String),
     HidePreview(Option<history::Kind>, history::Id, message::Time, String),
@@ -1002,6 +1003,10 @@ pub fn update(message: Message) -> Option<Event> {
         Message::InsertNickname(nick) => Some(Event::InsertNickname(nick)),
         Message::CtcpRequest(command, server, nick, params) => {
             Some(Event::CtcpRequest(command, server, nick, params))
+        }
+        Message::SetBanMinutes(minutes) => {
+            BAN_MINUTES.store(minutes, std::sync::atomic::Ordering::Relaxed);
+            None
         }
         Message::RunCommands(server, channel, lines) => {
             Some(Event::RunCommands(server, channel, lines))
@@ -1631,21 +1636,68 @@ fn panel_lines(
         .collect()
 }
 
+/// Ban length picked in the ScoutLink panel (minutes, 0 = permanent).
+/// `u32::MAX` means "not chosen yet": use the length from the panel config.
+static BAN_MINUTES: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(u32::MAX);
+
+const BAN_PRESETS: [u32; 7] = [5, 10, 30, 60, 1440, 10080, 0];
+
+fn ban_label(minutes: u32) -> String {
+    match minutes {
+        0 => "∞".to_string(),
+        m if m % 1440 == 0 => format!("{}d", m / 1440),
+        m if m % 60 == 0 => format!("{}t", m / 60),
+        m => format!("{m}m"),
+    }
+}
+
+fn ban_step(minutes: u32, up: bool) -> u32 {
+    let step = |m: u32| match m {
+        0..60 => 5,
+        60..1440 => 60,
+        _ => 1440,
+    };
+    if up {
+        if minutes == 0 { 5 } else { minutes + step(minutes) }
+    } else if minutes <= 5 {
+        5
+    } else {
+        minutes - step(minutes - 1)
+    }
+}
+
+/// Ban lines with the chosen length: the `/delay` + unban part is
+/// rewritten, or dropped for a permanent ban.
+fn with_ban_length(lines: &[String], minutes: u32) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in lines {
+        if line.trim_start().starts_with("/delay") {
+            if minutes == 0 {
+                break;
+            }
+            out.push(format!("/delay {}", u64::from(minutes) * 60));
+        } else {
+            out.push(line.clone());
+        }
+    }
+    out
+}
+
 fn panel_button<'a>(
     label: String,
     message: Message,
-    style: fn(&Theme) -> iced::widget::text::Style,
+    color: iced::Color,
 ) -> Element<'a, Message> {
     button(
         text(label)
             .size(theme::TEXT_SIZE - 1.0)
-            .style(style)
             .align_x(alignment::Horizontal::Center)
             .width(Length::Fill),
     )
-    .padding([3, 4])
+    .padding([4, 4])
     .width(Length::Fill)
-    .style(|theme, status| theme::button::secondary(theme, status, false))
+    .style(move |theme, status| theme::button::tinted(theme, status, color))
     .on_press(message)
     .into()
 }
@@ -1669,77 +1721,167 @@ fn action_panel<'a>(
         return row![].into();
     }
 
-    let run = |lines: &[String]| {
+    let colors = theme.styles().text;
+    let primary = colors.primary.color;
+    let warn = colors.warning.color.unwrap_or(primary);
+    let danger = colors.error.color;
+    let accent = colors.success.color;
+    let small = theme::TEXT_SIZE - 1.0;
+
+    // Ban length: what the panel config says, unless picked here.
+    let configured = panel
+        .rows
+        .iter()
+        .find_map(|r| r.commands.get(2))
+        .and_then(|lines| {
+            lines.iter().find_map(|l| {
+                l.trim_start()
+                    .strip_prefix("/delay")
+                    .and_then(|n| n.trim().parse::<u32>().ok())
+            })
+        })
+        .map_or(10, |secs| secs / 60);
+    let minutes = match BAN_MINUTES.load(std::sync::atomic::Ordering::Relaxed)
+    {
+        u32::MAX => configured,
+        m => m,
+    };
+
+    let run = |lines: Vec<String>| {
         Message::RunCommands(
             server.clone(),
             channel.clone(),
-            panel_lines(lines, channel, user),
+            panel_lines(&lines, channel, user),
         )
     };
 
-    let mut grid = column![].spacing(3);
-
-    if !panel.title.is_empty() {
-        grid = grid.push(
-            row![
-                text(panel.title.clone())
-                    .style(theme::text::primary)
-                    .font_maybe(
-                        theme::font_style::primary(theme).map(font::get)
-                    ),
-                text("·").style(theme::text::tertiary),
-                text(user.nickname().to_string())
-                    .style(theme::text::secondary)
-                    .size(theme::TEXT_SIZE - 1.0),
-            ]
-            .spacing(6)
-            .align_y(alignment::Vertical::Center),
+    // Header: title + nick chip (+ away)
+    let mut header = row![
+        text(panel.title.clone())
+            .style(theme::text::primary)
+            .font_maybe(theme::font_style::primary(theme).map(font::get)),
+        container(text(user.nickname().to_string()).size(small))
+            .padding([1, 8])
+            .style(move |theme: &Theme| theme::container::chip(theme, accent)),
+    ]
+    .spacing(8)
+    .align_y(alignment::Vertical::Center);
+    if user.is_away() {
+        header = header.push(
+            text("away").size(small - 1.0).style(theme::text::tertiary),
         );
     }
 
+    // Reason rows
+    let column_label = |i: usize| panel.columns.get(i).cloned().unwrap_or_default();
+    let ban_title = format!(
+        "{} {}",
+        column_label(2)
+            .split_whitespace()
+            .next()
+            .unwrap_or("Ban"),
+        ban_label(minutes)
+    );
+    let mut rows = column![].spacing(4);
     for panel_row in &panel.rows {
         let mut r = row![
             text(panel_row.label.clone())
-                .size(theme::TEXT_SIZE - 1.0)
+                .size(small)
                 .width(Length::FillPortion(4))
         ]
-        .spacing(3)
+        .spacing(4)
         .align_y(alignment::Vertical::Center);
         for (i, lines) in panel_row.commands.iter().enumerate() {
-            let label = panel.columns.get(i).cloned().unwrap_or_default();
-            // warn / kick / ban: calm -> stronger colours
-            let style: fn(&Theme) -> iced::widget::text::Style = match i {
-                0 => theme::text::warning,
-                2 => theme::text::error,
-                _ => theme::text::primary,
+            let (label, color, lines) = match i {
+                0 => (column_label(0), warn, lines.clone()),
+                2 => (ban_title.clone(), danger, with_ban_length(lines, minutes)),
+                _ => (column_label(i), primary, lines.clone()),
             };
             r = r.push(
-                container(panel_button(label, run(lines), style))
+                container(panel_button(label, run(lines), color))
                     .width(Length::FillPortion(3)),
             );
         }
-        grid = grid.push(r);
+        rows = rows.push(r);
     }
 
+    // Ban length picker
+    let presets = BAN_PRESETS.iter().fold(row![].spacing(3), |r, &m| {
+        let selected = m == minutes;
+        r.push(
+            button(
+                text(ban_label(m))
+                    .size(small - 1.0)
+                    .align_x(alignment::Horizontal::Center)
+                    .width(Length::Fill),
+            )
+            .padding([2, 2])
+            .width(Length::Fill)
+            .style(move |theme, status| {
+                if selected {
+                    theme::button::tinted_selected(theme, status, danger)
+                } else {
+                    theme::button::tinted(theme, status, danger)
+                }
+            })
+            .on_press(Message::SetBanMinutes(m)),
+        )
+    });
+    let stepper = row![
+        button(text("−").size(small).align_x(alignment::Horizontal::Center).width(Length::Fill))
+            .width(24)
+            .padding([2, 0])
+            .style(move |theme, status| theme::button::tinted(theme, status, primary))
+            .on_press(Message::SetBanMinutes(ban_step(minutes, false))),
+        container(text(ban_label(minutes)).size(small))
+            .width(Length::Fill)
+            .align_x(alignment::Horizontal::Center),
+        button(text("+").size(small).align_x(alignment::Horizontal::Center).width(Length::Fill))
+            .width(24)
+            .padding([2, 0])
+            .style(move |theme, status| theme::button::tinted(theme, status, primary))
+            .on_press(Message::SetBanMinutes(ban_step(minutes, true))),
+    ]
+    .spacing(4)
+    .align_y(alignment::Vertical::Center);
+
+    let ban_box = column![
+        row![
+            text(match config.scoutlink.language.as_str() {
+                "da" => "Ban-tid",
+                "sv" => "Bantid",
+                "en" => "Ban length",
+                _ => "Ban-tid",
+            })
+            .size(small - 1.0)
+            .style(theme::text::secondary)
+            .width(Length::Fill),
+            container(stepper).width(110),
+        ]
+        .align_y(alignment::Vertical::Center),
+        presets,
+    ]
+    .spacing(4);
+
+    let mut grid = column![
+        header,
+        container(column![rows, ban_box].spacing(10))
+            .padding(8)
+            .width(Length::Fill)
+            .style(theme::container::section),
+    ]
+    .spacing(8);
+
     if !panel.chips.is_empty() {
-        if !panel.chips_title.is_empty() {
-            grid = grid.push(
-                container(
-                    text(panel.chips_title.clone())
-                        .size(theme::TEXT_SIZE - 2.0)
-                        .style(theme::text::secondary),
-                )
-                .padding(iced::padding::top(6)),
-            );
-        }
+        let mut chips = column![].spacing(3);
         for chunk in panel.chips.chunks(3) {
             let mut r = row![].spacing(3);
             for chip in chunk {
                 r = r.push(
                     container(panel_button(
                         chip.label.clone(),
-                        run(&chip.commands),
-                        theme::text::primary,
+                        run(chip.commands.clone()),
+                        primary,
                     ))
                     .width(Length::FillPortion(1)),
                 );
@@ -1747,8 +1889,22 @@ fn action_panel<'a>(
             for _ in chunk.len()..3 {
                 r = r.push(Space::new().width(Length::FillPortion(1)));
             }
-            grid = grid.push(r);
+            chips = chips.push(r);
         }
+        grid = grid.push(
+            container(
+                column![
+                    text(panel.chips_title.clone())
+                        .size(small - 1.0)
+                        .style(theme::text::secondary),
+                    chips,
+                ]
+                .spacing(4),
+            )
+            .padding(8)
+            .width(Length::Fill)
+            .style(theme::container::section),
+        );
     }
 
     // Like Entry::HorizontalRule: only draw the rule once the menu knows
@@ -1758,7 +1914,7 @@ fn action_panel<'a>(
         _ => Space::new().width(Length::Shrink).height(1).into(),
     };
 
-    column![divider, container(grid).padding([4, 8]).width(350)]
+    column![divider, container(grid).padding([4, 8]).width(380)]
         .spacing(4)
         .into()
 }
