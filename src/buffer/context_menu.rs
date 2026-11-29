@@ -934,6 +934,7 @@ pub enum Message {
     CtcpRequest(ctcp::Command, Server, Nick, Option<String>),
     RunCommands(Server, target::Channel, Vec<String>),
     SetBanMinutes(u32),
+    SetPanelLanguage(u8),
     CopyText(String),
     OpenUrl(String),
     HidePreview(Option<history::Kind>, history::Id, message::Time, String),
@@ -1003,6 +1004,10 @@ pub fn update(message: Message) -> Option<Event> {
         Message::InsertNickname(nick) => Some(Event::InsertNickname(nick)),
         Message::CtcpRequest(command, server, nick, params) => {
             Some(Event::CtcpRequest(command, server, nick, params))
+        }
+        Message::SetPanelLanguage(language) => {
+            PANEL_LANGUAGE.store(language, std::sync::atomic::Ordering::Relaxed);
+            None
         }
         Message::SetBanMinutes(minutes) => {
             BAN_MINUTES.store(minutes, std::sync::atomic::Ordering::Relaxed);
@@ -1643,6 +1648,13 @@ static BAN_MINUTES: std::sync::atomic::AtomicU32 =
 
 const BAN_PRESETS: [u32; 7] = [5, 10, 30, 60, 1440, 10080, 0];
 
+/// Language the panel sends in, just for this session (0 = from settings,
+/// otherwise index + 1 into `PANEL_LANGUAGES`). Not saved.
+static PANEL_LANGUAGE: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(0);
+
+const PANEL_LANGUAGES: [&str; 4] = ["no", "da", "sv", "en"];
+
 fn ban_label(minutes: u32) -> String {
     match minutes {
         0 => "∞".to_string(),
@@ -1721,6 +1733,18 @@ fn action_panel<'a>(
         return row![].into();
     }
 
+    // One-off language switch: same panel, other language's messages.
+    let chosen = PANEL_LANGUAGE.load(std::sync::atomic::Ordering::Relaxed);
+    let language = match chosen {
+        1..=4 => PANEL_LANGUAGES[usize::from(chosen) - 1],
+        _ => config.scoutlink.language.as_str(),
+    };
+    let panel = if chosen == 0 {
+        panel
+    } else {
+        data::config::scoutlink::ScoutLink::panel_in(language).unwrap_or(panel)
+    };
+
     let colors = theme.styles().text;
     let primary = colors.primary.color;
     let warn = colors.warning.color.unwrap_or(primary);
@@ -1771,6 +1795,26 @@ fn action_panel<'a>(
             text("away").size(small - 1.0).style(theme::text::tertiary),
         );
     }
+    let switch = PANEL_LANGUAGES.iter().enumerate().fold(
+        row![].spacing(2),
+        |r, (i, code)| {
+            let selected = *code == language;
+            let index = u8::try_from(i + 1).unwrap_or(0);
+            r.push(
+                button(text(code.to_uppercase()).size(small - 2.0))
+                    .padding([1, 5])
+                    .style(move |theme, status| {
+                        if selected {
+                            theme::button::tinted_selected(theme, status, accent)
+                        } else {
+                            theme::button::tinted(theme, status, primary)
+                        }
+                    })
+                    .on_press(Message::SetPanelLanguage(index)),
+            )
+        },
+    );
+    let header = header.push(Space::new().width(Length::Fill)).push(switch);
 
     // Reason rows
     let column_label = |i: usize| panel.columns.get(i).cloned().unwrap_or_default();

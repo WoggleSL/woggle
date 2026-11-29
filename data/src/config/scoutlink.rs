@@ -117,6 +117,29 @@ impl ScoutLink {
         Some(panel)
     }
 
+    /// The built-in panel in any language (for a one-off language switch).
+    pub fn panel_in(language: &str) -> Option<&'static Panel> {
+        static ALL: std::sync::OnceLock<
+            std::collections::HashMap<&'static str, Panel>,
+        > = std::sync::OnceLock::new();
+        ALL.get_or_init(|| {
+            [
+                ("no", include_str!("../../../scoutlink/panel-no.toml")),
+                ("da", include_str!("../../../scoutlink/panel-da.toml")),
+                ("sv", include_str!("../../../scoutlink/panel-sv.toml")),
+                ("en", include_str!("../../../scoutlink/panel-en.toml")),
+            ]
+            .into_iter()
+            .filter_map(|(language, source)| {
+                toml::from_str::<PanelFile>(source)
+                    .ok()
+                    .map(|file| (language, file.context_menu.panel))
+            })
+            .collect()
+        })
+        .get(language)
+    }
+
     /// Small UI texts in the chosen language.
     pub fn t(&self, key: &str) -> &'static str {
         text(&self.language, key)
@@ -168,6 +191,7 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "whois_close" => ["Lukk", "Luk", "Stäng", "Close"],
         "channels" => ["Kanaler", "Kanaler", "Kanaler", "Channels"],
         "starters" => ["Hurtigprat", "Hurtig snak", "Snabbchatt", "Quick chat"],
+        "this_channel" => ["kanalen", "kanalen", "kanalen", "the channel"],
         "quick_hint" => [
             "Klikk for å sende i kanalen",
             "Klik for at sende i kanalen",

@@ -615,87 +615,86 @@ fn starters_button<'a>(
         base,
         vec![()],
         move |(), _length| {
-            let small = theme::TEXT_SIZE - 1.0;
+            let size = config.font.size.map_or(theme::TEXT_SIZE, f32::from);
             let tab = state.quick_tab.min(categories.len().saturating_sub(1));
+            let here = config.scoutlink.t("this_channel");
 
-            let header = row![
-                text("⚡").size(theme::TEXT_SIZE + 2.0).style(move |_: &Theme| {
-                    iced::widget::text::Style { color: Some(accent) }
-                }),
-                column![
-                    text(config.scoutlink.t("starters"))
-                        .size(theme::TEXT_SIZE + 2.0)
-                        .font_maybe(theme::font_style::primary(theme).map(font::get)),
-                    text(config.scoutlink.t("quick_hint"))
-                        .size(small - 1.0)
-                        .style(theme::text::secondary),
-                ]
-                .spacing(1),
-            ]
-            .spacing(10)
-            .align_y(Alignment::Center);
+            // Plain rows like the rest of Halloy's menus: no card, no pills.
+            let row_style = move |theme: &Theme,
+                                  status: iced::widget::button::Status,
+                                  selected: bool| {
+                let buttons = theme.styles().buttons.secondary;
+                let text = theme.styles().text;
+                iced::widget::button::Style {
+                    background: match status {
+                        iced::widget::button::Status::Hovered
+                        | iced::widget::button::Status::Pressed => {
+                            Some(buttons.background_hover.into())
+                        }
+                        _ if selected => Some(buttons.background.into()),
+                        _ => None,
+                    },
+                    text_color: if selected
+                        || matches!(status, iced::widget::button::Status::Hovered)
+                    {
+                        text.primary.color
+                    } else {
+                        text.secondary.color
+                    },
+                    border: iced::Border {
+                        radius: 3.0.into(),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                }
+            };
 
-            let tabs = categories.iter().enumerate().fold(
-                row![].spacing(4),
-                |r, (i, category)| {
-                    let selected = i == tab;
-                    r.push(
-                        button(text(category.name.as_str()).size(small - 1.0))
-                            .padding([3, 9])
-                            .style(move |theme, status| {
-                                if selected {
-                                    theme::button::tinted_selected(theme, status, accent)
-                                } else {
-                                    theme::button::tinted(theme, status, accent)
-                                }
-                            })
-                            .on_press(Message::QuickTab(i)),
-                    )
-                },
-            );
+            let tabs = column(categories.iter().enumerate().map(|(i, category)| {
+                let selected = i == tab;
+                button(
+                    row![
+                        container(Space::new().width(2).height(size))
+                            .style(move |_: &Theme| container::Style {
+                                background: selected
+                                    .then_some(iced::Background::Color(accent)),
+                                ..Default::default()
+                            }),
+                        text(category.name.as_str()).size(size - 1.0),
+                    ]
+                    .spacing(8)
+                    .align_y(Alignment::Center),
+                )
+                .width(Length::Fill)
+                .padding([4, 6])
+                .style(move |theme, status| row_style(theme, status, selected))
+                .on_press(Message::QuickTab(i))
+                .into()
+            }))
+            .spacing(1)
+            .width(170);
 
             let items = categories.get(tab).map_or(column![], |category| {
-                category.items.iter().fold(
-                    column![].spacing(2),
-                    |col, (label, line)| {
-                        col.push(
-                            button(
-                                column![
-                                    text(label.as_str())
-                                        .size(small)
-                                        .font_maybe(theme::font_style::primary(theme).map(font::get)),
-                                    text(line.as_str())
-                                        .size(small - 1.0)
-                                        .style(theme::text::secondary),
-                                ]
-                                .spacing(2),
-                            )
-                            .width(Length::Fill)
-                            .padding([6, 10])
-                            .style(move |theme, status| {
-                                theme::button::list_item(theme, status, accent)
-                            })
-                            .on_press(Message::Starter(line.clone())),
-                        )
-                    },
-                )
+                column(category.items.iter().map(|(_, line)| {
+                    button(text(line.replace("{chan}", here)).size(size - 1.0))
+                        .width(Length::Fill)
+                        .padding([5, 8])
+                        .style(move |theme, status| row_style(theme, status, false))
+                        .on_press(Message::Starter(line.clone()))
+                        .into()
+                }))
+                .spacing(1)
             });
 
-            container(
-                column![
-                    header,
-                    tabs.wrap().vertical_spacing(4),
-                    container(
-                        iced::widget::scrollable(items)
-                            .height(Length::Fixed(320.0))
-                    )
-                    .padding(4)
-                    .style(theme::container::section),
-                ]
-                .spacing(10),
-            )
-            .width(460)
-            .padding(12)
+            row![
+                tabs,
+                rule::vertical(1),
+                iced::widget::scrollable(items)
+                    .height(Length::Fixed(250.0))
+                    .width(Length::Fill),
+            ]
+            .spacing(6)
+            .width(560)
+            .height(Length::Shrink)
             .into()
         },
     )
