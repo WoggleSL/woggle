@@ -1,15 +1,13 @@
-//! WHOIS popup opened from the nick context menu.
+//! WHOIS card opened from the nick context menu.
 
 use data::client::Whois;
 use data::config::scoutlink::ScoutLink;
-use iced::widget::{
-    Space, button, column, container, image, row, rule, scrollable, text,
-};
-use iced::{Alignment, Length, alignment};
+use iced::widget::{button, column, container, image, row, scrollable, text};
+use iced::{Alignment, Color, Length};
 
 use super::Message;
 use crate::widget::Element;
-use crate::{Theme, font, theme};
+use crate::{Theme, font, icon, theme};
 
 #[derive(Debug)]
 pub struct WhoisModal {
@@ -36,89 +34,70 @@ impl WhoisModal {
     pub fn view<'a>(&'a self, theme: &'a Theme) -> Element<'a, Message> {
         let small = theme::TEXT_SIZE - 1.0;
         let info = &self.info;
+        let colors = theme.styles().text;
+
+        let chip = move |label: String, color: Color| {
+            container(text(label).size(small - 1.0))
+                .padding([1, 8])
+                .style(move |theme: &Theme| theme::container::chip(theme, color))
+        };
+
+        let mut chips = row![].spacing(6);
+        if info.secure {
+            chips = chips.push(chip(self.t("whois_secure").into(), colors.success.color));
+        }
+        if info.ircop {
+            chips = chips.push(chip(self.t("whois_ircop").into(), colors.warning.color.unwrap_or(colors.success.color)));
+        }
+        if let Some(account) = &info.account {
+            chips = chips.push(chip(format!("✓ {account}"), colors.success.color));
+        }
+        if info.away.is_some() {
+            chips = chips.push(chip(self.t("whois_away").into(), colors.secondary.color));
+        }
+
+        let close = button(icon::cancel().size(12))
+            .padding(6)
+            .style(|theme, status| {
+                theme::button::tinted(theme, status, theme.styles().text.secondary.color)
+            })
+            .on_press(Message::Cancel);
 
         let header = row![
-            image(self.logo.clone()).width(36).height(36),
+            image(self.logo.clone()).width(34).height(34),
             column![
                 text(info.nick.clone())
-                    .size(theme::TEXT_SIZE + 8.0)
+                    .size(theme::TEXT_SIZE + 6.0)
                     .style(theme::text::primary)
-                    .font_maybe(
-                        theme::font_style::primary(theme).map(font::get)
-                    ),
-                text(self.t("whois_title"))
+                    .font_maybe(theme::font_style::primary(theme).map(font::get)),
+                text(format!("{}@{}", info.user, info.host))
                     .size(small)
                     .style(theme::text::secondary),
             ]
-            .spacing(2),
+            .spacing(1)
+            .width(Length::Fill),
+            close,
         ]
-        .spacing(12)
+        .spacing(10)
         .align_y(Alignment::Center);
-
-        let badge = |label: String, good: bool| {
-            container(text(label).size(small))
-                .padding([2, 8])
-                .style(move |theme: &Theme| {
-                    let mut style = theme::container::tooltip(theme);
-                    style.border.width = 1.0;
-                    style.border.color = if good {
-                        theme.styles().text.success.color
-                    } else {
-                        theme.styles().text.secondary.color
-                    };
-                    style
-                })
-        };
-        let mut badges = row![].spacing(6);
-        let mut any_badge = false;
-        if info.secure {
-            badges = badges.push(badge(self.t("whois_secure").to_string(), true));
-            any_badge = true;
-        }
-        if info.ircop {
-            badges = badges.push(badge(self.t("whois_ircop").to_string(), true));
-            any_badge = true;
-        }
-        if let Some(away) = &info.away {
-            badges = badges.push(badge(
-                format!("{}: {away}", self.t("whois_away")),
-                false,
-            ));
-            any_badge = true;
-        }
 
         let field = |label: &'static str, value: String| {
             row![
-                text(label)
-                    .size(small)
-                    .style(theme::text::secondary)
-                    .width(120),
-                text(value).style(theme::text::primary).width(Length::Fill),
+                text(label).size(small).style(theme::text::secondary).width(96),
+                text(value).size(small).width(Length::Fill),
             ]
-            .spacing(10)
+            .spacing(8)
         };
 
-        let mut rows = column![].spacing(10);
+        let mut rows = column![].spacing(6);
         if !info.realname.is_empty() {
             rows = rows.push(field(self.t("whois_name"), info.realname.clone()));
         }
-        rows = rows.push(field(
-            self.t("whois_host"),
-            format!("{}@{}", info.user, info.host),
-        ));
         if let Some(actual) = &info.actual_host {
             rows = rows.push(field(self.t("whois_actual"), actual.clone()));
         }
-        if let Some(account) = &info.account {
-            rows = rows.push(field(self.t("whois_account"), account.clone()));
-        }
         if !info.server.is_empty() {
-            let server = if info.server_info.is_empty() {
-                info.server.clone()
-            } else {
-                format!("{} ({})", info.server, info.server_info)
-            };
-            rows = rows.push(field(self.t("whois_server"), server));
+            rows = rows.push(field(self.t("whois_server"), info.server.clone()));
         }
         if let Some(idle) = info.idle_secs {
             rows = rows.push(field(self.t("whois_idle"), human_duration(idle)));
@@ -131,43 +110,48 @@ impl WhoisModal {
                 format!("{} {}", human_duration(ago), self.t("whois_ago")),
             ));
         }
+        if let Some(away) = &info.away {
+            rows = rows.push(field(self.t("whois_away"), away.clone()));
+        }
         if let Some(fp) = &info.certfp {
             rows = rows.push(field(self.t("whois_certfp"), fp.clone()));
         }
+
+        let mut content = column![header].spacing(10);
+        if info.secure || info.ircop || info.account.is_some() || info.away.is_some() {
+            content = content.push(chips);
+        }
+        content = content.push(
+            container(rows).padding(10).width(Length::Fill).style(theme::container::section),
+        );
+
         if !info.channels.is_empty() {
-            rows = rows.push(field(
-                self.t("whois_channels"),
-                info.channels.join("  "),
-            ));
+            let accent = colors.primary.color;
+            let tags = info.channels.iter().fold(row![].spacing(4), |r, channel| {
+                r.push(chip(channel.clone(), accent))
+            });
+            content = content.push(
+                column![
+                    text(self.t("whois_channels")).size(small).style(theme::text::secondary),
+                    tags.wrap().vertical_spacing(4),
+                ]
+                .spacing(4),
+            );
         }
 
-        let footer = row![
-            Space::new().width(Length::Fill),
-            button(
-                container(text(self.t("whois_close")))
-                    .align_x(alignment::Horizontal::Center)
-            )
-            .padding([6, 20])
-            .style(|theme, status| {
-                theme::button::secondary(theme, status, true)
-            })
-            .on_press(Message::Cancel),
-        ];
-
-        let mut content = column![header].spacing(14);
-        if any_badge {
-            content = content.push(badges);
+        if !info.extra.is_empty() {
+            content = content.push(
+                column(info.extra.iter().map(|line| {
+                    text(line.clone()).size(small - 1.0).style(theme::text::tertiary).into()
+                }))
+                .spacing(2),
+            );
         }
-        let content = content
-            .push(rule::horizontal(1))
-            .push(scrollable(container(rows).padding([4, 4])))
-            .push(rule::horizontal(1))
-            .push(footer);
 
-        container(content)
-            .width(520)
-            .padding(22)
-            .style(theme::container::tooltip)
+        container(scrollable(content).height(Length::Shrink))
+            .width(380)
+            .padding(16)
+            .style(theme::container::card)
             .into()
     }
 }

@@ -117,24 +117,53 @@ impl ScoutLink {
         Some(panel)
     }
 
+    /// The built-in panel in any language (for a one-off language switch).
+    pub fn panel_in(language: &str) -> Option<&'static Panel> {
+        static ALL: std::sync::OnceLock<
+            std::collections::HashMap<&'static str, Panel>,
+        > = std::sync::OnceLock::new();
+        ALL.get_or_init(|| {
+            [
+                ("no", include_str!("../../../scoutlink/panel-no.toml")),
+                ("da", include_str!("../../../scoutlink/panel-da.toml")),
+                ("sv", include_str!("../../../scoutlink/panel-sv.toml")),
+                ("en", include_str!("../../../scoutlink/panel-en.toml")),
+            ]
+            .into_iter()
+            .filter_map(|(language, source)| {
+                toml::from_str::<PanelFile>(source)
+                    .ok()
+                    .map(|file| (language, file.context_menu.panel))
+            })
+            .collect()
+        })
+        .get(language)
+    }
+
     /// Small UI texts in the chosen language.
     pub fn t(&self, key: &str) -> &'static str {
         text(&self.language, key)
     }
 
-    /// Conversation starters (label, line) in the chosen language.
-    pub fn starters(&self) -> &'static [(String, String)] {
+    /// Quick chat categories (starters first) in the chosen language.
+    pub fn quickchat(&self) -> &'static [QuickCategory] {
         static ALL: std::sync::OnceLock<
-            std::collections::HashMap<String, Vec<(String, String)>>,
+            std::collections::HashMap<String, Vec<QuickCategory>>,
         > = std::sync::OnceLock::new();
         let all = ALL.get_or_init(|| {
-            toml::from_str(include_str!("../../../scoutlink/starters.toml"))
+            toml::from_str(include_str!("../../../scoutlink/quick.toml"))
                 .unwrap_or_default()
         });
         all.get(self.language.as_str())
             .or_else(|| all.get("no"))
             .map_or(&[], Vec::as_slice)
     }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct QuickCategory {
+    pub name: String,
+    pub items: Vec<(String, String)>,
 }
 
 pub fn text(language: &str, key: &str) -> &'static str {
@@ -161,11 +190,13 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "whois_actual" => ["Faktisk vert", "Faktisk vært", "Faktisk värd", "Actual host"],
         "whois_close" => ["Lukk", "Luk", "Stäng", "Close"],
         "channels" => ["Kanaler", "Kanaler", "Kanaler", "Channels"],
-        "starters" => [
-            "Start en prat",
-            "Start en snak",
-            "Starta ett samtal",
-            "Start a chat",
+        "starters" => ["Hurtigprat", "Hurtig snak", "Snabbchatt", "Quick chat"],
+        "this_channel" => ["kanalen", "kanalen", "kanalen", "the channel"],
+        "quick_hint" => [
+            "Klikk for å sende i kanalen",
+            "Klik for at sende i kanalen",
+            "Klicka för att skicka i kanalen",
+            "Click to send in the channel",
         ],
         "users" => ["Brukere", "Brugere", "Användare", "Users"],
         "ircops" => ["IRCop", "IRCop", "IRCop", "IRCops"],

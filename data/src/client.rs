@@ -154,6 +154,8 @@ pub struct Whois {
     pub certfp: Option<String>,
     pub away: Option<String>,
     pub actual_host: Option<String>,
+    /// Other WHOIS lines (modes, real host, ...), shown as-is.
+    pub extra: Vec<String>,
 }
 
 struct ChathistoryRequest {
@@ -1213,7 +1215,29 @@ impl Client {
         self.whois_pending.insert(nick.to_lowercase(), now);
     }
 
-    fn collect_whois(&mut self, message: &message::Encoded) -> Option<Whois> {
+    /// Returns whether the line belongs to a popup WHOIS (and so should not
+    /// be printed in the buffer), and the finished WHOIS when it ends.
+    fn collect_whois(
+        &mut self,
+        message: &message::Encoded,
+    ) -> (bool, Option<Whois>) {
+        let Command::Numeric(_, args) = &message.command else {
+            return (false, None);
+        };
+        let Some(key) = args.get(1).map(|nick| nick.to_lowercase()) else {
+            return (false, None);
+        };
+        let was_collecting = self.whois_acc.contains_key(&key);
+        let done = self.collect_whois_line(message);
+        let consumed =
+            was_collecting || done.is_some() || self.whois_acc.contains_key(&key);
+        (consumed, done)
+    }
+
+    fn collect_whois_line(
+        &mut self,
+        message: &message::Encoded,
+    ) -> Option<Whois> {
         use irc::proto::command::Numeric::*;
 
         let Command::Numeric(numeric, args) = &message.command else {
@@ -1287,7 +1311,14 @@ impl Client {
                 self.whois_pending.remove(&key);
                 self.whois_acc.remove(&key);
             }
-            _ => {}
+            _ => {
+                if let Some(acc) = self.whois_acc.get_mut(&key) {
+                    let line = args.iter().skip(2).cloned().collect::<Vec<_>>();
+                    if !line.is_empty() {
+                        acc.extra.push(line.join(" "));
+                    }
+                }
+            }
         }
 
         None
@@ -1304,10 +1335,14 @@ impl Client {
 
         let stop_reroute = self.stop_reroute(&message);
 
-        let whois_done = self.collect_whois(&message);
+        let (whois_consumed, whois_done) = self.collect_whois(&message);
 
-        let mut events =
-            self.handle(message, None, storage, buffers_context, config)?;
+        // WHOIS asked for from the nick menu goes to the popup only.
+        let mut events = if whois_consumed {
+            vec![]
+        } else {
+            self.handle(message, None, storage, buffers_context, config)?
+        };
 
         if let Some(whois) = whois_done {
             events.push(Event::Whois(whois));

@@ -181,3 +181,53 @@ pub fn transparent_overlay(theme: &Theme) -> Style {
         ..Default::default()
     }
 }
+
+/// Floating ScoutLink card (panels, WHOIS, quick chat).
+pub fn card(theme: &Theme) -> Style {
+    let general = theme.styles().general;
+    let accent = theme.styles().text.warning.color;
+    Style {
+        background: Some(Background::Color(general.background)),
+        text_color: Some(theme.styles().text.primary.color),
+        border: Border {
+            radius: 12.0.into(),
+            width: 1.0,
+            color: Color { a: 0.35, ..accent.unwrap_or(theme.styles().text.primary.color) },
+        },
+        shadow: iced::Shadow {
+            color: Color::from_rgba(0.0, 0.0, 0.0, 0.45),
+            offset: iced::Vector::new(0.0, 8.0),
+            blur_radius: 24.0,
+        },
+        ..Default::default()
+    }
+}
+
+/// Softly tinted section inside a card.
+pub fn section(theme: &Theme) -> Style {
+    let tint = theme.styles().buttons.secondary.background;
+    Style {
+        background: Some(Background::Color(Color { a: 0.55, ..tint })),
+        border: Border {
+            radius: 8.0.into(),
+            width: 0.0,
+            color: Color::TRANSPARENT,
+        },
+        ..Default::default()
+    }
+}
+
+/// Small rounded label ("chip").
+pub fn chip(theme: &Theme, color: Color) -> Style {
+    let _ = theme;
+    Style {
+        background: Some(Background::Color(Color { a: 0.18, ..color })),
+        text_color: Some(color),
+        border: Border {
+            radius: 10.0.into(),
+            width: 1.0,
+            color: Color { a: 0.45, ..color },
+        },
+        ..Default::default()
+    }
+}

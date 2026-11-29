@@ -218,7 +218,15 @@ impl About {
         .on_press(ModalMessage::Cancel);
 
         let content = column![
-            logo,
+            column![
+                logo,
+                text("Halloy (ScoutLink)").size(theme::TEXT_SIZE + 4.0),
+                text("Based on Halloy by the Halloy contributors · GPL-3.0")
+                    .size(theme::TEXT_SIZE - 1.0)
+                    .style(theme::text::secondary),
+            ]
+            .spacing(6)
+            .align_x(iced::Alignment::Center),
             column![
                 item("Version", &self.version, Field::Version),
                 item("Commit", &self.commit, Field::Commit),
