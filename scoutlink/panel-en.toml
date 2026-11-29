@@ -1,0 +1,97 @@
+# >>> ScoutLink panel
+[context_menu.panel]
+title = "ScoutLink"
+servers = ["scoutlink", "test"]
+only_when_op = false
+columns = ["Warn", "Kick", "Ban 10 min"]
+chips_title = "Wrong channel"
+
+[[context_menu.panel.rows]]
+label = "Swearing"
+commands = [
+  ["/msg $channel $nick - Please do NOT swear in here. ( Read our rules at www.scoutlink.net/rules )"],
+  ["/raw PRIVMSG ChanServ :KICK $channel $nick No swearing allowed on ScoutLink! ( Read our rules at www.scoutlink.net/rules )"],
+  ["/mode $channel +b $mask", "/raw PRIVMSG ChanServ :KICK $channel $nick No swearing allowed on ScoutLink! ( Read our rules at www.scoutlink.net/rules )", "/delay 600", "/mode $channel -b $mask"],
+]
+
+[[context_menu.panel.rows]]
+label = "Spam"
+commands = [
+  ["/msg $channel $nick - Please don't flood the channel with rubbish. ( Read our rules at www.scoutlink.net/rules )"],
+  ["/raw PRIVMSG ChanServ :KICK $channel $nick Please don't flood the channel with rubbish. ( Read our rules at www.scoutlink.net/rules )"],
+  ["/mode $channel +b $mask", "/raw PRIVMSG ChanServ :KICK $channel $nick Please don't flood the channel with rubbish. ( Read our rules at www.scoutlink.net/rules )", "/delay 600", "/mode $channel -b $mask"],
+]
+
+[[context_menu.panel.rows]]
+label = "Caps lock"
+commands = [
+  ["/msg $channel $nick - Please don't use capital letters - it counts as SHOUTING and it hurts our ears! ( Read our rules at www.scoutlink.net/rules )"],
+  ["/raw PRIVMSG ChanServ :KICK $channel $nick Don't use capital letters - it counts as SHOUTING! ( Read our rules at www.scoutlink.net/rules )"],
+  ["/mode $channel +b $mask", "/raw PRIVMSG ChanServ :KICK $channel $nick Don't use capital letters - it counts as SHOUTING! ( Read our rules at www.scoutlink.net/rules )", "/delay 600", "/mode $channel -b $mask"],
+]
+
+[[context_menu.panel.rows]]
+label = "Dating"
+commands = [
+  ["/msg $channel $nick - ScoutLink is a scout chat - NOT a dating service. ( Read our rules at www.scoutlink.net/rules )"],
+  ["/raw PRIVMSG ChanServ :KICK $channel $nick ScoutLink is a scout chat - NOT a dating service. ( Read our rules at www.scoutlink.net/rules )"],
+  ["/mode $channel +b $mask", "/raw PRIVMSG ChanServ :KICK $channel $nick ScoutLink is a scout chat - NOT a dating service. ( Read our rules at www.scoutlink.net/rules )", "/delay 600", "/mode $channel -b $mask"],
+]
+
+[[context_menu.panel.rows]]
+label = "Bad nick"
+commands = [
+  ["/msg $nick Your nick is not suitable for ScoutLink. Please change it with the command /nick newnick, replacing newnick with your NEW nick. ( Read our rules at www.scoutlink.net/rules )"],
+  ["/raw PRIVMSG ChanServ :KICK $channel $nick Your nick is not suitable for ScoutLink. Please change it! ( Read our rules at www.scoutlink.net/rules )"],
+  ["/mode $channel +b $mask", "/raw PRIVMSG ChanServ :KICK $channel $nick Your nick is not suitable for ScoutLink. Please change it! ( Read our rules at www.scoutlink.net/rules )", "/delay 600", "/mode $channel -b $mask"],
+]
+
+[[context_menu.panel.chips]]
+label = "English"
+commands = ["/msg $channel $nick - If you want to write in English, please /part $channel and /join #english"]
+
+[[context_menu.panel.chips]]
+label = "Spanish"
+commands = ["/msg $channel $nick - Si quieres hablar en español, escribe /part $channel y /join #espanol"]
+
+[[context_menu.panel.chips]]
+label = "French"
+commands = ["/msg $channel $nick - Pour parler en français, tapez /part $channel puis /join #francais. Merci !"]
+
+[[context_menu.panel.chips]]
+label = "German"
+commands = ["/msg $channel $nick - Wenn du Deutsch schreiben möchtest, tippe bitte /part $channel und /join #deutsch"]
+
+[[context_menu.panel.chips]]
+label = "Portuguese"
+commands = ["/msg $channel $nick - Se você quer falar português, por favor digite /part $channel e /join #portuguese"]
+
+[[context_menu.panel.chips]]
+label = "Italian"
+commands = ["/msg $channel $nick - Se vuoi parlare italiano, scrivi /part $channel e /join #italiano"]
+
+[[context_menu.panel.chips]]
+label = "Danish"
+commands = ["/msg $channel $nick - Hvis du vil skrive på dansk, så skriv /part $channel og /join #scandinavia"]
+
+[[context_menu.panel.chips]]
+label = "Norwegian"
+commands = ["/msg $channel $nick - Hvis du vil skrive på norsk, vennligst skriv /part $channel og /join #scandinavia"]
+
+[[context_menu.panel.chips]]
+label = "Swedish"
+commands = ["/msg $channel $nick - Om du vill prata svenska, vänligen skriv /part $channel och /join #scandinavia"]
+
+[[context_menu.panel.chips]]
+label = "Chinese"
+commands = ["/msg $channel $nick - 如果你想说中文，请输入 /part $channel 然后 /join #chinese"]
+
+[[context_menu.panel.chips]]
+label = "Dutch"
+commands = ["/msg $channel $nick - Als je Nederlands wilt praten, typ /part $channel en /join #dutch"]
+
+[[context_menu.panel.chips]]
+label = "International"
+commands = ["/msg $channel $nick - The only languages allowed in $channel are Norwegian, Danish and Swedish. To chat in another language, please /part $channel and /join #international"]
+
+# <<< ScoutLink panel

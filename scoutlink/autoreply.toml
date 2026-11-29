@@ -1,0 +1,2 @@
+exempt = ["ChanServ", "NickServ", "MemoServ", "OperServ", "BotServ", "HostServ", "Global"]
+lines = ["Hello {nick}! I normally don't reply to private messages. Try talking in the channel so more people can join in. If you need help, join #help (type /join #help) or tell me what you need help with.", "If you just want to chat, please use the channels instead of private messages (see https://www.scoutlink.net/rules/)"]

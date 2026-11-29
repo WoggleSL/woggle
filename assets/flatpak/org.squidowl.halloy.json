@@ -1,0 +1,50 @@
+{
+    "app-id": "org.squidowl.halloy",
+    "runtime": "org.freedesktop.Platform",
+    "runtime-version": "26.08",
+    "sdk": "org.freedesktop.Sdk",
+    "sdk-extensions" : [
+        "org.freedesktop.Sdk.Extension.rust-stable"
+    ],
+    "command": "halloy",
+    "finish-args": [
+        "--device=dri",
+        "--share=ipc",
+        "--share=network",
+        "--socket=pulseaudio",
+        "--socket=wayland",
+        "--socket=x11",
+        "--talk-name=org.freedesktop.Notifications",
+        "--system-talk-name=org.freedesktop.login1"
+    ],
+    "build-options": {
+        "append-path" : "/usr/lib/sdk/rust-stable/bin"
+    },
+    "modules": [
+        {
+            "name": "halloy",
+            "buildsystem": "simple",
+            "build-options": {
+                "env": {
+                    "CARGO_HOME": "/run/build/halloy/cargo"
+                }
+            },
+            "build-commands": [
+                "cargo --offline fetch --manifest-path Cargo.toml --verbose",
+                "cargo --offline build --profile packaging --verbose",
+                "mkdir -p /app/share/icons && cp -R ./assets/linux/icons/. /app/share/icons/",
+                "install -Dm644 ./assets/linux/org.squidowl.halloy.appdata.xml /app/share/metainfo/org.squidowl.halloy.appdata.xml",
+                "install -Dm644 ./assets/linux/org.squidowl.halloy.desktop /app/share/applications/org.squidowl.halloy.desktop",
+                "install -Dm755 ./target/packaging/halloy -t /app/bin/"
+            ],
+            "sources": [
+                {
+                    "type": "dir",
+                    "path": "../..",
+                    "skip": ["target", ".git"]
+                },
+                "generated-sources.json"
+            ]
+        }
+    ]
+}
