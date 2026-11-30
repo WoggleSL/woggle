@@ -46,6 +46,8 @@ impl Ctcp {
             commands.push("USERINFO");
         }
 
+        commands.push("WOGGLE");
+
         commands.join(" ")
     }
 }

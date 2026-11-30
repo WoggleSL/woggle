@@ -18,60 +18,60 @@ fanden # the devil / damn
 fandens # damned (adj.)
 fanskap # damn (noun)
 fanskapet # the damn thing
-fitta # cunt (vulgar)
-fitte # cunt (vulgar)
-fittene # the cunts (vulgar, plural)
-fitter # cunts (vulgar, plural)
-fuck # fuck
-fucka # fucker (spelling variant)
-fucker # fucker
-fucking # fucking
-fuk # fuck (spelling variant)
-fuking # fucking (spelling variant)
-fukk # fuck (spelling variant)
+fitta # cunt (vulgar) !2
+fitte # cunt (vulgar) !2
+fittene # the cunts (vulgar, plural) !2
+fitter # cunts (vulgar, plural) !2
+fuck # fuck !2
+fucka # fucker (spelling variant) !2
+fucker # fucker !2
+fucking # fucking !2
+fuk # fuck (spelling variant) !2
+fuking # fucking (spelling variant) !2
+fukk # fuck (spelling variant) !2
 helvete # hell
 helvetes # hell's (swear)
 helvette # hell (spelling variant)
-hor # whore (short)
-hore # whore
-horer # whores
-horeunge # whore child (insult)
-horungen # the whore child (insult)
-hvorunge # whore child (insult)
+hor # whore (short) !2
+hore # whore !2
+horer # whores !2
+horeunge # whore child (insult) !2
+horungen # the whore child (insult) !2
+hvorunge # whore child (insult) !2
 jævel # bastard / devil
 jævla # damned (adj.)
 jævlene # the damned / bastards
 jævlig # damned / awful
 jævlige # damned (plural)
-kuk # cock (vulgar)
-kuker # cocks (vulgar)
-kukhode # cock head (vulgar)
-kukk # cock (spelling variant)
-kukken # the cock (vulgar)
-kuksuger # cocksucker (insult)
+kuk # cock (vulgar) !2
+kuker # cocks (vulgar) !2
+kukhode # cock head (vulgar) !2
+kukk # cock (spelling variant) !2
+kukken # the cock (vulgar) !2
+kuksuger # cocksucker (insult) !2
 lort # shit
 lorta # the shit
 lorte # shit (variant)
 lorteaktig # shitty (adj.)
 lortehode # shit head (insult)
 lortet # the shit
-ludder # slut
-luder # slut
-luderen # the slut
-moderfucker # motherfucker
-pikk # dick (vulgar)
-pikken # the dick (vulgar)
-pikkene # the dicks (vulgar)
+ludder # slut !2
+luder # slut !2
+luderen # the slut !2
+moderfucker # motherfucker !2
+pikk # dick (vulgar) !2
+pikken # the dick (vulgar) !2
+pikkene # the dicks (vulgar) !2
 piss # piss
 pissa # pissed (variant)
 pisse # pee / piss
-pult # penis slang (vulgar)
-pulte # penis slang (vulgar)
-pussy # pussy (English vulgar)
-ræva # the arse
-rævhull # arsehole
-rævhøl # arsehole
-rævva # the arse (variant)
+pult # penis slang (vulgar) !2
+pulte # penis slang (vulgar) !2
+pussy # pussy (English vulgar) !2
+ræva # the arse !2
+rævhull # arsehole !2
+rævhøl # arsehole !2
+rævva # the arse (variant) !2
 røv # arse / bum
 røvhull # arsehole
 shit # shit (English)
@@ -81,9 +81,9 @@ sjitt # shit (spelling variant)
 sjitten # shit (spelling variant)
 skit # shit (variant)
 skitt # shit (variant)
-sugeren # the sucker (vulgar)
+sugeren # the sucker (vulgar) !2
 søren # darn (mild swear)
-tispa # the bitch
-tispe # bitch (vulgar)
-tisper # bitches
+tispa # the bitch !2
+tispe # bitch (vulgar) !2
+tisper # bitches !2
 tiss # pee

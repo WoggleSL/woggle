@@ -160,17 +160,21 @@ pub enum Command {
 pub enum Woggle {
     Settings,
     ChatLogs,
+    Woglog,
     CheckUpdates,
+    ChannelModes,
     About,
     Docs,
 }
 
 impl Woggle {
-    fn list() -> [Woggle; 5] {
+    fn list() -> [Woggle; 7] {
         [
             Woggle::Settings,
             Woggle::ChatLogs,
+            Woggle::Woglog,
             Woggle::CheckUpdates,
+            Woggle::ChannelModes,
             Woggle::About,
             Woggle::Docs,
         ]
@@ -180,7 +184,9 @@ impl Woggle {
         let key = match self {
             Woggle::Settings => "settings",
             Woggle::ChatLogs => "logs",
+            Woggle::Woglog => "woglog",
             Woggle::CheckUpdates => "check",
+            Woggle::ChannelModes => "modes",
             Woggle::About => "about",
             Woggle::Docs => "docs",
         };

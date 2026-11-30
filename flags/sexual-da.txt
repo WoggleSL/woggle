@@ -1,16 +1,16 @@
 # sexual (da) – one entry per line, sorted automatically
-analsex # anal sex
-blowjob # oral sex
+analsex # anal sex !3
+blowjob # oral sex !3
 bryster # breasts
 dildo # sex toy
-have sex # have sex
+have sex # have sex !3
 kiks # vagina (slang)
-kneppe # to have sex (vulgar)
+kneppe # to have sex (vulgar) !3
 knepper # to have sex (vulgar)
 kåd # horny (slang)
 kåde # horny (slang)
 kåt # horny
-ligge med # sleep with / have sex
+ligge med # sleep with / have sex !3
 masturbere # to masturbate
 nudes # nude photos
 nøgen # naked
@@ -19,7 +19,7 @@ nøgenbilleder # nude photos
 nøgenselfie # nude selfie
 onanere # to masturbate
 onani # masturbation
-oralsex # oral sex
+oralsex # oral sex !3
 pikbillede # photo of a penis
 pikfoto # photo of a penis
 porn # porn
@@ -27,8 +27,8 @@ porno # porn
 pupper # breasts (slang)
 runke # to masturbate (vulgar)
 runket # masturbated (vulgar)
-samleje # sexual intercourse
-send nøgne billeder # send nude photos
+samleje # sexual intercourse !3
+send nøgne billeder # send nude photos !3
 sex # sex
 sexbilleder # sex photos
 sexchat # sexual chat
@@ -37,6 +37,6 @@ sexting # sexting
 sexvideo # sex video
 strip # strip
 stripper # stripper
-suge # to suck (sexual)
+suge # to suck (sexual) !3
 vibrator # vibrator (sex toy)
 xxx # porn (adult content)

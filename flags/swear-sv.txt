@@ -15,44 +15,44 @@ fan i helvete # damn it to hell
 fan också # damn it too
 fanskap # damn (noun)
 fanskapet # the damn thing
-fitt # cunt (vulgar)
-fitta # cunt (vulgar)
-fittan # the cunt (vulgar)
-fitthuvud # cunt head (insult)
-fittjävel # cunt bastard (insult)
-fittmunnen # cunt mouth (insult)
-fittor # cunts (vulgar, plural)
-fittskalle # cunt head (insult)
-fittu # cunt (variant)
-fuck # fuck
-fucka # fucker
-fuckar # fucks
-fucking # fucking
+fitt # cunt (vulgar) !2
+fitta # cunt (vulgar) !2
+fittan # the cunt (vulgar) !2
+fitthuvud # cunt head (insult) !2
+fittjävel # cunt bastard (insult) !2
+fittmunnen # cunt mouth (insult) !2
+fittor # cunts (vulgar, plural) !2
+fittskalle # cunt head (insult) !2
+fittu # cunt (variant) !2
+fuck # fuck !2
+fucka # fucker !2
+fuckar # fucks !2
+fucking # fucking !2
 för fan # for god's sake
 helvete # hell
 helvetes # hell's (swear)
 helvetesjävla # hell-damned
-hora # whore
-horan # the whore
-hororna # the whores
-horunge # whore child (insult)
+hora # whore !2
+horan # the whore !2
+hororna # the whores !2
+horunge # whore child (insult) !2
 idiotjävel # idiot bastard (insult)
 jävla # damned (adj.)
 jävla fan # damn it
-jävla fitta # damned cunt
-jävla hora # damned whore
+jävla fitta # damned cunt !2
+jävla hora # damned whore !2
 jävla skit # damned shit
 jävlar # damn it (plural)
 jävlarna # the damned ones
 jävlig # damned / awful
 jävligt # damned (adverb)
-kuk # cock (vulgar)
-kukar # cocks (vulgar)
-kuken # the cock (vulgar)
-kukhuvud # cock head (insult)
-kukhuvudet # the cock head (insult)
-kukskalle # cock head (insult)
-kuksugare # cocksucker (insult)
+kuk # cock (vulgar) !2
+kukar # cocks (vulgar) !2
+kuken # the cock (vulgar) !2
+kukhuvud # cock head (insult) !2
+kukhuvudet # the cock head (insult) !2
+kukskalle # cock head (insult) !2
+kuksugare # cocksucker (insult) !2
 lort # shit
 lortig # shitty (adj.)
 lortjävel # shit bastard (insult)
@@ -65,13 +65,13 @@ pissnödig # needs to pee
 röv # arse / bum
 rövhuvud # arse head (insult)
 rövhål # arsehole
-rövknullare # arse fucker (insult)
-rövslickar # arse licker (insult)
-rövslickare # arse licker (insult)
+rövknullare # arse fucker (insult) !2
+rövslickar # arse licker (insult) !2
+rövslickare # arse licker (insult) !2
 satan # satan / damn
 shit # shit (English)
 skit # shit
-skitfitta # shit cunt (insult)
+skitfitta # shit cunt (insult) !2
 skitgubbe # shit old man (insult)
 skitgubben # the shit old man (insult)
 skitjävel # shit bastard (insult)

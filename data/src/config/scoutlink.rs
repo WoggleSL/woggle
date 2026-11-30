@@ -28,6 +28,12 @@ pub struct ScoutLink {
     pub nicklist_groups: bool,
     pub sidebar_sections: bool,
     pub show_woggle: bool,
+    /// Own name colour shared with other Woggle users (`#rrggbb`, empty = none)
+    pub name_colour: String,
+    /// Draw nicks in the colours Woggle users share
+    pub show_woggle_colours: bool,
+    /// Local colour per nick (`#rrggbb`)
+    pub nick_colours: std::collections::BTreeMap<String, String>,
     pub flags: FlagSettings,
     pub autoreply: AutoReply,
 }
@@ -42,6 +48,9 @@ impl Default for ScoutLink {
             nicklist_groups: true,
             sidebar_sections: true,
             show_woggle: true,
+            name_colour: String::new(),
+            show_woggle_colours: true,
+            nick_colours: std::collections::BTreeMap::new(),
             flags: FlagSettings::default(),
             autoreply: AutoReply::default(),
         }
@@ -53,6 +62,8 @@ impl Default for ScoutLink {
 pub struct FlagSettings {
     pub enabled: bool,
     pub languages: Vec<String>,
+    /// Languages allowed per channel (wrong-language flag).
+    pub channels: std::collections::BTreeMap<String, Vec<String>>,
 }
 
 impl Default for FlagSettings {
@@ -63,6 +74,7 @@ impl Default for FlagSettings {
                 .iter()
                 .map(ToString::to_string)
                 .collect(),
+            channels: crate::flags::default_channel_languages(),
         }
     }
 }
@@ -219,6 +231,8 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "m_search" => ["Søk", "Søg", "Sök", "Search"],
         "m_highlights" => ["Markeringer", "Fremhævninger", "Markeringar", "Highlights"],
         "m_logs" => ["Programlogg", "Programlog", "Programlogg", "App log"],
+        "m_woglog" => ["Woglog", "Woglog", "Woglog", "Woglog"],
+        "m_woglog_tip" => ["Alt Woggle har gjort denne økta", "Alt Woggle har gjort i denne session", "Allt Woggle har gjort den här sessionen", "Everything Woggle has done this session"],
         "m_chat_logs" => ["Chatlogger", "Chatlogs", "Chattloggar", "Chat logs"],
         "m_chat_logs_large" => [
             "Chatlogger – loggene er store",
@@ -289,6 +303,18 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "flag_swear" => ["Banning", "Bandeord", "Svordomar", "Swearing"],
         "flag_dating" => ["Dating", "Dating", "Dejting", "Dating"],
         "kb_search" => ["Søk i hurtigtaster", "Søg i genveje", "Sök i kortkommandon", "Search shortcuts"],
+        "not_in_channel" => ["Ikke i kanalen", "Ikke i kanalen", "Inte i kanalen", "Not in the channel"],
+        "flag_language" => ["Feil språk", "Forkert sprog", "Fel språk", "Wrong language"],
+        "flag_lang_tip" => ["Ser ut som {lang} ({chan} er {allowed})", "Ligner {lang} ({chan} er {allowed})", "Ser ut som {lang} ({chan} är {allowed})", "Looks like {lang} ({chan} is {allowed})"],
+        "lang_no" => ["norsk", "norsk", "norska", "Norwegian"],
+        "lang_da" => ["dansk", "dansk", "danska", "Danish"],
+        "lang_sv" => ["svensk", "svensk", "svenska", "Swedish"],
+        "lang_en" => ["engelsk", "engelsk", "engelska", "English"],
+        "flags_channels" => ["Tillatte språk per kanal", "Tilladte sprog pr. kanal", "Tillåtna språk per kanal", "Allowed languages per channel"],
+        "flags_severity" => ["Alvorlighet 1-3", "Alvorlighed 1-3", "Allvarlighet 1-3", "Severity 1-3"],
+        "ctcp_client" => ["Klient", "Klient", "Klient", "Client"],
+        "ctcp_clock" => ["Klokka", "Klokken", "Klockan", "Time"],
+        "ctcp_none" => ["ingen svar", "intet svar", "inget svar", "no reply"],
         "this_channel" => ["kanalen", "kanalen", "kanalen", "the channel"],
         "quick_hint" => [
             "Klikk for å sende i kanalen",
@@ -563,6 +589,15 @@ pub fn save(
     t["nicklist_groups"] = value(settings.nicklist_groups);
     t["sidebar_sections"] = value(settings.sidebar_sections);
     t["show_woggle"] = value(settings.show_woggle);
+    t["name_colour"] = value(settings.name_colour.as_str());
+    t["show_woggle_colours"] = value(settings.show_woggle_colours);
+    if !settings.nick_colours.is_empty() {
+        let mut nc = Table::new();
+        for (nick, hex) in &settings.nick_colours {
+            nc[nick.as_str()] = value(hex.as_str());
+        }
+        t["nick_colours"] = Item::Table(nc);
+    }
     let a = &settings.autoreply;
     let mut ar = Table::new();
     ar["enabled"] = value(a.enabled);
@@ -576,12 +611,18 @@ pub fn save(
     let mut fl = Table::new();
     fl["enabled"] = value(settings.flags.enabled);
     fl["languages"] = value(strings(&settings.flags.languages));
+    let mut chans = Table::new();
+    for (channel, langs) in &settings.flags.channels {
+        chans[channel.as_str()] = value(strings(langs));
+    }
+    fl["channels"] = Item::Table(chans);
     t["flags"] = Item::Table(fl);
     if let Some(dir) = path.parent() {
         crate::flags::reload(
             dir,
             settings.flags.enabled,
             &settings.flags.languages,
+            &settings.flags.channels,
         );
     }
     doc["scoutlink"] = Item::Table(t);
@@ -696,6 +737,12 @@ pub fn set_woggle_share(settings: &ScoutLink) {
     if let Ok(mut share) = WOGGLE_SHARE.lock() {
         *share = (settings.show_woggle, settings.servers.clone());
     }
+    crate::woggle_ctcp::configure(
+        &settings.name_colour,
+        &settings.language,
+        settings.show_woggle_colours,
+        &settings.nick_colours,
+    );
 }
 
 /// Whether the realname for this server should carry the marker.
@@ -952,7 +999,13 @@ impl ScoutLink {
             "sexual" => self.t("flag_sexual"),
             "swear" => self.t("flag_swear"),
             "dating" => self.t("flag_dating"),
+            crate::flags::LANGUAGE => self.t("flag_language"),
             _ => "",
         }
+    }
+
+    /// Translated language name (no, da, sv, en).
+    pub fn language_name(&self, code: &str) -> &'static str {
+        self.t(&format!("lang_{code}"))
     }
 }

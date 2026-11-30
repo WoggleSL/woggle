@@ -372,11 +372,22 @@ impl Entry {
 
                 if message_is_rerouted {
                     list.push(Entry::Whois);
+                    list.push(Entry::SearchMessages);
                 } else {
-                    list.push(Entry::Whowas);
+                    // Gone from the channel: keep what works on absent
+                    // users. The panel disables what needs presence.
+                    let we_are_op = our_user.is_some_and(|u| {
+                        u.has_access_level(data::user::AccessLevel::Oper)
+                    });
+                    list.extend([
+                        Entry::Whois,
+                        Entry::Whowas,
+                        Entry::Query,
+                        Entry::SearchMessages,
+                        Entry::HorizontalRule,
+                        Entry::ActionPanel(we_are_op),
+                    ]);
                 }
-
-                list.push(Entry::SearchMessages);
 
                 list
             } else if our_user.is_some_and(|u| {
@@ -399,8 +410,6 @@ impl Entry {
                     Entry::ToggleAccessLevelOp,
                     Entry::ToggleAccessLevelVoice,
                     Entry::HorizontalRule,
-                    Entry::CtcpRequestVersion,
-                    Entry::CtcpRequestTime,
                     Entry::ActionPanel(true),
                 ]);
 
@@ -420,8 +429,6 @@ impl Entry {
 
                 list.extend(vec![
                     Entry::HorizontalRule,
-                    Entry::CtcpRequestVersion,
-                    Entry::CtcpRequestTime,
                     Entry::ActionPanel(false),
                 ]);
 
@@ -439,8 +446,6 @@ impl Entry {
 
             list.extend([
                 Entry::HorizontalRule,
-                Entry::CtcpRequestVersion,
-                Entry::CtcpRequestTime,
             ]);
 
             list
@@ -494,10 +499,18 @@ impl Entry {
                     server,
                     channel: Some(channel),
                     user,
+                    current_user,
                     ..
                 }),
             ) => action_panel(
-                we_are_op, server, channel, user, length, config, theme,
+                we_are_op,
+                current_user.is_none(),
+                server,
+                channel,
+                user,
+                length,
+                config,
+                theme,
             ),
             (Entry::ActionPanel(_), _) => row![].into(),
             (Entry::HorizontalRule, _) => match length {
@@ -1193,6 +1206,67 @@ pub fn user<'a>(
         theme,
         click,
         entries,
+        context_menu::MouseButton::default(),
+    )
+}
+
+/// Menu for the flag tag on a message: the same entries as the nick menu,
+/// opened by a left or right click on the tag.
+pub fn flag_tag<'a>(
+    content: impl Into<Element<'a, Message>>,
+    server: &'a Server,
+    prefix: &'a [isupport::PrefixMap],
+    channel: Option<&'a target::Channel>,
+    registry: &'a dyn metadata::Registry,
+    previews: &'a preview::Collection,
+    user: &'a User,
+    current_user: Option<&'a User>,
+    our_user: Option<&'a User>,
+    config: &'a Config,
+    theme: &'a Theme,
+) -> Element<'a, Message> {
+    let entries = |_: ()| {
+        Entry::user_list(
+            channel.is_some(),
+            current_user,
+            our_user,
+            config.file_transfer.enabled,
+            has_user_metadata(user, registry, config),
+            None,
+            false,
+        )
+    };
+    let right = user_with_entries(
+        content,
+        server,
+        prefix,
+        channel,
+        registry,
+        previews,
+        user,
+        current_user,
+        None,
+        config,
+        theme,
+        &NicknameClickAction::Noop,
+        entries(()),
+        context_menu::MouseButton::Right,
+    );
+    user_with_entries(
+        right,
+        server,
+        prefix,
+        channel,
+        registry,
+        previews,
+        user,
+        current_user,
+        None,
+        config,
+        theme,
+        &NicknameClickAction::Noop,
+        entries(()),
+        context_menu::MouseButton::Left,
     )
 }
 
@@ -1221,6 +1295,7 @@ pub fn rerouted_message_user<'a>(
         theme,
         click,
         vec![Entry::Whois],
+        context_menu::MouseButton::default(),
     )
 }
 
@@ -1238,6 +1313,7 @@ fn user_with_entries<'a>(
     theme: &'a Theme,
     click: &'a NicknameClickAction,
     entries: Vec<Entry>,
+    mouse: context_menu::MouseButton,
 ) -> Element<'a, Message> {
     let message = match click {
         NicknameClickAction::OpenQuery(buffer_action) => {
@@ -1271,7 +1347,7 @@ fn user_with_entries<'a>(
         });
 
     let menu = context_menu(
-        context_menu::MouseButton::default(),
+        mouse,
         context_menu::Anchor::Cursor,
         context_menu::ToggleBehavior::KeepOpen,
         Some(mouse::Interaction::Pointer),
@@ -1696,6 +1772,32 @@ fn with_ban_length(lines: &[String], minutes: u32) -> Vec<String> {
     out
 }
 
+fn panel_button_maybe<'a>(
+    label: String,
+    message: Message,
+    color: iced::Color,
+    disabled_tip: Option<&'static str>,
+    theme: &'a Theme,
+) -> Element<'a, Message> {
+    let Some(tip) = disabled_tip else {
+        return panel_button(label, message, color);
+    };
+    crate::widget::tooltip::tooltip(
+        button(
+            text(label)
+                .size(theme::TEXT_SIZE - 1.0)
+                .align_x(alignment::Horizontal::Center)
+                .width(Length::Fill),
+        )
+        .padding([4, 4])
+        .width(Length::Fill)
+        .style(move |theme, status| theme::button::tinted(theme, status, color)),
+        Some(tip),
+        crate::widget::tooltip::Position::Top,
+        theme,
+    )
+}
+
 fn panel_button<'a>(
     label: String,
     message: Message,
@@ -1714,8 +1816,29 @@ fn panel_button<'a>(
     .into()
 }
 
+/// Client and local time of a nick for display. Asks for them the first
+/// time (see `data::ctcp_cache`).
+pub fn ctcp_texts(
+    sl: &data::config::scoutlink::ScoutLink,
+    server: &str,
+    nick: &str,
+) -> (String, String) {
+    data::ctcp_cache::want(server, nick);
+    let snapshot = data::ctcp_cache::get(server, nick).unwrap_or_default();
+    let missing = if snapshot.waiting {
+        "\u{2026}".to_string()
+    } else {
+        sl.t("ctcp_none").to_string()
+    };
+    (
+        snapshot.version.unwrap_or_else(|| missing.clone()),
+        snapshot.time.unwrap_or(missing),
+    )
+}
+
 fn action_panel<'a>(
     we_are_op: bool,
+    absent: bool,
     server: &Server,
     channel: &target::Channel,
     user: &User,
@@ -1815,6 +1938,21 @@ fn action_panel<'a>(
         },
     );
     let header = header.push(Space::new().width(Length::Fill)).push(switch);
+    let ctcp_line: Option<Element<'a, Message>> = (!absent).then(|| {
+        let (version, time) = ctcp_texts(
+            &config.scoutlink,
+            &server.name,
+            &user.nickname().to_string(),
+        );
+        text(format!(
+            "{}: {version} \u{b7} {}: {time}",
+            config.scoutlink.t("ctcp_client"),
+            config.scoutlink.t("ctcp_clock"),
+        ))
+        .size(small - 1.0)
+        .style(theme::text::secondary)
+        .into()
+    });
 
     // Reason rows
     let column_label = |i: usize| panel.columns.get(i).cloned().unwrap_or_default();
@@ -1841,9 +1979,18 @@ fn action_panel<'a>(
                 2 => (ban_title.clone(), danger, with_ban_length(lines, minutes)),
                 _ => (column_label(i), primary, lines.clone()),
             };
+            // Kick and warn need the user in the channel; bans do not.
+            let tip = (absent && i != 2)
+                .then(|| config.scoutlink.t("not_in_channel"));
             r = r.push(
-                container(panel_button(label, run(lines), color))
-                    .width(Length::FillPortion(3)),
+                container(panel_button_maybe(
+                    label,
+                    run(lines),
+                    color,
+                    tip,
+                    theme,
+                ))
+                .width(Length::FillPortion(3)),
             );
         }
         rows = rows.push(r);
@@ -1909,6 +2056,7 @@ fn action_panel<'a>(
 
     let mut grid = column![
         header,
+        ctcp_line,
         container(column![rows, ban_box].spacing(10))
             .padding(8)
             .width(Length::Fill)
@@ -1922,10 +2070,12 @@ fn action_panel<'a>(
             let mut r = row![].spacing(3);
             for chip in chunk {
                 r = r.push(
-                    container(panel_button(
+                    container(panel_button_maybe(
                         chip.label.clone(),
                         run(chip.commands.clone()),
                         primary,
+                        absent.then(|| config.scoutlink.t("not_in_channel")),
+                        theme,
                     ))
                     .width(Length::FillPortion(1)),
                 );

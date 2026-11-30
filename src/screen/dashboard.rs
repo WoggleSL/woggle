@@ -104,6 +104,7 @@ pub enum Event {
     OpenScoutLinkSettings,
     OpenChatLogs,
     OpenUpdate,
+    OpenChannelModes(data::Server, data::target::Channel),
     ConfigReloaded(Result<Config, config::Error>),
     ReloadThemes,
     QuitServer(Server, Option<String>),
@@ -379,6 +380,19 @@ impl Dashboard {
 
                             self.last_changed = Some(Instant::now());
                             return (Task::none(), None);
+                        }
+                    }
+                    pane::Message::OpenChannelModes(id) => {
+                        if let Some(pane) = self.panes.get(window, id)
+                            && let Buffer::Channel(state) = &pane.buffer
+                        {
+                            return (
+                                Task::none(),
+                                Some(Event::OpenChannelModes(
+                                    state.server.clone(),
+                                    state.target.clone(),
+                                )),
+                            );
                         }
                     }
                     pane::Message::MaximizePane => self.maximize_pane(),
@@ -3188,8 +3202,35 @@ impl Dashboard {
                 command_bar::Woggle::ChatLogs => {
                     (Task::none(), Some(Event::OpenChatLogs))
                 }
+                command_bar::Woggle::Woglog => {
+                    data::log::set_woglog_view(true);
+                    (
+                        self.open_buffer(
+                            buffer::Internal::Logs.into(),
+                            BufferAction::ReplacePane,
+                            clients,
+                            storage,
+                            config,
+                        ),
+                        None,
+                    )
+                }
                 command_bar::Woggle::CheckUpdates => {
                     (Task::none(), Some(Event::OpenUpdate))
+                }
+                command_bar::Woggle::ChannelModes => {
+                    let event = self.panes.get_focused().and_then(
+                        |(_, _, pane)| match &pane.buffer {
+                            Buffer::Channel(state) => {
+                                Some(Event::OpenChannelModes(
+                                    state.server.clone(),
+                                    state.target.clone(),
+                                ))
+                            }
+                            _ => None,
+                        },
+                    );
+                    (Task::none(), event)
                 }
                 command_bar::Woggle::About => (
                     Task::none(),

@@ -653,6 +653,7 @@ impl<'a> ChannelQueryLayout<'a> {
                 if self
                     .clients
                     .is_woggle(self.server, user.nickname().as_str())
+                    || (message.inner.is_ours() && self.shows_own_badge())
                 {
                     nick_text = row![
                         nick_text,
@@ -666,7 +667,8 @@ impl<'a> ChannelQueryLayout<'a> {
                     .align_y(iced::Alignment::Center)
                     .into();
                 } else if right_alignment_middle_width.is_some()
-                    && self.clients.any_woggle(self.server)
+                    && (self.clients.any_woggle(self.server)
+                        || self.shows_own_badge())
                 {
                     // Keep nicks aligned with those that carry a badge.
                     nick_text = row![nick_text, Space::new().width(16.0)]
@@ -1241,7 +1243,9 @@ impl<'a> LayoutMessage<'a> for ChannelQueryLayout<'a> {
         let left_is_hidden = prefixes.is_none() && hide_timestamp;
 
         // Room for the Woggle badge once a Woggle user is known.
-        let badge_room = if self.clients.any_woggle(self.server) {
+        let badge_room = if self.clients.any_woggle(self.server)
+            || self.shows_own_badge()
+        {
             16.0
         } else {
             0.0
@@ -1651,6 +1655,12 @@ impl<'a> LayoutMessage<'a> for ChannelQueryLayout<'a> {
 }
 
 impl<'a> ChannelQueryLayout<'a> {
+    /// We are always a Woggle user: show our own badge when it is switched on.
+    fn shows_own_badge(&self) -> bool {
+        self.config.scoutlink.show_woggle
+            && self.config.scoutlink.applies_to(&self.server.name)
+    }
+
     /// Marks a message that matches a moderation flag list (only a hint).
     fn flag_wrap(
         &self,
@@ -1665,50 +1675,95 @@ impl<'a> ChannelQueryLayout<'a> {
         {
             return element;
         }
-        let user = self
-            .target
-            .users()
-            .and_then(|users| users.resolve(user))
-            .unwrap_or(user);
+        let in_channel =
+            self.target.users().and_then(|users| users.resolve(user));
+        let user = in_channel.unwrap_or(user);
         if data::flags::is_exempt(user) {
             return element;
         }
-        let Some(flag) = data::flags::check(&message.inner.text()) else {
+        let channel = self.target.channel().map(|c| c.as_normalized_str());
+        let Some(flags) =
+            data::flags::check(&message.inner.text(), channel)
+        else {
             return element;
         };
-        let category = flag.category;
-        let label = self.config.scoutlink.flag_label(category);
-        let matched = if flag.meaning.is_empty() {
-            format!("{label}: \"{}\"", flag.word)
-        } else {
-            format!("{label}: \"{}\" \u{2014} {}", flag.word, flag.meaning)
+        let sl = &self.config.scoutlink;
+        let color_of = |severity: u8| {
+            let (r, g, b) = data::flags::severity_rgb(severity);
+            Color::from_rgb8(r, g, b)
         };
-        let magenta = Color::from_rgb8(0xcc, 0x00, 0x66);
         let size = self.config.font.size.map_or(theme::TEXT_SIZE, f32::from);
-        let tag = crate::widget::tooltip::tooltip(
-            text(format!(
-                "\u{2691} {}",
-                self.config.scoutlink.flag_label(category)
-            ))
-            .size(size - 2.0)
-            .color(magenta),
-            Some(matched),
-            tooltip::Position::Top,
-            self.theme,
-        );
-        container(
-            row![
-                element,
-                tag
-            ]
+        let mut tags = row![]
             .spacing(6)
-            .align_y(alignment::Vertical::Center),
+            .align_y(alignment::Vertical::Center);
+        for hit in &flags.hits {
+            let label = sl.flag_label(hit.category);
+            let tip = if let Some((detected, allowed)) = &hit.language {
+                let names = allowed
+                    .iter()
+                    .map(|l| sl.language_name(l))
+                    .collect::<Vec<_>>()
+                    .join("/");
+                sl.t("flag_lang_tip")
+                    .replace("{lang}", sl.language_name(detected))
+                    .replace("{chan}", channel.unwrap_or(""))
+                    .replace("{allowed}", &names)
+            } else {
+                hit.words
+                    .iter()
+                    .map(|(w, m)| {
+                        if m.is_empty() {
+                            format!("{label}: \"{w}\"")
+                        } else {
+                            format!("{label}: \"{w}\" \u{2014} {m}")
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            };
+            let tag = crate::widget::tooltip::tooltip(
+                row![
+                    crate::icon::flag().width(13).height(13).style({
+                        let c = color_of(hit.severity);
+                        move |_: &Theme| iced::widget::text::Style {
+                            color: Some(c),
+                        }
+                    }),
+                    text(label)
+                        .size(size - 2.0)
+                        .color(color_of(hit.severity)),
+                ]
+                .spacing(3)
+                .align_y(alignment::Vertical::Center),
+                Some(tip),
+                tooltip::Position::Top,
+                self.theme,
+            );
+            tags = tags.push(
+                context_menu::flag_tag(
+                    tag,
+                    self.server,
+                    self.prefix,
+                    self.target.channel(),
+                    self.registry,
+                    self.previews.collection(),
+                    user,
+                    in_channel,
+                    self.target.our_user(),
+                    self.config,
+                    self.theme,
+                )
+                .map(Message::ContextMenu),
+            );
+        }
+        let tint = color_of(flags.max_severity());
+        container(
+            row![element, tags]
+                .spacing(6)
+                .align_y(alignment::Vertical::Center),
         )
         .style(move |_: &Theme| container::Style {
-            background: Some(iced::Background::Color(Color {
-                a: 0.12,
-                ..magenta
-            })),
+            background: Some(iced::Background::Color(Color { a: 0.12, ..tint })),
             ..container::Style::default()
         })
         .into()

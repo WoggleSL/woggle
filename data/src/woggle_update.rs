@@ -110,9 +110,18 @@ pub fn check_blocking() -> Result<Release, CheckError> {
 }
 
 pub async fn check() -> Result<Release, CheckError> {
-    tokio::task::spawn_blocking(check_blocking)
+    let result = tokio::task::spawn_blocking(check_blocking)
         .await
-        .unwrap_or_else(|e| Err(CheckError::GhFailed(e.to_string())))
+        .unwrap_or_else(|e| Err(CheckError::GhFailed(e.to_string())));
+    match &result {
+        Ok(release) => log::info!(
+            target: "woggle",
+            "Oppdateringssjekk: {} tilgjengelig",
+            release.tag
+        ),
+        Err(_) => log::info!(target: "woggle", "Oppdateringssjekk: feilet"),
+    }
+    result
 }
 
 pub async fn install(tag: String) -> Result<PathBuf, String> {
@@ -252,11 +261,38 @@ pub fn tr(lang: &str, key: &str) -> &'static str {
         "gh_login" => ["Logg inn på gh med:", "Log ind på gh med:", "Logga in på gh med:", "Log in to gh with:"],
         "error" => ["Feil", "Fejl", "Fel", "Error"],
         "settings" => ["Woggle: Innstillinger", "Woggle: Indstillinger", "Woggle: Inställningar", "Woggle: Settings"],
+        "woglog" => ["Woggle: Woglog", "Woggle: Woglog", "Woggle: Woglog", "Woggle: Woglog"],
         "logs" => ["Woggle: Chatlogger", "Woggle: Chatlogs", "Woggle: Chattloggar", "Woggle: Chat logs"],
         "check" => ["Woggle: Se etter oppdateringer", "Woggle: Søg efter opdateringer", "Woggle: Sök efter uppdateringar", "Woggle: Check for updates"],
+        "modes" => ["Woggle: Kanalmodus", "Woggle: Kanaltilstand", "Woggle: Kanalläge", "Woggle: Channel modes"],
         "about" => ["Woggle: Om Woggle", "Woggle: Om Woggle", "Woggle: Om Woggle", "Woggle: About Woggle"],
         "docs" => ["Woggle: Dokumentasjon", "Woggle: Dokumentation", "Woggle: Dokumentation", "Woggle: Docs"],
         _ => ["", "", "", ""],
     };
     row[i]
+}
+
+/// Raw `MODE <params>` message
+pub fn mode_command(params: Vec<String>) -> crate::message::Encoded {
+    if params.len() > 1 {
+        log::info!(target: "woggle", "Kanalmodus sendt: MODE {}", params.join(" "));
+    }
+    irc::proto::command("MODE", params).into()
+}
+
+/// `MODE #channel`, asking for the current modes
+pub fn mode_request(channel: &crate::target::Channel) -> crate::message::Encoded {
+    mode_command(vec![channel.to_string()])
+}
+
+/// Channel mode letters from ISUPPORT CHANMODES, None if not advertised
+pub fn advertised_chanmodes(
+    isupport: &hashbrown::HashMap<crate::isupport::Kind, crate::isupport::Parameter>,
+) -> Option<String> {
+    match isupport.get(&crate::isupport::Kind::CHANMODES)? {
+        crate::isupport::Parameter::CHANMODES(kinds) => {
+            Some(kinds.iter().flat_map(|k| k.modes.chars()).collect())
+        }
+        _ => None,
+    }
 }

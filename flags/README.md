@@ -9,3 +9,5 @@ Word and phrase lists used by Woggle to flag messages in ScoutLink chat.
 - `allow.txt` holds innocent words that contain a listed substring (for example `scunthorpe`, `assist`, `grass`). Words in it are never flagged.
 
 Entries may end with ` # meaning`, a short English gloss for moderators.
+Append ` !N` at the end of an entry to set its severity (1 default for swear, 2 or 3 for stronger ones; sexual/dating/personal default 2, slur/grooming 3).
+common-<lang>.txt lists frequent everyday words per language, used only to guess the language of a message.

@@ -85,7 +85,16 @@ pub fn view<'a>(
                             .map(font::get),
                     );
 
-                    let message = selectable_text(message.inner.text())
+                    let full = message.inner.text();
+                    let (is_woggle, shown) =
+                        match full.strip_prefix(data::log::WOGGLE_PREFIX) {
+                            Some(rest) => (true, rest.to_string()),
+                            None => (false, full.to_string()),
+                        };
+                    if data::log::woglog_view() && !is_woggle {
+                        return None;
+                    }
+                    let message = selectable_text(shown)
                         .font_maybe(
                             theme::font_style::primary(theme).map(font::get),
                         )

@@ -18,6 +18,7 @@ pub mod scoutlink;
 pub mod whois;
 pub mod chat_logs;
 pub mod update;
+pub mod channel_modes;
 
 #[derive(Debug)]
 pub enum Modal {
@@ -48,6 +49,7 @@ pub enum Modal {
     Whois(whois::WhoisModal),
     ChatLogs(chat_logs::ChatLogs),
     Update(update::Update),
+    ChannelModes(channel_modes::ChannelModes),
 }
 
 #[derive(Debug, Clone)]
@@ -64,6 +66,7 @@ pub enum Message {
     ScoutLink(scoutlink::Action),
     ChatLogs(chat_logs::Action),
     Update(update::Action),
+    ChannelModes(channel_modes::Action),
 }
 
 #[derive(Debug, Clone)]
@@ -86,6 +89,10 @@ pub enum Event {
     KeyringPasswordStored,
     ScoutLinkSaved,
     Quit,
+    SendModes {
+        server: Server,
+        lines: Vec<Vec<String>>,
+    },
 }
 
 impl Modal {
@@ -149,6 +156,7 @@ impl Modal {
             Modal::Whois(_) => None,
             Modal::ChatLogs(_) => None,
             Modal::Update(_) => None,
+            Modal::ChannelModes(_) => None,
         }
     }
 
@@ -255,6 +263,13 @@ impl Modal {
                     (Task::none(), None)
                 }
             }
+            Message::ChannelModes(action) => {
+                if let Modal::ChannelModes(modes) = self {
+                    modes.update(action)
+                } else {
+                    (Task::none(), None)
+                }
+            }
             Message::Update(action) => {
                 if let Modal::Update(update) = self {
                     update.update(action)
@@ -306,6 +321,7 @@ impl Modal {
             Modal::Whois(whois) => whois.view(theme),
             Modal::ChatLogs(logs) => logs.view(theme),
             Modal::Update(update) => update.view(theme),
+            Modal::ChannelModes(modes) => modes.view(theme),
         }
     }
 }

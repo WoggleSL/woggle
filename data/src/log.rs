@@ -8,6 +8,21 @@ use serde::{Deserialize, Serialize};
 use crate::config::logs::{LevelFilter, Timestamp};
 use crate::environment;
 
+/// Prefix of log lines made by Woggle (`log` target "woggle").
+pub const WOGGLE_PREFIX: &str = "[woggle] ";
+
+/// Whether the logs buffer currently shows only the Woglog.
+pub static WOGLOG_VIEW: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_woglog_view(on: bool) {
+    WOGLOG_VIEW.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn woglog_view() -> bool {
+    WOGLOG_VIEW.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 pub fn file(timestamp: Timestamp) -> Result<fs::File, Error> {
     let file_format = "halloy.%Y-%m-%d-%H-%M-%S.log";
     let path = dir()?.join(

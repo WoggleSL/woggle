@@ -729,7 +729,9 @@ fn note_woggle(
 ) {
     let nick = nick.to_lowercase();
     if realname.contains(crate::config::scoutlink::WOGGLE_MARK) {
-        woggle.insert(nick);
+        if woggle.insert(nick.clone()) {
+            log::info!(target: "woggle", "Woggle-bruker oppdaget: {nick}");
+        }
     } else {
         woggle.remove(&nick);
     }

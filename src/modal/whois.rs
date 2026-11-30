@@ -135,6 +135,13 @@ impl WhoisModal {
         if !info.server.is_empty() {
             rows = rows.push(copyable(self.t("whois_server"), info.server.clone()));
         }
+        let (client, clock) = crate::buffer::context_menu::ctcp_texts(
+            &self.lang,
+            &info.network,
+            &info.nick,
+        );
+        rows = rows.push(field(self.t("ctcp_client"), client));
+        rows = rows.push(field(self.t("ctcp_clock"), clock));
         if let Some(idle) = info.idle_secs {
             rows = rows.push(field(self.t("whois_idle"), human_duration(idle)));
         }

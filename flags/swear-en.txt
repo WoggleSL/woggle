@@ -16,13 +16,13 @@ bollocks # nonsense (British swear)
 bugger
 bullshit
 bullshitter
-cock
-cocksucker
-cocksuckers
+cock !2
+cocksucker !2
+cocksuckers !2
 crap
 crappy
-cunt
-cunts
+cunt !2
+cunts !2
 dammit
 damn
 dick
@@ -33,32 +33,32 @@ dipshit # idiot (slang)
 douche
 douchebag
 dumbass
-fck # fuck (spelling variant)
-fcking # fucking (spelling variant)
-fking # fucking (abbrev.)
-fkn # fucking (abbrev.)
-fuck
+fck # fuck (spelling variant) !2
+fcking # fucking (spelling variant) !2
+fking # fucking (abbrev.) !2
+fkn # fucking (abbrev.) !2
+fuck !2
 fuck off
 fuck you
-fucked
-fucker
-fuckers
-fuckface # fuck face (insult)
+fucked !2
+fucker !2
+fuckers !2
+fuckface # fuck face (insult) !2
 fuckin
-fucking
-fucks
-fuckwit # idiot (slang)
-fuk # fuck (spelling variant)
-fuq # fuck (spelling variant)
+fucking !2
+fucks !2
+fuckwit # idiot (slang) !2
+fuk # fuck (spelling variant) !2
+fuq # fuck (spelling variant) !2
 goddammit # god damn it
 goddamn
 gtfo # get the fuck out
 jackass
 jerkoff # jerk off (vulgar)
 knobhead # idiot (British insult)
-motherfucker
-motherfuckers
-motherfucking
+motherfucker !2
+motherfuckers !2
+motherfucking !2
 pillock # idiot (British insult)
 piss
 piss off
@@ -74,8 +74,8 @@ shithead
 shithole
 shitter
 shitty
-slut
-sluts
+slut !2
+sluts !2
 smartass # smart-aleck (insult)
 sod off
 stfu # shut the fuck up
@@ -84,8 +84,8 @@ suck my dick
 tits
 titties
 tosser # tosser (British insult)
-twat # idiot (vulgar)
+twat # idiot (vulgar) !2
 wanker # wanker (British insult)
-whore
-whores
+whore !2
+whores !2
 wtf # what the fuck
