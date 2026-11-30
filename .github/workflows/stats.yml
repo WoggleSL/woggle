@@ -1,0 +1,40 @@
+name: Update stats.md
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats
+  cancel-in-progress: true
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the Halloy release Woggle is based on
+        run: |
+          mkdir -p "$RUNNER_TEMP/halloy-base"
+          curl -sSL https://github.com/squidowl/halloy/archive/refs/tags/2026.10.tar.gz \
+            | tar -xz -C "$RUNNER_TEMP/halloy-base" --strip-components=1
+
+      - name: Count lines
+        run: python3 tools/stats.py "$RUNNER_TEMP/halloy-base" .
+
+      - name: Commit if the numbers changed
+        run: |
+          # The timestamp/commit line always changes; only commit when a count changed.
+          if git diff -U0 -- stats.md | grep '^[-+][^-+]' | grep -qv '^[-+]Updated '; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add stats.md
+            git commit -m "Update stats.md [skip ci]"
+            git push
+          else
+            echo "No change in the counts"
+          fi

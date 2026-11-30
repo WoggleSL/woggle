@@ -2383,6 +2383,8 @@ pub enum Fragment {
     },
     HighlightNick(User, String),
     HighlightMatch(String),
+    /// Text that matched a moderation flag list.
+    Flagged(String),
     Condensed {
         text: String,
         source: source::Server,
@@ -2414,6 +2416,7 @@ impl Fragment {
             Fragment::Formatted { text, .. } => text,
             Fragment::HighlightNick(_, s) => s,
             Fragment::HighlightMatch(s) => s,
+            Fragment::Flagged(s) => s,
             Fragment::Condensed { text, .. } => text,
         }
     }

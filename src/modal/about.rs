@@ -51,6 +51,11 @@ impl About {
         let logo_bytes = include_bytes!("../../assets/logo-256.png").to_vec();
         let logo = image::Handle::from_bytes(logo_bytes);
 
+        let version = format!(
+            "Woggle {} (Halloy {version})",
+            data::woggle_update::tagged_version()
+        );
+
         Self {
             logo,
             version,

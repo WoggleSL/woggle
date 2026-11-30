@@ -4455,11 +4455,80 @@ impl Client {
             self.prefix(),
         );
 
+        let message_with_context = message_with_context.map(|mut m| {
+            self.note_flagged(&mut m.inner);
+            m
+        });
+
         if self.notification_blackout.allowed() {
             message_with_context
         } else {
             message_with_context
                 .map(message::MessageWithContext::with_notification_prohibited)
+        }
+    }
+
+    /// Counts unread flagged messages per buffer for the sidebar.
+    fn note_flagged(&self, message: &mut message::Message) {
+        if message.is_ours() || message.is_echo() {
+            return;
+        }
+        let message::Source::User(user) = &message.source else {
+            return;
+        };
+        let target = match &message.target {
+            message::Target::Channel { channel } => {
+                channel.as_normalized_str().to_string()
+            }
+            message::Target::Query { query } => {
+                query.as_normalized_str().to_string()
+            }
+            _ => return,
+        };
+        if crate::flags::is_exempt(user) {
+            return;
+        }
+        if crate::flags::check(&message.text()).is_none() {
+            return;
+        }
+        crate::flags::note_unread(&self.server.name, &target);
+        // Mark the matched words inside the text.
+        if let message::Content::Plain(text) = &message.content {
+            message.content = message::Content::Fragments(vec![
+                message::Fragment::Text(text.clone()),
+            ]);
+        }
+        if let message::Content::Fragments(fragments) = &mut message.content {
+            let mut out = Vec::with_capacity(fragments.len());
+            for fragment in fragments.drain(..) {
+                let message::Fragment::Text(text) = &fragment else {
+                    out.push(fragment);
+                    continue;
+                };
+                let spans = crate::flags::check(text)
+                    .map(|f| f.spans)
+                    .unwrap_or_default();
+                if spans.is_empty() {
+                    out.push(fragment);
+                    continue;
+                }
+                let mut at = 0;
+                for span in spans {
+                    if span.start > at {
+                        out.push(message::Fragment::Text(
+                            text[at..span.start].to_string(),
+                        ));
+                    }
+                    out.push(message::Fragment::Flagged(
+                        text[span.clone()].to_string(),
+                    ));
+                    at = span.end;
+                }
+                if at < text.len() {
+                    out.push(message::Fragment::Text(text[at..].to_string()));
+                }
+            }
+            *fragments = out;
         }
     }
 

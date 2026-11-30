@@ -1634,6 +1634,8 @@ impl<'a> LayoutMessage<'a> for ChannelQueryLayout<'a> {
             container(row![row, content]).into()
         };
 
+        let message_element = self.flag_wrap(message, message_element);
+
         let message_element = if let Some(reply_row) = self.reply_line(
             message,
             right_alignment_middle_width,
@@ -1649,6 +1651,69 @@ impl<'a> LayoutMessage<'a> for ChannelQueryLayout<'a> {
 }
 
 impl<'a> ChannelQueryLayout<'a> {
+    /// Marks a message that matches a moderation flag list (only a hint).
+    fn flag_wrap(
+        &self,
+        message: &'a message::MessageDisplay,
+        element: Element<'a, Message>,
+    ) -> Element<'a, Message> {
+        let message::Source::User(user) = &message.inner.source else {
+            return element;
+        };
+        if message.inner.is_ours()
+            || !self.config.scoutlink.applies_to(&self.server.name)
+        {
+            return element;
+        }
+        let user = self
+            .target
+            .users()
+            .and_then(|users| users.resolve(user))
+            .unwrap_or(user);
+        if data::flags::is_exempt(user) {
+            return element;
+        }
+        let Some(flag) = data::flags::check(&message.inner.text()) else {
+            return element;
+        };
+        let category = flag.category;
+        let label = self.config.scoutlink.flag_label(category);
+        let matched = if flag.meaning.is_empty() {
+            format!("{label}: \"{}\"", flag.word)
+        } else {
+            format!("{label}: \"{}\" \u{2014} {}", flag.word, flag.meaning)
+        };
+        let magenta = Color::from_rgb8(0xcc, 0x00, 0x66);
+        let size = self.config.font.size.map_or(theme::TEXT_SIZE, f32::from);
+        let tag = crate::widget::tooltip::tooltip(
+            text(format!(
+                "\u{2691} {}",
+                self.config.scoutlink.flag_label(category)
+            ))
+            .size(size - 2.0)
+            .color(magenta),
+            Some(matched),
+            tooltip::Position::Top,
+            self.theme,
+        );
+        container(
+            row![
+                element,
+                tag
+            ]
+            .spacing(6)
+            .align_y(alignment::Vertical::Center),
+        )
+        .style(move |_: &Theme| container::Style {
+            background: Some(iced::Background::Color(Color {
+                a: 0.12,
+                ..magenta
+            })),
+            ..container::Style::default()
+        })
+        .into()
+    }
+
     fn reply_preview_urls(
         &self,
         message: &message::MessageDisplay,

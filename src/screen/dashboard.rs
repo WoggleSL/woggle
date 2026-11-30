@@ -103,6 +103,7 @@ pub enum Message {
 pub enum Event {
     OpenScoutLinkSettings,
     OpenChatLogs,
+    OpenUpdate,
     ConfigReloaded(Result<Config, config::Error>),
     ReloadThemes,
     QuitServer(Server, Option<String>),
@@ -3180,6 +3181,33 @@ impl Dashboard {
         main_window: &Window,
     ) -> (Task<Message>, Option<Event>) {
         match command {
+            command_bar::Command::Woggle(item, _) => match item {
+                command_bar::Woggle::Settings => {
+                    (Task::none(), Some(Event::OpenScoutLinkSettings))
+                }
+                command_bar::Woggle::ChatLogs => {
+                    (Task::none(), Some(Event::OpenChatLogs))
+                }
+                command_bar::Woggle::CheckUpdates => {
+                    (Task::none(), Some(Event::OpenUpdate))
+                }
+                command_bar::Woggle::About => (
+                    Task::none(),
+                    Some(Event::OpenAbout {
+                        version: data::environment::formatted_version(),
+                        commit: data::environment::GIT_HASH
+                            .map(str::trim)
+                            .filter(|hash| !hash.is_empty())
+                            .unwrap_or("Unknown")
+                            .to_string(),
+                        system_information: None,
+                    }),
+                ),
+                command_bar::Woggle::Docs => {
+                    let _ = open_url::open(data::woggle_update::DOCS_URL);
+                    (Task::none(), None)
+                }
+            },
             command_bar::Command::Version(command) => match command {
                 command_bar::Version::Application(_) => {
                     let _ = open_url::open(RELEASE_WEBSITE);

@@ -19,6 +19,7 @@ use crate::{Theme, font, theme};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     General,
+    Flags,
     Connection,
     AutoReply,
     Keyboard,
@@ -31,6 +32,7 @@ pub enum Toggle {
     NicklistGroups,
     SidebarSections,
     ShowWoggle,
+    FlagsEnabled,
     AutoReply,
     ExemptOps,
     ExemptIrcops,
@@ -48,6 +50,16 @@ pub enum Action {
     Line(usize, String),
     AddLine,
     RemoveLine(usize),
+    FlagLanguage(String),
+    FlagCategory(usize),
+    FlagListLanguage(String),
+    FlagEntry(usize, String),
+    FlagMeaning(usize, String),
+    FlagNew(String),
+    FlagAdd,
+    FlagRemove(usize),
+    FlagReset,
+    KbSearch(String),
     Nick(String),
     AltNicks(String),
     NewChannel(String),
@@ -74,6 +86,13 @@ pub struct Settings {
     cooldown: String,
     /// (action, value, value when opened)
     keybinds: Vec<(String, String, String)>,
+    kb_search: String,
+    flag_category: usize,
+    flag_language: String,
+    flag_list: Vec<data::flags::Entry>,
+    flag_new: String,
+    /// Lists edited in this window, written on save.
+    flag_edits: std::collections::BTreeMap<(usize, String), Vec<data::flags::Entry>>,
     extra: Extra,
     original_extra: Extra,
     themes: Vec<String>,
@@ -103,6 +122,12 @@ impl Settings {
         let extra = Extra::load(&path, &server);
 
         Self {
+            kb_search: String::new(),
+            flag_category: 0,
+            flag_language: draft.flags.languages.first().cloned().unwrap_or_else(|| "no".to_string()),
+            flag_list: Vec::new(),
+            flag_new: String::new(),
+            flag_edits: std::collections::BTreeMap::new(),
             themes: Extra::themes(&path),
             original_extra: extra.clone(),
             extra,
@@ -126,6 +151,32 @@ impl Settings {
         self.draft.t(key)
     }
 
+    fn flag_dir(&self) -> std::path::PathBuf {
+        self.path
+            .parent()
+            .map(std::path::Path::to_path_buf)
+            .unwrap_or_default()
+    }
+
+    fn load_flag_list(&mut self) {
+        let key = (self.flag_category, self.flag_language.clone());
+        self.flag_list = match self.flag_edits.get(&key) {
+            Some(list) => list.clone(),
+            None => data::flags::list(
+                &self.flag_dir(),
+                data::flags::CATEGORIES[self.flag_category],
+                &self.flag_language,
+            ),
+        };
+    }
+
+    fn store_flag_list(&mut self) {
+        self.flag_edits.insert(
+            (self.flag_category, self.flag_language.clone()),
+            self.flag_list.clone(),
+        );
+    }
+
     fn invalid_keybind(&self) -> Option<&str> {
         self.keybinds
             .iter()
@@ -140,7 +191,12 @@ impl Settings {
     pub fn update(&mut self, action: Action) -> (Task<Message>, Option<Event>) {
         let a = &mut self.draft.autoreply;
         match action {
-            Action::Tab(tab) => self.tab = tab,
+            Action::Tab(tab) => {
+                self.tab = tab;
+                if tab == Tab::Flags && self.flag_list.is_empty() {
+                    self.load_flag_list();
+                }
+            }
             Action::Language(language) => self.draft.language = language,
             Action::Toggle(which, on) => match which {
                 Toggle::Panel => self.draft.panel = on,
@@ -148,6 +204,7 @@ impl Settings {
                 Toggle::NicklistGroups => self.draft.nicklist_groups = on,
                 Toggle::SidebarSections => self.draft.sidebar_sections = on,
                 Toggle::ShowWoggle => self.draft.show_woggle = on,
+                Toggle::FlagsEnabled => self.draft.flags.enabled = on,
                 Toggle::AutoReply => a.enabled = on,
                 Toggle::ExemptOps => a.exempt_ops = on,
                 Toggle::ExemptIrcops => a.exempt_ircops = on,
@@ -171,6 +228,59 @@ impl Settings {
                     a.lines.remove(i);
                 }
             }
+            Action::FlagLanguage(code) => {
+                let l = &mut self.draft.flags.languages;
+                if let Some(i) = l.iter().position(|c| *c == code) {
+                    l.remove(i);
+                } else {
+                    l.push(code);
+                }
+            }
+            Action::FlagCategory(i) => {
+                self.flag_category = i;
+                self.load_flag_list();
+            }
+            Action::FlagListLanguage(code) => {
+                self.flag_language = code;
+                self.load_flag_list();
+            }
+            Action::FlagEntry(i, v) => {
+                if let Some(e) = self.flag_list.get_mut(i) {
+                    e.0 = v;
+                }
+                self.store_flag_list();
+            }
+            Action::FlagMeaning(i, v) => {
+                if let Some(e) = self.flag_list.get_mut(i) {
+                    e.1 = v;
+                }
+                self.store_flag_list();
+            }
+            Action::FlagNew(v) => self.flag_new = v,
+            Action::FlagAdd => {
+                let v = self.flag_new.trim().to_lowercase();
+                if !v.is_empty() {
+                    self.flag_list.insert(0, (v, String::new()));
+                    self.flag_new.clear();
+                    self.store_flag_list();
+                }
+            }
+            Action::FlagRemove(i) => {
+                if i < self.flag_list.len() {
+                    self.flag_list.remove(i);
+                    self.store_flag_list();
+                }
+            }
+            Action::FlagReset => {
+                let cat = data::flags::CATEGORIES[self.flag_category];
+                if let Some(dir) = self.path.parent() {
+                    data::flags::reset_list(dir, cat, &self.flag_language);
+                }
+                self.flag_edits
+                    .remove(&(self.flag_category, self.flag_language.clone()));
+                self.load_flag_list();
+            }
+            Action::KbSearch(v) => self.kb_search = v,
             Action::Nick(v) => self.extra.nickname = v,
             Action::AltNicks(v) => self.extra.alt_nicks = v,
             Action::NewChannel(v) => self.new_channel = v,
@@ -244,6 +354,19 @@ impl Settings {
                 self.error = None;
                 let path = self.path.clone();
                 let settings = self.draft.clone();
+                if let Some(dir) = self.path.parent() {
+                    for ((cat, lang), list) in &self.flag_edits {
+                        let name = data::flags::CATEGORIES[*cat];
+                        if let Err(e) =
+                            data::flags::save_list(dir, name, lang, list)
+                        {
+                            self.error = Some(e);
+                            self.saving = false;
+                            return (Task::none(), None);
+                        }
+                    }
+                }
+                self.flag_edits.clear();
                 let extra = self.extra.clone();
                 let original = self.original_extra.clone();
                 return (
@@ -310,6 +433,7 @@ impl Settings {
         };
         let tabs = row![
             tab(self.t("general"), Tab::General),
+            tab(self.t("flags_tab"), Tab::Flags),
             tab(self.t("connection"), Tab::Connection),
             tab(self.t("autoreply"), Tab::AutoReply),
             tab(self.t("keyboard"), Tab::Keyboard),
@@ -347,6 +471,114 @@ impl Settings {
         };
 
         let body: Element<'a, Message> = match self.tab {
+            Tab::Flags => {
+                let chip = |label: String, selected: bool, a: Action| {
+                    button(text(label).size(small))
+                        .padding([4, 10])
+                        .style(move |theme, status| {
+                            theme::button::secondary(theme, status, selected)
+                        })
+                        .on_press(msg(a))
+                };
+                let mut langs = row![].spacing(6);
+                let mut list_langs = row![].spacing(6);
+                for (code, name) in LANGUAGES {
+                    langs = langs.push(chip(
+                        name.to_string(),
+                        self.draft.flags.languages.iter().any(|c| c == code),
+                        Action::FlagLanguage(code.to_string()),
+                    ));
+                    list_langs = list_langs.push(chip(
+                        code.to_uppercase(),
+                        self.flag_language == code,
+                        Action::FlagListLanguage(code.to_string()),
+                    ));
+                }
+                let mut cats = row![].spacing(6);
+                for (i, cat) in data::flags::CATEGORIES.iter().enumerate() {
+                    cats = cats.push(chip(
+                        self.draft.flag_label(cat).to_string(),
+                        self.flag_category == i,
+                        Action::FlagCategory(i),
+                    ));
+                }
+                let cat = data::flags::CATEGORIES[self.flag_category];
+                let local = data::flags::has_local(
+                    &self.flag_dir(),
+                    cat,
+                    &self.flag_language,
+                ) || self
+                    .flag_edits
+                    .contains_key(&(self.flag_category, self.flag_language.clone()));
+                let mut entries = column![].spacing(4);
+                for (i, (entry, meaning)) in self.flag_list.iter().enumerate() {
+                    entries = entries.push(
+                        row![
+                            text_input("", entry)
+                                .on_input(move |v| msg(Action::FlagEntry(i, v)))
+                                .padding(4)
+                                .width(Length::FillPortion(3)),
+                            text_input("EN", meaning)
+                                .on_input(move |v| msg(Action::FlagMeaning(i, v)))
+                                .padding(4)
+                                .width(Length::FillPortion(4)),
+                            button(text("✕").size(small))
+                                .padding([3, 8])
+                                .style(|theme, status| {
+                                    theme::button::secondary(theme, status, false)
+                                })
+                                .on_press(msg(Action::FlagRemove(i))),
+                        ]
+                        .spacing(6)
+                        .align_y(Alignment::Center),
+                    );
+                }
+                column![
+                    toggle(
+                        self.draft.flags.enabled,
+                        Toggle::FlagsEnabled,
+                        self.t("flags_enabled")
+                    ),
+                    label(self.t("flags_hint")),
+                    Space::new().height(6),
+                    label(self.t("flags_languages")),
+                    langs.wrap().vertical_spacing(6),
+                    Space::new().height(6),
+                    label(self.t("flags_categories")),
+                    cats.wrap().vertical_spacing(6),
+                    list_langs,
+                    row![
+                        text_input("", &self.flag_new)
+                            .on_input(move |v| msg(Action::FlagNew(v)))
+                            .on_submit(msg(Action::FlagAdd))
+                            .padding(5)
+                            .width(Length::Fill),
+                        button(text(self.t("flags_add")))
+                            .padding([5, 14])
+                            .style(|theme, status| {
+                                theme::button::secondary(theme, status, false)
+                            })
+                            .on_press(msg(Action::FlagAdd)),
+                        button(text(self.t("flags_reset")).size(small))
+                            .padding([5, 10])
+                            .style(|theme, status| {
+                                theme::button::secondary(theme, status, false)
+                            })
+                            .on_press_maybe(local.then_some(msg(Action::FlagReset))),
+                    ]
+                    .spacing(6)
+                    .align_y(Alignment::Center),
+                    label(if local {
+                        self.t("flags_local")
+                    } else {
+                        self.t("flags_builtin")
+                    }),
+                    scrollable(container(entries).padding([0, 8]))
+                        .height(Length::Fixed(190.0)),
+                ]
+                .spacing(8)
+                .into()
+            }
             Tab::Connection => {
                 let mut channels = column![].spacing(6);
                 for (i, name) in self.extra.channels.iter().enumerate() {
@@ -535,13 +767,29 @@ impl Settings {
                 .into()
             }
             Tab::Keyboard => {
-                let mut list = column![label(self.t("keyboard_help"))].spacing(6);
+                let mut list = column![
+                    label(self.t("keyboard_help")),
+                    text_input(self.t("kb_search"), &self.kb_search)
+                        .on_input(move |v| msg(Action::KbSearch(v)))
+                        .padding(6),
+                ]
+                .spacing(6);
+                let needle = self.kb_search.trim().to_lowercase();
+                let mut shown_group = "";
                 for (i, (action, value, original)) in self.keybinds.iter().enumerate() {
                     let ok = value == original
                         || value.trim().is_empty()
                         || scoutlink::valid_keybind(value);
                     let group = KEYBOARD_ACTIONS[i].0;
-                    if i == 0 || KEYBOARD_ACTIONS[i - 1].0 != group {
+                    let label_text = keybind_label(&self.draft.language, action);
+                    if !needle.is_empty()
+                        && !label_text.to_lowercase().contains(&needle)
+                        && !value.to_lowercase().contains(&needle)
+                    {
+                        continue;
+                    }
+                    if shown_group != group {
+                        shown_group = group;
                         let key = format!("kb_{group}");
                         list = list.push(
                             container(

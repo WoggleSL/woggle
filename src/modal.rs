@@ -17,6 +17,7 @@ pub mod reload_configuration_error;
 pub mod scoutlink;
 pub mod whois;
 pub mod chat_logs;
+pub mod update;
 
 #[derive(Debug)]
 pub enum Modal {
@@ -46,6 +47,7 @@ pub enum Modal {
     ScoutLink(scoutlink::Settings),
     Whois(whois::WhoisModal),
     ChatLogs(chat_logs::ChatLogs),
+    Update(update::Update),
 }
 
 #[derive(Debug, Clone)]
@@ -61,6 +63,7 @@ pub enum Message {
     KeyringPassword(keyring_password::Action),
     ScoutLink(scoutlink::Action),
     ChatLogs(chat_logs::Action),
+    Update(update::Action),
 }
 
 #[derive(Debug, Clone)]
@@ -82,6 +85,7 @@ pub enum Event {
     ConfirmFileUpload,
     KeyringPasswordStored,
     ScoutLinkSaved,
+    Quit,
 }
 
 impl Modal {
@@ -144,6 +148,7 @@ impl Modal {
             Modal::ScoutLink(_) => None,
             Modal::Whois(_) => None,
             Modal::ChatLogs(_) => None,
+            Modal::Update(_) => None,
         }
     }
 
@@ -250,6 +255,13 @@ impl Modal {
                     (Task::none(), None)
                 }
             }
+            Message::Update(action) => {
+                if let Modal::Update(update) = self {
+                    update.update(action)
+                } else {
+                    (Task::none(), None)
+                }
+            }
             Message::KeyringPassword(action) => {
                 if let Modal::KeyringPassword(keyring_password) = self {
                     keyring_password.update(action)
@@ -293,6 +305,7 @@ impl Modal {
             Modal::ScoutLink(settings) => settings.view(font, theme),
             Modal::Whois(whois) => whois.view(theme),
             Modal::ChatLogs(logs) => logs.view(theme),
+            Modal::Update(update) => update.view(theme),
         }
     }
 }

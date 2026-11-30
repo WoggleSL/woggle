@@ -600,19 +600,24 @@ impl Sidebar {
         };
         let _ = dimensions;
 
-        let base = button(face)
-            .padding(2)
-            .style(|theme, status| {
-                let mut style = theme::button::bare(theme, status);
-                if matches!(status, iced::widget::button::Status::Hovered) {
-                    style.background = Some(iced::Background::Color(
-                        iced::Color::from_rgba(1.0, 0.8, 0.0, 0.18),
-                    ));
-                    style.border.radius = 8.0.into();
-                }
-                style
-            })
-            .width(Length::Shrink);
+        // The context menu owns the click, so the button never reports Hovered;
+        // draw the same yellow hover as the cog/logs buttons with `hover`.
+        let highlight = container(Space::new().width(26).height(26)).style(
+            |_: &Theme| container::Style {
+                background: Some(iced::Background::Color(
+                    iced::Color::from_rgba(1.0, 0.8, 0.0, 0.18),
+                )),
+                border: iced::Border {
+                    radius: 8.0.into(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+        let base = iced::widget::hover(
+            container(face).padding(2),
+            iced::widget::stack![highlight],
+        );
 
         let menu = Menu::list(
             version.is_old(),
@@ -1263,8 +1268,10 @@ impl UpstreamBufferSidebarData {
                     casemapping,
                 ),
             count: 0,
+            flags: 0,
         };
         let indicators = IndicatorState {
+            flags: flag_count(&buffer, is_visible_pane),
             count: match &buffer {
                 buffer::Upstream::Query(..)
                     if indicators.unread || indicators.highlight =>
@@ -1347,6 +1354,7 @@ impl InternalBufferSidebarData {
                 && (config.sidebar.highlight_indicator.show_on_open_buffers
                     || !is_visible_pane),
             count: 0,
+            flags: 0,
         };
 
         if muted
@@ -1545,12 +1553,28 @@ impl Entry {
     }
 }
 
+/// Unread flagged messages in a buffer; viewing the buffer clears them.
+fn flag_count(buffer: &buffer::Upstream, is_visible_pane: bool) -> usize {
+    let Some(target) = buffer.target() else {
+        return 0;
+    };
+    let server = &buffer.as_server().name;
+    if is_visible_pane {
+        data::flags::clear_unread(server, target.as_normalized_str());
+        0
+    } else {
+        data::flags::unread_count(server, target.as_normalized_str())
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 struct IndicatorState {
     unread: bool,
     highlight: bool,
     /// Mentions (channels) or unread messages (queries) since read marker.
     count: usize,
+    /// Unread flagged messages (moderation hints).
+    flags: usize,
 }
 
 impl IndicatorState {
@@ -1558,6 +1582,7 @@ impl IndicatorState {
         self.unread |= other.unread;
         self.highlight |= other.highlight;
         self.count += other.count;
+        self.flags += other.flags;
     }
 }
 
@@ -2039,6 +2064,20 @@ fn upstream_buffer_button<'a>(
                 text(format!("{}★", indicators.count))
                     .size(size)
                     .style(theme::text::highlight_indicator),
+            )
+            .padding(Padding::default().left(6)),
+        );
+    }
+
+    if indicators.flags > 0
+        && config.scoutlink.applies_to(&buffer.as_server().name)
+    {
+        let size = config.font.size.map_or(theme::TEXT_SIZE, f32::from) - 1.0;
+        content = content.push(
+            container(
+                text(format!("\u{2691}{}", indicators.flags))
+                    .size(size)
+                    .color(iced::Color::from_rgb8(0xcc, 0x00, 0x66)),
             )
             .padding(Padding::default().left(6)),
         );

@@ -1,40 +1,40 @@
 # dating (no) – one entry per line, sorted automatically
-bli kjæreste
-bli kjærester
-bli min
-bli min kjæreste
-bli sammen
-bumble
-date
-datet
-dating
-du er søt
-du er vakker
-elske
-er du singel
-forelsket
-forhold
-har du kjæreste
-hot
-jeg elsker deg
-kjekk
-kjæreste
-kjæresten
-kjæresten min
-kjærester
-kose
-kosestund
-kyss
-kysse
-kysse meg
-mingle
-savner deg
-sexy
-søt
-tenner på deg
-tinder
-vakker
-valentine
-vil du date
-vil du date meg
-vil du være min
+bli kjæreste # become boyfriend/girlfriend
+bli kjærester # become a couple
+bli min # be mine
+bli min kjæreste # be my boyfriend/girlfriend
+bli sammen # get together
+bumble # dating app
+date # date
+datet # dated
+dating # dating
+du er søt # you are cute
+du er vakker # you are beautiful
+elske # to love
+er du singel # are you single
+forelsket # in love
+forhold # relationship
+har du kjæreste # do you have a boyfriend/girlfriend
+hot # hot
+jeg elsker deg # I love you
+kjekk # good-looking
+kjæreste # boyfriend/girlfriend
+kjæresten # the boyfriend/girlfriend
+kjæresten min # my boyfriend/girlfriend
+kjærester # couple
+kose # cuddle
+kosestund # cuddle time
+kyss # kiss
+kysse # to kiss
+kysse meg # kiss me
+mingle # mingle (socialise)
+savner deg # I miss you
+sexy # sexy
+søt # cute
+tenner på deg # I'm into you
+tinder # dating app
+vakker # beautiful
+valentine # valentine
+vil du date # do you want to date
+vil du date meg # do you want to date me
+vil du være min # do you want to be mine

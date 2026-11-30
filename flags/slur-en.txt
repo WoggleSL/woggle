@@ -1,40 +1,40 @@
 # slur (en) – one entry per line, sorted automatically
-chink
-coon
-cripple
-dyke
-dykes
-fag
-faggot
-faggots
-fags
-gook
-gypo
-homo
-injun
-kike
-mong
-mongoloid
-nigga
-niggas
-nigger
-niggers
-nonce
-paki
-poof
-poofter
-raghead
-redskin
-retard
-retarded
-retards
-sandnigger
-shemale
-spastic
-spaz
-spic
-tard
-towelhead
-trannies
-tranny
-wetback
+chink # racial slur (Chinese people)
+coon # racial slur (Black people)
+cripple # ableist slur
+dyke # slur for lesbians
+dykes # slur for lesbians
+fag # slur for gay men
+faggot # slur for gay men
+faggots # slur for gay men
+fags # slur for gay men
+gook # racial slur (Asian people)
+gypo # slur for Romani people
+homo # slur for gay people
+injun # racial slur (Native Americans)
+kike # antisemitic slur
+mong # ableist slur (Down syndrome)
+mongoloid # ableist slur (Down syndrome)
+nigga # racial slur (Black people)
+niggas # racial slur (Black people)
+nigger # racial slur (Black people)
+niggers # racial slur (Black people)
+nonce # slur for child sex offender (insult)
+paki # racial slur (South Asian people)
+poof # slur for gay men
+poofter # slur for gay men
+raghead # racial slur (Arab / Sikh people)
+redskin # racial slur (Native Americans)
+retard # ableist slur
+retarded # ableist slur
+retards # ableist slur
+sandnigger # racial slur (Arab people)
+shemale # transphobic slur
+spastic # ableist slur
+spaz # ableist slur (spastic)
+spic # racial slur (Latino people)
+tard # ableist slur
+towelhead # racial slur (Arab people)
+trannies # transphobic slur
+tranny # transphobic slur
+wetback # racial slur (Latino people)

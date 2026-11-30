@@ -1,35 +1,35 @@
 # dating (sv) – one entry per line, sorted automatically
-bli ihop
-bli min flickvän
-bli min pojkvän
-bumble
-dejt
-dejta
-dejting
-du är jättefin
-du är söt
-du är vacker
-flickvän
-förälskad
-har du en kille
-har du en tjej
-har du flickvän
-har du pojkvän
-het
-jag gillar dig
-jag älskar dig
-kyss
-kyssa
-pojkvän
-relation
-saknar dig
-snygg
-söt
-tinder
-vacker
-valentine
-vill du bli min
-vill du dejta mig
-vill du vara min
-är du ledig
-är du singel
+bli ihop # become a couple
+bli min flickvän # be my girlfriend
+bli min pojkvän # be my boyfriend
+bumble # dating app
+dejt # date
+dejta # to date
+dejting # dating
+du är jättefin # you are really pretty
+du är söt # you are cute
+du är vacker # you are beautiful
+flickvän # girlfriend
+förälskad # in love
+har du en kille # do you have a boyfriend
+har du en tjej # do you have a girlfriend
+har du flickvän # do you have a girlfriend
+har du pojkvän # do you have a boyfriend
+het # hot
+jag gillar dig # I like you
+jag älskar dig # I love you
+kyss # kiss
+kyssa # to kiss
+pojkvän # boyfriend
+relation # relationship
+saknar dig # I miss you
+snygg # good-looking
+söt # cute
+tinder # dating app
+vacker # beautiful
+valentine # valentine
+vill du bli min # do you want to be mine
+vill du dejta mig # do you want to date me
+vill du vara min # do you want to be mine
+är du ledig # are you available
+är du singel # are you single

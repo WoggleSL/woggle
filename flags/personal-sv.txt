@@ -1,42 +1,42 @@
 # personal (sv) – one entry per line, sorted automatically
-bankkonto
-din adress
-din födelsedag
-discord-namnet ditt
-ditt efternamn
-ditt fulla namn
-ditt instagram
-ditt lösenord
-ditt nummer
-ditt snap
-ditt snapchat
-ditt telefonnummer
-ge mig ditt nummer
-hur gammal är du
-instagram
-logga in här
-lägg till mig på snap
-lösenordet ditt
-mobilnummer
-när har du födelsedag
-postnummer
-radera ditt konto
-skicka en bild på dig
-skicka en selfie
-snap mig
-swishnumret ditt
-tiktok-namnet ditt
-vad heter din skola
-vad heter du
-vad jobbar dina föräldrar
-vad är din adress
-vad är ditt efternamn
-vad är ditt instagram
-vad är ditt lösenord
-vad är ditt snap
-vad är ditt telefonnummer
-var bor du
-vilken gata bor du på
-vilken klass går du i
-vilken skola går du på
-vilken stad bor du i
+bankkonto # bank account
+din adress # your address
+din födelsedag # your birthday
+discord-namnet ditt # your Discord name
+ditt efternamn # your surname
+ditt fulla namn # your full name
+ditt instagram # your Instagram
+ditt lösenord # your password
+ditt nummer # your number
+ditt snap # your Snapchat
+ditt snapchat # your Snapchat
+ditt telefonnummer # your phone number
+ge mig ditt nummer # give me your number
+hur gammal är du # how old are you
+instagram # Instagram
+logga in här # log in here
+lägg till mig på snap # add me on Snapchat
+lösenordet ditt # your password
+mobilnummer # mobile number
+när har du födelsedag # when is your birthday
+postnummer # postcode
+radera ditt konto # delete your account
+skicka en bild på dig # send a photo of you
+skicka en selfie # send a selfie
+snap mig # snap me (Snapchat)
+swishnumret ditt # your Swish number
+tiktok-namnet ditt # your TikTok name
+vad heter din skola # what's your school called
+vad heter du # what's your name
+vad jobbar dina föräldrar # what do your parents do
+vad är din adress # what's your address
+vad är ditt efternamn # what's your surname
+vad är ditt instagram # what's your Instagram
+vad är ditt lösenord # what's your password
+vad är ditt snap # what's your Snapchat
+vad är ditt telefonnummer # what's your phone number
+var bor du # where do you live
+vilken gata bor du på # which street do you live on
+vilken klass går du i # which grade are you in
+vilken skola går du på # which school do you go to
+vilken stad bor du i # which city do you live in

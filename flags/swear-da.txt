@@ -1,93 +1,93 @@
 # swear (da) – one entry per line, sorted automatically
-bastard
-bitch
-bliv for pokker
-dritlort
-drittsæk
-dumme lort
-dælme
-dælmer
-fandeme
-fanden
-fanden også
-fanden tage
-fandens
-fandme
-fisse
-fissehoved
-fissehoveder
-fissen
-for fanden
-for helvede
-for pokker
-forbandede
-forbandet
-forpulet
-fuck
-fuck dig
-fuck mig
-fuck off
-fucker
-fucking
-fuk
-helvede
-helvedes
-hor
-hore
-horer
-horeunge
-kiks
-kneppe
-kneppe dig
-kneppe mig
-kneppen
-knepper
-knepperen
-kneppet
-kraftedeme
-kraftedme
-kuksuger
-kusse
-kusseme
-kælling
-kællingen
-kællinger
-lort
-lorte
-lorteagtig
-lortedreng
-lortehoved
-luder
-moderfucker
-motherfucker
-møg
-møgforbandet
-møgsvin
-møgunge
-pik
-pikhoved
-pikken
-pis
-piss
-pisse
-pissen
-pokker
-pokkers
-røv
-røvhoved
-røvhoveder
-røvhul
-røvhuller
-røvhullet
-satan
-satans
-sgu
-shit
-shitfucker
-shitte
-shitty
-skid
-skide
-skiderik
-skiderne
-tøsehoved
+bastard # bastard
+bitch # bitch (English swear)
+bliv for pokker # get lost (mild swear)
+dritlort # shit (strong)
+drittsæk # shit sack (insult)
+dumme lort # stupid shit
+dælme # damn (mild swear)
+dælmer # damn (mild swear, plural)
+fandeme # damn it (swear)
+fanden # the devil / damn
+fanden også # damn it too
+fanden tage # damn it (swear)
+fandens # damned (adj.)
+fandme # damn it (swear)
+fisse # cunt (vulgar)
+fissehoved # cunt head (insult)
+fissehoveder # cunt heads (insult)
+fissen # the cunt (vulgar)
+for fanden # for the devil's sake
+for helvede # for hell's sake
+for pokker # for crying out loud
+forbandede # damned (plural)
+forbandet # damned (adj.)
+forpulet # fucked up / damned
+fuck # fuck
+fuck dig # fuck you
+fuck mig # fuck me
+fuck off # fuck off
+fucker # fucker
+fucking # fucking
+fuk # fuck (spelling variant)
+helvede # hell
+helvedes # hell's (swear)
+hor # whore (short)
+hore # whore
+horer # whores
+horeunge # whore child (insult)
+kiks # vagina slang (sexual)
+kneppe # fuck (vulgar)
+kneppe dig # fuck you
+kneppe mig # fuck me
+kneppen # the fuck (vulgar)
+knepper # fucker (vulgar)
+knepperen # the fucker (vulgar)
+kneppet # fucked (vulgar)
+kraftedeme # damn it (mild swear)
+kraftedme # damn it (mild swear)
+kuksuger # cocksucker (insult)
+kusse # cunt (vulgar)
+kusseme # damn it (vulgar)
+kælling # bitch (insult)
+kællingen # the bitch
+kællinger # bitches
+lort # shit
+lorte # shit (variant)
+lorteagtig # shitty (adj.)
+lortedreng # shit boy (insult)
+lortehoved # shit head (insult)
+luder # slut
+moderfucker # motherfucker (spelling variant)
+motherfucker # motherfucker
+møg # filth / shit
+møgforbandet # damned filth
+møgsvin # filthy pig (insult)
+møgunge # filthy brat (insult)
+pik # dick (vulgar)
+pikhoved # dick head (vulgar)
+pikken # the dick (vulgar)
+pis # piss
+piss # piss
+pisse # pee / piss
+pissen # the piss
+pokker # darn (mild swear)
+pokkers # darn (mild swear)
+røv # arse / bum
+røvhoved # arse head (insult)
+røvhoveder # arse heads (insult)
+røvhul # arsehole
+røvhuller # arseholes
+røvhullet # the arsehole
+satan # satan / damn
+satans # satan's (swear)
+sgu # for sure / damn (mild)
+shit # shit (English)
+shitfucker # shit fucker (insult)
+shitte # shit (variant)
+shitty # shitty
+skid # shit (mild)
+skide # shit (variant)
+skiderik # shit-rich / shitty person
+skiderne # the shits
+tøsehoved # sissy head (insult)

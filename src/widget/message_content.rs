@@ -293,6 +293,26 @@ fn message_content_impl<'a, T: Copy + 'a, M: 'a + std::clone::Clone>(
                                         user.clone(),
                                     ))
                             }
+                            data::message::Fragment::Flagged(text) => {
+                                let magenta =
+                                    iced::Color::from_rgb8(0xcc, 0x00, 0x66);
+                                span(text.as_str())
+                                    .font_maybe(
+                                        theme
+                                            .styles()
+                                            .text
+                                            .primary
+                                            .font_style
+                                            .map(font::get),
+                                    )
+                                    .color(transform_color(
+                                        theme.styles().text.primary.color,
+                                    ))
+                                    .underline(true)
+                                    .background(iced::Background::Color(
+                                        iced::Color { a: 0.35, ..magenta },
+                                    ))
+                            }
                             data::message::Fragment::HighlightMatch(text) => {
                                 span(text.as_str())
                                     .font_maybe(

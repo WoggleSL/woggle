@@ -1,44 +1,44 @@
 # grooming (no) – one entry per line, sorted automatically
-bare mellom oss
-bli med meg privat
-bli med på webcam
-dette er vårt
-du er så moden
-du er så spesiell
-du forstår meg
-du kan stole på meg
-er du alene
-er du hjemme alene
-er foreldrene dine hjemme
-flytt til privat
-gi meg nummeret ditt
-hemmelig
-hemmelighet
-ikke fortell det
-ikke fortell noen
-ikke si det til
-ikke si noe til foreldrene
-ikke si til dem
-ikke si til mamma
-ikke si til noen
-ikke si til pappa
-ikke vis noen
-ingen forstår deg som meg
-kan du møte meg
-kan vi møtes
-kan vi snakke privat
-møte i virkeligheten
-møtes i virkeligheten
-når er du alene
-når er foreldrene borte
-ring meg
-send bilde av deg
-send en video
-send et bilde
-slett chatten
-slett meldingene
-slett samtalen
-snakk privat
-vil du møte meg
-vår hemmelighet
-webcam
+bare mellom oss # just between us
+bli med meg privat # join me in private
+bli med på webcam # join on webcam
+dette er vårt # this is ours (secret)
+du er så moden # you're so mature (flattery)
+du er så spesiell # you're so special (flattery)
+du forstår meg # you understand me (flattery)
+du kan stole på meg # you can trust me
+er du alene # are you alone
+er du hjemme alene # are you home alone
+er foreldrene dine hjemme # are your parents home
+flytt til privat # move to private chat
+gi meg nummeret ditt # give me your number
+hemmelig # secret
+hemmelighet # secret
+ikke fortell det # don't tell anyone
+ikke fortell noen # don't tell anyone
+ikke si det til # don't tell anyone
+ikke si noe til foreldrene # don't tell your parents
+ikke si til dem # don't tell them
+ikke si til mamma # don't tell mum
+ikke si til noen # don't tell anyone
+ikke si til pappa # don't tell dad
+ikke vis noen # don't show anyone
+ingen forstår deg som meg # no one understands you like I do
+kan du møte meg # can you meet me
+kan vi møtes # can we meet
+kan vi snakke privat # can we talk in private
+møte i virkeligheten # meet in real life
+møtes i virkeligheten # meet in real life
+når er du alene # when are you alone
+når er foreldrene borte # when are your parents out
+ring meg # call me
+send bilde av deg # send a photo of you
+send en video # send a video
+send et bilde # send a photo
+slett chatten # delete the chat
+slett meldingene # delete the messages
+slett samtalen # delete the conversation
+snakk privat # talk privately
+vil du møte meg # do you want to meet me
+vår hemmelighet # our secret
+webcam # webcam

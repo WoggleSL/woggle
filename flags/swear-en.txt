@@ -7,12 +7,12 @@ asshole
 assholes
 bastard
 bastards
-bellend
+bellend # knob (British insult)
 bitch
 bitches
 bitchy
 bloody
-bollocks
+bollocks # nonsense (British swear)
 bugger
 bullshit
 bullshitter
@@ -29,37 +29,37 @@ dick
 dickhead
 dickheads
 dicks
-dipshit
+dipshit # idiot (slang)
 douche
 douchebag
 dumbass
-fck
-fcking
-fking
-fkn
+fck # fuck (spelling variant)
+fcking # fucking (spelling variant)
+fking # fucking (abbrev.)
+fkn # fucking (abbrev.)
 fuck
 fuck off
 fuck you
 fucked
 fucker
 fuckers
-fuckface
+fuckface # fuck face (insult)
 fuckin
 fucking
 fucks
-fuckwit
-fuk
-fuq
-goddammit
+fuckwit # idiot (slang)
+fuk # fuck (spelling variant)
+fuq # fuck (spelling variant)
+goddammit # god damn it
 goddamn
-gtfo
+gtfo # get the fuck out
 jackass
-jerkoff
-knobhead
+jerkoff # jerk off (vulgar)
+knobhead # idiot (British insult)
 motherfucker
 motherfuckers
 motherfucking
-pillock
+pillock # idiot (British insult)
 piss
 piss off
 pissed
@@ -76,16 +76,16 @@ shitter
 shitty
 slut
 sluts
-smartass
+smartass # smart-aleck (insult)
 sod off
-stfu
+stfu # shut the fuck up
 suck it
 suck my dick
 tits
 titties
-tosser
-twat
-wanker
+tosser # tosser (British insult)
+twat # idiot (vulgar)
+wanker # wanker (British insult)
 whore
 whores
-wtf
+wtf # what the fuck

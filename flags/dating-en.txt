@@ -1,38 +1,38 @@
 # dating (en) – one entry per line, sorted automatically
 are you single
-be my bf
-be my boyfriend
-be my gf
-be my girlfriend
+be my bf # be my boyfriend
+be my boyfriend # be my boyfriend
+be my gf # be my girlfriend
+be my girlfriend # be my girlfriend
 be together
-bf
+bf # boyfriend (abbrev.)
 boyfriend
-bumble
-crush
+bumble # dating app
+crush # a romantic interest
 cute
 date
 date me
 dating
-do you have a bf
-do you have a gf
-gf
+do you have a bf # do you have a boyfriend
+do you have a gf # do you have a girlfriend
+gf # girlfriend (abbrev.)
 girlfriend
 go on a date
 go out with me
-hook up
-hookup
+hook up # casual sex / meet for sex
+hookup # casual sex / meet for sex
 hot
 i love you
 in love
 kiss
 kiss me
-mingle
+mingle # mingle (socialise)
 miss you
-my crush
-r u single
+my crush # my romantic interest
+r u single # are you single
 sexy
-tinder
-valentine
-wanna be together
-wanna date
-want to date
+tinder # dating app
+valentine # valentine
+wanna be together # want to be a couple
+wanna date # want to go out
+want to date # want to go out
