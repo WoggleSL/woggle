@@ -1,41 +1,37 @@
-# Contributing to Halloy
+# Contributing to Woggle
 
-Thank you for your interest in contributing to Halloy.
+Woggle is R3d's moderation IRC client for ScoutLink, a fork of [Halloy](https://github.com/squidowl/halloy).
 
-Table of Contents:  
+## Bugs and ideas
 
-1. [Feature Requests](#feature-requests)
-2. [Bug Reports](#bug-reports)
-3. [Patches / Pull Requests](#patches--pull-requests)
-4. [Documentations](#documentation)
-5. [AI](#ai)
-6. [Contact](#contact)
+Open an issue on [R3disme/woggle](https://github.com/R3disme/woggle/issues), or tell R3d directly: IRC on ScoutLink (nick `R3d`) or Discord (`akai_shi.`). Include your platform, the Woggle version (shown in the about window) and the steps to reproduce.
 
-## Feature Requests
+If the bug also happens in plain Halloy, it belongs upstream at [squidowl/halloy](https://github.com/squidowl/halloy/issues).
 
-Feature requests should be reported on our repository on GitHub in the [issue tracker](https://github.com/squidowl/halloy/issues). Please search existing issues first to avoid duplicates.
+## Pull requests
 
-## Bug Reports
+Work on a branch and open a pull request. Never push straight to `main`.
 
-Bug reports should be reported on our repository on GitHub in the [issue tracker](https://github.com/squidowl/halloy/issues). Please provide as much information as possible such as platform, version of Halloy and steps to produce.
+Build with:
 
-## Patches / Pull Requests
+```sh
+python3 tools/build.py
+```
 
-All patches have to be sent on GitHub as [pull requests](https://github.com/squidowl/halloy/pulls).
+## Flag word lists
 
-Should you wish to work on an issue, please leave a comment on it or let us know on <ircs://irc.libera.chat/#halloy> in order to claim the issue.  Significant new features, especially those not specified by IRCv3, should be discussed before submission to ensure they fit with the project.
+Lists live in `flags/<category>-<lang>.txt`. Each entry uses the format
 
-If you are looking for a place to start contributing, take a look at the [easy](https://github.com/squidowl/halloy/issues?q=is%3Aissue%20state%3Aopen%20label%3Aeasy) issues.
+```
+entry # english meaning !N
+```
+
+where `!N` is the optional severity. A workflow sorts the lists and removes duplicates after you push, so you do not need to sort them yourself. See `flags/README.md`.
+
+## Interface text
+
+Every piece of UI text must exist in all four languages: Norwegian (no), Danish (da), Swedish (sv) and English (en).
 
 ## Documentation
 
-Any settings added in a pull request should be described in the [markdown used to generate the documentation website](https://github.com/squidowl/halloy/tree/main/docs).  Pull requests to improve or expand on existing documentation are welcome.
-
-## AI
-
-AI-generated content is not allowed in contributions. This includes code, documentation, issues, PR descriptions, and comments. AI tools may be used for research, learning, or bug discovery, but all submitted content must be written and understood by the contributor.
-
-## Contact
-
-For further questions or support please visit the \#halloy channel on Libera.Chat: <ircs://irc.libera.chat/#halloy>.
-You can also reach out to us at casper@rogildstorm.com and <andymandias@vastandtrunkless.systems>.
+The configuration reference pages in `docs/configuration/` come from Halloy and describe Halloy's config format, which Woggle still uses. Settings that only Woggle has belong in `functionalities.md` or `guis.md`.
