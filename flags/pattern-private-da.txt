@@ -1,0 +1,15 @@
+# pattern-private (da) – one entry per line, sorted automatically
+fortæl det ikke til mor # do not tell your mother
+fortæl det ikke til nogen # do not tell anyone
+gå privat # go private
+hemmeligt # secret
+kun mellem os # just between us
+pm me # message me privately
+pm mig # message me privately
+privat # private
+privat chat # private chat
+på privaten # in private
+send pm # send a private message
+slet beskederne # delete the messages
+slet chatten # delete the chat
+tag det privat # take it private

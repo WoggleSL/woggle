@@ -249,6 +249,13 @@ impl fmt::Debug for Client {
     }
 }
 
+/// Whether an event is replayed history rather than live.
+fn behaviour_stale(message: &message::Encoded) -> bool {
+    message
+        .server_time()
+        .is_some_and(|t| (Utc::now() - t).num_seconds() > 120)
+}
+
 impl Client {
     pub fn new(
         server: Server,
@@ -2293,6 +2300,30 @@ impl Client {
 
                 let channels = self.user_channels(old_user.nickname());
 
+                if !ourself && !behaviour_stale(&message) {
+                    let exempt = channels
+                        .iter()
+                        .filter_map(|c| self.chanmap.get(c))
+                        .filter_map(|c| {
+                            c.users.get_by_nick(old_user.nickname())
+                        })
+                        .any(crate::flags::is_exempt);
+                    if let Some(found) = crate::behaviour::observe_nick(
+                        &self.server.name,
+                        old_user.nickname().as_str(),
+                        nick,
+                        exempt,
+                    ) {
+                        for channel in &channels {
+                            self.note_behaviour_event(
+                                channel.as_normalized_str(),
+                                nick,
+                                &found,
+                            );
+                        }
+                    }
+                }
+
                 self.chanmap.values_mut().for_each(|channel| {
                     if let Some(user) = channel.users.take(&old_user) {
                         channel
@@ -2421,6 +2452,28 @@ impl Client {
                     self.statusmsg(),
                     casemapping,
                 ));
+
+                if user.nickname() != self.nickname()
+                    && !behaviour_stale(&message)
+                {
+                    let userhost = user
+                        .username()
+                        .zip(user.hostname())
+                        .map(|(u, h)| format!("{u}@{h}"));
+                    if let Some(found) = crate::behaviour::observe_join(
+                        &self.server.name,
+                        target_channel.as_normalized_str(),
+                        user.nickname().as_str(),
+                        userhost.as_deref(),
+                        crate::flags::is_exempt(&user),
+                    ) {
+                        self.note_behaviour_event(
+                            target_channel.as_normalized_str(),
+                            user.nickname().as_str(),
+                            &found,
+                        );
+                    }
+                }
 
                 if user.nickname() == self.nickname() {
                     let casemapping = self.casemapping();
@@ -2772,6 +2825,20 @@ impl Client {
                         self.prefix(),
                     );
                     let target_channel = channel.clone();
+
+                    for mode in &modes {
+                        if let (Some(op), Some(mask)) =
+                            (mode.operation(), mode.arg())
+                            && matches!(mode.value(), mode::Channel::Ban)
+                        {
+                            crate::behaviour::observe_ban(
+                                &self.server.name,
+                                target_channel.as_normalized_str(),
+                                mask,
+                                matches!(op, mode::Operation::Add),
+                            );
+                        }
+                    }
 
                     if let Some(channel) = self.chanmap.get_mut(&channel) {
                         let mut channel_mode_changed = false;
@@ -4611,8 +4678,9 @@ impl Client {
         );
 
         let message_with_context = message_with_context.map(|mut m| {
-            self.note_flagged(&mut m.inner);
-            self.note_ntfy(&m.inner, is_notice);
+            let behaviour = self.observe_behaviour(&m.inner);
+            self.note_flagged(&mut m.inner, &behaviour);
+            self.note_ntfy(&m.inner, is_notice, &behaviour);
             m
         });
 
@@ -4626,7 +4694,12 @@ impl Client {
 
     /// Pushes moderation notifications to the user's ntfy topic. Channel
     /// messages only, never notices, queries or server buffers.
-    fn note_ntfy(&self, message: &message::Message, is_notice: bool) {
+    fn note_ntfy(
+        &self,
+        message: &message::Message,
+        is_notice: bool,
+        behaviour: &[crate::flags::Hit],
+    ) {
         if is_notice || message.is_ours() || message.is_echo() {
             return;
         }
@@ -4649,7 +4722,11 @@ impl Client {
         let flags = if crate::flags::is_exempt(user) {
             None
         } else {
-            crate::flags::check(&text, Some(channel.as_normalized_str()))
+            let mut found =
+                crate::flags::check(&text, Some(channel.as_normalized_str()))
+                    .unwrap_or_default();
+            found.hits.extend(behaviour.iter().cloned());
+            (!found.hits.is_empty()).then_some(found)
         };
         let mention = matches!(&message.content, message::Content::Fragments(f)
             if f.iter().any(|f| matches!(f, message::Fragment::HighlightNick(_, _))));
@@ -4667,8 +4744,67 @@ impl Client {
         );
     }
 
+    /// Feeds a channel message to the behaviour tracker.
+    fn observe_behaviour(
+        &self,
+        message: &message::Message,
+    ) -> Vec<crate::flags::Hit> {
+        if message.is_ours() || message.is_echo() {
+            return Vec::new();
+        }
+        let user = match &message.source {
+            message::Source::User(user)
+            | message::Source::Action(Some(user)) => user,
+            _ => return Vec::new(),
+        };
+        let message::Target::Channel { channel } = &message.target else {
+            return Vec::new();
+        };
+        if message
+            .server_time()
+            .is_some_and(|t| (Utc::now() - t).num_seconds() > 120)
+        {
+            return Vec::new();
+        }
+        crate::behaviour::observe_message(
+            &self.server.name,
+            channel.as_normalized_str(),
+            user.nickname().as_str(),
+            &message.text(),
+            message.time.utc.timestamp_millis(),
+            crate::flags::is_exempt(user),
+        )
+    }
+
+    /// Reports a join, nick change or ban to the Woglog and ntfy.
+    fn note_behaviour_event(
+        &self,
+        channel: &str,
+        nick: &str,
+        flags: &crate::flags::Flags,
+    ) {
+        crate::behaviour::log_event(channel, nick, flags);
+        let modes = self
+            .chanmap
+            .iter()
+            .find(|(c, _)| c.as_normalized_str() == channel)
+            .and_then(|(_, c)| c.mode.as_deref());
+        crate::ntfy::message(
+            Some(channel),
+            nick,
+            "",
+            modes,
+            Some(flags),
+            false,
+        );
+    }
+
     /// Counts unread flagged messages per buffer for the sidebar.
-    fn note_flagged(&self, message: &mut message::Message) {
+    fn note_flagged(
+        &self,
+        message: &mut message::Message,
+        behaviour: &[crate::flags::Hit],
+    ) {
         if message.is_ours() || message.is_echo() {
             return;
         }
@@ -4693,11 +4829,13 @@ impl Client {
             }
             _ => None,
         };
-        let Some(found) =
+        let mut found =
             crate::flags::check(&message.text(), channel.as_deref())
-        else {
+                .unwrap_or_default();
+        found.hits.extend(behaviour.iter().cloned());
+        if found.hits.is_empty() {
             return;
-        };
+        }
         log::info!(
             target: "woggle",
             "Flagg: {} i {} \u{2013} {}",

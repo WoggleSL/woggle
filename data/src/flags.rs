@@ -34,7 +34,17 @@ macro_rules! defaults {
 }
 
 const DEFAULTS: &[(&str, &str, &str)] =
-    defaults!("grooming", "personal", "slur", "sexual", "swear", "dating");
+    defaults!(
+        "grooming",
+        "personal",
+        "slur",
+        "sexual",
+        "swear",
+        "dating",
+        "pattern-age",
+        "pattern-apps",
+        "pattern-private"
+    );
 const DEFAULT_ALLOW: &str = include_str!("../../flags/allow.txt");
 const COMMON: [(&str, &str); 4] = [
     ("no", include_str!("../../flags/common-no.txt")),
@@ -49,6 +59,9 @@ pub fn category_severity(category: &str) -> u8 {
     match category {
         "slur" | "grooming" => 3,
         "sexual" | "dating" | "personal" => 2,
+        c if crate::behaviour::CATEGORIES.contains(&c) => {
+            crate::behaviour::severity(c)
+        }
         _ => 1,
     }
 }
@@ -128,7 +141,7 @@ pub fn parse(text: &str) -> Vec<Entry> {
         .collect()
 }
 
-fn tokens(text: &str) -> Vec<String> {
+pub(crate) fn tokens(text: &str) -> Vec<String> {
     text.to_lowercase()
         .unicode_words()
         .map(ToString::to_string)
@@ -254,6 +267,7 @@ pub fn reload(
     if let Ok(mut guard) = STATE.write() {
         *guard = Some(state);
     }
+    crate::behaviour::reload_patterns(dir, languages);
 }
 
 /// One flag on a message: a category and what matched.
@@ -367,6 +381,14 @@ fn wrong_language(state: &State, text: &str, channel: &str) -> Option<Hit> {
         words: Vec::new(),
         language: Some((best, allowed.clone())),
     })
+}
+
+/// Whether flagging is switched on.
+pub fn enabled() -> bool {
+    STATE
+        .read()
+        .ok()
+        .is_some_and(|g| g.as_ref().is_some_and(|s| s.enabled))
 }
 
 /// All flags on a text. `channel` (normalized) enables the language flag.

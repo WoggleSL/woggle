@@ -41,6 +41,7 @@ pub mod dcc;
 pub mod environment;
 pub mod features;
 pub mod file_transfer;
+pub mod behaviour;
 pub mod flags;
 pub mod ntfy;
 pub mod fileupload;

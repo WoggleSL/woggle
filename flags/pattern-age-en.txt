@@ -1,0 +1,14 @@
+# pattern-age (en) – one entry per line, sorted automatically
+a/s/l # age/sex/location
+are you 13 # are you 13
+are you 14 # are you 14
+are you 15 # are you 15
+are you over 18 # are you over 18
+are you under 18 # are you under 18
+asl # age/sex/location
+how old are you # how old are you
+how old r u # how old are you
+what grade are you in # what grade are you in
+what is your age # what is your age
+whats your age # what is your age
+your age # your age

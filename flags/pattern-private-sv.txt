@@ -1,0 +1,16 @@
+# pattern-private (sv) – one entry per line, sorted automatically
+bara mellan oss # just between us
+berätta inte för någon # do not tell anyone
+gå privat # go private
+hemligt # secret
+pm me # message me privately
+pm mig # message me privately
+privat # private
+privat chatt # private chat
+på privat # in private
+radera chatten # delete the chat
+radera meddelandena # delete the messages
+skicka pm # send a private message
+säg inte till mamma # do not tell your mother
+ta bort chatten # delete the chat
+ta det privat # take it private

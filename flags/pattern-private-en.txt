@@ -1,0 +1,15 @@
+# pattern-private (en) – one entry per line, sorted automatically
+delete our messages # delete the messages
+delete the chat # delete the chat
+delete this chat # delete the chat
+dm me # message me privately
+dont tell anyone # do not tell anyone
+dont tell your parents # do not tell your parents
+go private # go private
+just between us # just between us
+our secret # secret
+pm me # message me privately
+private # private
+private chat # private chat
+send me a pm # send a private message
+take it private # take it private
