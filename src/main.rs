@@ -481,6 +481,8 @@ pub enum Message {
     RouteReceived(String),
     AppearanceChange(appearance::Mode),
     Window(window::Id, window::Event),
+    /// Exit even if saving on exit has not finished
+    ForceExit,
     WindowSettingsSaved(Result<(), window::Error>),
     WindowMaximizeChecked(bool),
     Logging(Vec<logger::Record>),
@@ -1414,6 +1416,10 @@ impl Halloy {
 
                 Task::none()
             }
+            Message::ForceExit => {
+                log::warn!("exit did not finish in time, quitting anyway");
+                iced::exit()
+            }
             Message::Window(id, event) => {
                 if matches!(event, window::Event::CloseRequested)
                     && matches!(&self.modal, Some(Modal::ImagePreview { window, .. }) if *window == id)
@@ -2243,7 +2249,15 @@ impl Halloy {
             return Task::none();
         }
 
-        let mut exit_tasks = vec![self.save_main_window_settings()];
+        let mut exit_tasks = vec![
+            self.save_main_window_settings(),
+            // A stuck save (history, dashboard, a server that never answers
+            // QUIT) must never keep the window open.
+            Task::perform(
+                tokio::time::sleep(std::time::Duration::from_secs(5)),
+                |()| Message::ForceExit,
+            ),
+        ];
 
         let dashboard_save_task =
             if let Screen::Dashboard(dashboard) = &mut self.screen {
