@@ -2383,12 +2383,31 @@ pub enum Fragment {
     },
     HighlightNick(User, String),
     HighlightMatch(String),
-    /// Text that matched a moderation flag list.
+    /// Text that matched a moderation flag list, with its severity.
+    /// History written before severities existed stored only the text.
+    #[serde(deserialize_with = "deserialize_flagged")]
     Flagged(String, u8),
     Condensed {
         text: String,
         source: source::Server,
     },
+}
+
+fn deserialize_flagged<'de, D>(deserializer: D) -> Result<(String, u8), D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Stored {
+        Current(String, u8),
+        Old(String),
+    }
+
+    Ok(match Stored::deserialize(deserializer)? {
+        Stored::Current(text, severity) => (text, severity),
+        Stored::Old(text) => (text, 1),
+    })
 }
 
 impl Fragment {
@@ -5141,5 +5160,22 @@ mod tests {
                 .text()
                 .contains("our_nick has joined the channel")
         );
+    }
+}
+
+#[cfg(test)]
+mod flagged_compat {
+    use super::Fragment;
+
+    #[test]
+    fn old_and_new_flagged_history_load() {
+        let old: Fragment =
+            serde_json::from_str(r#"{"Flagged":"navnet på skolen"}"#).unwrap();
+        assert_eq!(old, Fragment::Flagged("navnet på skolen".into(), 1));
+        let new: Fragment =
+            serde_json::from_str(r#"{"Flagged":["faen",2]}"#).unwrap();
+        assert_eq!(new, Fragment::Flagged("faen".into(), 2));
+        let round = serde_json::to_string(&new).unwrap();
+        assert_eq!(serde_json::from_str::<Fragment>(&round).unwrap(), new);
     }
 }
