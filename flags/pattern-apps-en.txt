@@ -1,0 +1,16 @@
+# pattern-apps (en) – one entry per line, sorted automatically
+add me # add me
+add me on # add me on another app
+discord # Discord
+insta # Instagram
+instagram # Instagram
+kik # Kik
+signal # Signal
+skype # Skype
+snap # Snapchat
+snapchat # Snapchat
+telegram # Telegram
+tiktok # TikTok
+what is your username # what is your username
+whats your snap # what is your Snapchat
+whatsapp # WhatsApp

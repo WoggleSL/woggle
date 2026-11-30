@@ -1682,11 +1682,20 @@ impl<'a> ChannelQueryLayout<'a> {
             return element;
         }
         let channel = self.target.channel().map(|c| c.as_normalized_str());
-        let Some(flags) =
-            data::flags::check(&message.inner.text(), channel)
-        else {
+        let text = message.inner.text();
+        let mut flags =
+            data::flags::check(&text, channel).unwrap_or_default();
+        if let Some(channel) = channel {
+            flags.hits.extend(data::behaviour::annotation(
+                channel,
+                user.nickname().as_str(),
+                &text,
+                message.inner.time.utc.timestamp_millis(),
+            ));
+        }
+        if flags.hits.is_empty() {
             return element;
-        };
+        }
         let sl = &self.config.scoutlink;
         let color_of = |severity: u8| {
             let (r, g, b) = data::flags::severity_rgb(severity);

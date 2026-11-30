@@ -69,6 +69,8 @@ pub struct FlagSettings {
     pub languages: Vec<String>,
     /// Languages allowed per channel (wrong-language flag).
     pub channels: std::collections::BTreeMap<String, Vec<String>>,
+    /// Enabled behaviour flags (flood, caps, ...).
+    pub behaviour: Vec<String>,
 }
 
 impl Default for FlagSettings {
@@ -80,6 +82,7 @@ impl Default for FlagSettings {
                 .map(ToString::to_string)
                 .collect(),
             channels: crate::flags::default_channel_languages(),
+            behaviour: crate::behaviour::all(),
         }
     }
 }
@@ -386,6 +389,13 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "flag_dating" => ["Dating", "Dating", "Dejting", "Dating"],
         "kb_search" => ["Søk i hurtigtaster", "Søg i genveje", "Sök i kortkommandon", "Search shortcuts"],
         "not_in_channel" => ["Ikke i kanalen", "Ikke i kanalen", "Inte i kanalen", "Not in the channel"],
+        "flag_flood" => ["Flom", "Flood", "Flood", "Flood"],
+        "flag_caps" => ["Store bokstaver", "Store bogstaver", "Versaler", "Caps"],
+        "flag_nickspam" => ["Nick-bytting", "Nick-skift", "Nickbyten", "Nick spam"],
+        "flag_joinloop" => ["Inn/ut-loop", "Ind/ud-loop", "In/ut-loop", "Join loop"],
+        "flag_banevasion" => ["Ban-unngåelse", "Ban-omgåelse", "Ban-kringgående", "Ban evasion"],
+        "flag_pattern" => ["Grooming-mønster", "Grooming-mønster", "Grooming-mönster", "Grooming pattern"],
+        "flags_behaviour" => ["Atferd (flom, caps, nick-bytter, ban-unngåelse, grooming-mønster)", "Adfærd (flood, caps, nick-skift, ban-omgåelse, grooming-mønster)", "Beteende (flood, versaler, nickbyten, ban-kringgående, grooming-mönster)", "Behaviour (flood, caps, nick changes, ban evasion, grooming pattern)"],
         "flag_language" => ["Feil språk", "Forkert sprog", "Fel språk", "Wrong language"],
         "flag_lang_tip" => ["Ser ut som {lang} ({chan} er {allowed})", "Ligner {lang} ({chan} er {allowed})", "Ser ut som {lang} ({chan} är {allowed})", "Looks like {lang} ({chan} is {allowed})"],
         "lang_no" => ["norsk", "norsk", "norska", "Norwegian"],
@@ -699,6 +709,8 @@ pub fn save(
         chans[channel.as_str()] = value(strings(langs));
     }
     fl["channels"] = Item::Table(chans);
+    fl["behaviour"] = value(strings(&settings.flags.behaviour));
+    crate::behaviour::configure(&settings.flags.behaviour);
     t["flags"] = Item::Table(fl);
     let n = &settings.ntfy;
     let filter = |f: &ChannelFilter| {
@@ -1105,6 +1117,12 @@ impl ScoutLink {
             "swear" => self.t("flag_swear"),
             "dating" => self.t("flag_dating"),
             crate::flags::LANGUAGE => self.t("flag_language"),
+            crate::behaviour::FLOOD => self.t("flag_flood"),
+            crate::behaviour::CAPS => self.t("flag_caps"),
+            crate::behaviour::NICKSPAM => self.t("flag_nickspam"),
+            crate::behaviour::JOINLOOP => self.t("flag_joinloop"),
+            crate::behaviour::BANEVASION => self.t("flag_banevasion"),
+            crate::behaviour::PATTERN => self.t("flag_pattern"),
             _ => "",
         }
     }

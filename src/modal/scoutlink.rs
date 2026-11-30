@@ -57,6 +57,7 @@ pub enum Action {
     AddLine,
     RemoveLine(usize),
     FlagLanguage(String),
+    FlagBehaviour(String),
     FlagCategory(usize),
     FlagListLanguage(String),
     FlagEntry(usize, String),
@@ -271,6 +272,14 @@ impl Settings {
                     l.remove(i);
                 } else {
                     l.push(code);
+                }
+            }
+            Action::FlagBehaviour(name) => {
+                let l = &mut self.draft.flags.behaviour;
+                if let Some(i) = l.iter().position(|c| *c == name) {
+                    l.remove(i);
+                } else {
+                    l.push(name);
                 }
             }
             Action::FlagCategory(i) => {
@@ -663,6 +672,14 @@ impl Settings {
                         Action::FlagListLanguage(code.to_string()),
                     ));
                 }
+                let mut behaviours = row![].spacing(6);
+                for name in data::behaviour::CATEGORIES {
+                    behaviours = behaviours.push(chip(
+                        self.draft.flag_label(name).to_string(),
+                        self.draft.flags.behaviour.iter().any(|c| c == name),
+                        Action::FlagBehaviour(name.to_string()),
+                    ));
+                }
                 let mut cats = row![].spacing(6);
                 for (i, cat) in data::flags::CATEGORIES.iter().enumerate() {
                     cats = cats.push(chip(
@@ -785,6 +802,9 @@ impl Settings {
                     label(self.t("flags_channels")),
                     chan_rows,
                     chan_add,
+                    Space::new().height(6),
+                    label(self.t("flags_behaviour")),
+                    behaviours.wrap().vertical_spacing(6),
                     Space::new().height(6),
                     label(self.t("flags_categories")),
                     cats.wrap().vertical_spacing(6),
@@ -1052,6 +1072,7 @@ impl Settings {
                 for cat in data::flags::CATEGORIES
                     .iter()
                     .chain(std::iter::once(&data::flags::LANGUAGE))
+                    .chain(data::behaviour::CATEGORIES.iter())
                 {
                     cats = cats.push(chip(
                         self.draft.flag_label(cat).to_string(),
