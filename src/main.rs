@@ -63,7 +63,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
     let version = args.next().is_some_and(|s| s == "--version" || s == "-V");
 
     if version {
-        println!("halloy {}", environment::formatted_version());
+        println!("Woggle (based on Halloy {})", environment::formatted_version());
 
         return Ok(());
     }
