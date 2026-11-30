@@ -338,6 +338,7 @@ impl WhoQueue {
         isupport: &HashMap<isupport::Kind, isupport::Parameter>,
         target_channel: &Channel,
         client_channel: &mut client::Channel,
+        woggle: &mut hashbrown::HashSet<String>,
         args: &[String],
     ) -> anyhow::Result<()> {
         macro_rules! ok {
@@ -382,6 +383,12 @@ impl WhoQueue {
         let username = ok!(args.get(2));
         let hostname = ok!(args.get(3));
 
+        if let Some(real) = args.get(7) {
+            // "<hops> <realname>"
+            let real = real.split_once(' ').map_or(real.as_str(), |(_, r)| r);
+            note_woggle(woggle, nick, real);
+        }
+
         let user = User::from_whoreply(
             nick,
             flags,
@@ -412,6 +419,7 @@ impl WhoQueue {
         isupport: &HashMap<isupport::Kind, isupport::Parameter>,
         target_channel: &Channel,
         client_channel: &mut client::Channel,
+        woggle: &mut hashbrown::HashSet<String>,
         args: &[String],
     ) -> anyhow::Result<()> {
         macro_rules! ok {
@@ -478,6 +486,10 @@ impl WhoQueue {
                         let nick = ok!(args.get(3));
                         let flags = ok!(args.get(4));
 
+                        if let Some(real) = args.get(5) {
+                            note_woggle(woggle, nick, real);
+                        }
+
                         client_channel.update_user_status(
                             nick,
                             flags,
@@ -499,6 +511,10 @@ impl WhoQueue {
 
                         let accountname = ok!(args.get(5));
 
+                        if let Some(real) = args.get(6) {
+                            note_woggle(woggle, nick, real);
+                        }
+
                         client_channel.update_user_accountname(
                             nick,
                             accountname,
@@ -510,6 +526,10 @@ impl WhoQueue {
                         let username = ok!(args.get(3));
                         let hostname = ok!(args.get(4));
                         let accountname = ok!(args.get(7));
+
+                        if let Some(real) = args.get(8) {
+                            note_woggle(woggle, nick, real);
+                        }
 
                         let user = User::from_whoreply(
                             nick,
@@ -699,6 +719,19 @@ impl WhoQueue {
             queued_poll.source < who_poll.source
         });
         self.queue.insert(at, who_poll);
+    }
+}
+
+fn note_woggle(
+    woggle: &mut hashbrown::HashSet<String>,
+    nick: &str,
+    realname: &str,
+) {
+    let nick = nick.to_lowercase();
+    if realname.contains(crate::config::scoutlink::WOGGLE_MARK) {
+        woggle.insert(nick);
+    } else {
+        woggle.remove(&nick);
     }
 }
 

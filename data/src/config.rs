@@ -614,6 +614,8 @@ impl Config {
             .await
             .unwrap_or_default();
 
+        scoutlink::set_woggle_share(&scoutlink);
+
         let mut context_menu = context_menu;
         if context_menu.panel.is_none() {
             context_menu.panel = scoutlink.builtin_panel();

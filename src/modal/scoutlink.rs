@@ -29,6 +29,7 @@ pub enum Toggle {
     OnlyWhenOp,
     NicklistGroups,
     SidebarSections,
+    ShowWoggle,
     AutoReply,
     ExemptOps,
     ExemptIrcops,
@@ -118,6 +119,7 @@ impl Settings {
                 Toggle::OnlyWhenOp => self.draft.only_when_op = on,
                 Toggle::NicklistGroups => self.draft.nicklist_groups = on,
                 Toggle::SidebarSections => self.draft.sidebar_sections = on,
+                Toggle::ShowWoggle => self.draft.show_woggle = on,
                 Toggle::AutoReply => a.enabled = on,
                 Toggle::ExemptOps => a.exempt_ops = on,
                 Toggle::ExemptIrcops => a.exempt_ircops = on,
@@ -294,6 +296,14 @@ impl Settings {
                         Toggle::SidebarSections,
                         self.t("sidebar_sections")
                     ),
+                    toggle(
+                        self.draft.show_woggle,
+                        Toggle::ShowWoggle,
+                        self.t("show_woggle")
+                    ),
+                    text(self.t("show_woggle_hint"))
+                        .size(12)
+                        .style(theme::text::secondary),
                     Space::new().height(6),
                     label(self.t("servers")),
                     text_input("scoutlink", &self.servers)

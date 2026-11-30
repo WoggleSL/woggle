@@ -226,6 +226,10 @@ pub struct Client {
     autoreplied: HashMap<String, std::time::Instant>,
     /// Channel a CTCP request was sent from, so the reply shows up there.
     ctcp_origin: HashMap<String, (target::Channel, std::time::Instant)>,
+    /// Lowercased nicks seen using Woggle (realname marker or VERSION reply).
+    woggle_nicks: HashSet<String>,
+    /// Lowercased nicks whose CTCP VERSION reply named Woggle.
+    woggle_version: HashSet<String>,
     whois_pending: HashMap<String, std::time::Instant>,
     whois_acc: HashMap<String, Whois>,
 }
@@ -291,6 +295,8 @@ impl Client {
             who_queue: who_queue::WhoQueue::new(&config),
             autoreplied: HashMap::new(),
             ctcp_origin: HashMap::new(),
+            woggle_nicks: HashSet::new(),
+            woggle_version: HashSet::new(),
             whois_pending: HashMap::new(),
             whois_acc: HashMap::new(),
             resolved_netid: None,
@@ -321,6 +327,13 @@ impl Client {
         }
     }
 
+    /// Whether this nick is known to use Woggle.
+    /// Whether this nick is known to use Woggle.
+    pub fn is_woggle(&self, nick: &str) -> bool {
+        let nick = nick.to_lowercase();
+        self.woggle_nicks.contains(&nick) || self.woggle_version.contains(&nick)
+    }
+
     pub fn connect(&mut self) -> Result<()> {
         // Begin registration
         self.handle.try_send(command!("CAP", "LS", "302"))?;
@@ -328,7 +341,11 @@ impl Client {
         // Identify
         let nick = &self.config.nickname;
         let user = self.config.username.as_ref().unwrap_or(nick);
-        let real = self.config.realname.as_ref().unwrap_or(nick);
+        let mut real = self.config.realname.clone().unwrap_or_else(|| nick.clone());
+        if config::scoutlink::share_woggle(&self.server.name.to_string()) {
+            real = format!("{real} {}", config::scoutlink::WOGGLE_MARK);
+        }
+        let real = &real;
 
         if let Some(pass) = self.config.password.as_ref() {
             self.handle.try_send(command!("PASS", pass))?;
@@ -1856,6 +1873,37 @@ impl Client {
                                     })
                                     .map(|(channel, _)| channel);
 
+                                let nick = user.nickname().to_string();
+                                if matches!(
+                                    query.command,
+                                    ctcp::Command::Version
+                                ) && query.params.is_some_and(|p| {
+                                    p.to_lowercase().contains("woggle")
+                                }) {
+                                    self.woggle_version.insert(nick.to_lowercase());
+                                }
+
+                                let sl = &config.scoutlink;
+                                let readable = match (
+                                    origin.is_some(),
+                                    &query.command,
+                                    query.params,
+                                ) {
+                                    (true, ctcp::Command::Version, Some(p)) => {
+                                        Some(format!(
+                                            "{nick} {}: {p}",
+                                            sl.t("ctcp_version_reply")
+                                        ))
+                                    }
+                                    (true, ctcp::Command::Time, Some(p)) => {
+                                        Some(format!(
+                                            "{} {nick}: {p}",
+                                            sl.t("ctcp_time_reply")
+                                        ))
+                                    }
+                                    _ => None,
+                                };
+
                                 return Ok(self
                                     .process_message(
                                         message,
@@ -1865,6 +1913,10 @@ impl Client {
                                     )
                                     .into_iter()
                                     .map(|mut m| {
+                                        if let Some(text) = readable.clone() {
+                                            m.inner.content =
+                                                message::parse_fragments(text);
+                                        }
                                         if let Some(channel) = origin.clone() {
                                             m.inner.target =
                                                 message::Target::Channel {
@@ -1949,7 +2001,7 @@ impl Client {
                                                     &query.command,
                                                     user.nickname().to_string(),
                                                     Some(format!(
-                                                        "Halloy {VERSION}"
+                                                        "Woggle (based on Halloy {VERSION})"
                                                     )),
                                                 )
                                                 .into(),
@@ -2369,6 +2421,7 @@ impl Client {
                             &self.isupport,
                             &target_channel,
                             client_channel,
+                            &mut self.woggle_nicks,
                             args,
                         )?;
                     }
@@ -2417,6 +2470,7 @@ impl Client {
                             &self.isupport,
                             &target_channel,
                             client_channel,
+                            &mut self.woggle_nicks,
                             args,
                         )?;
                     }

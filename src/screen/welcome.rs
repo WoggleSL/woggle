@@ -89,7 +89,7 @@ impl Welcome {
             .push(space::vertical().height(10))
             .push(text("Welcome to Halloy!").font(font::PRIMARY_BOLD.clone()))
             .push(space::vertical().height(4))
-            .push(text("Halloy is configured through a config file."))
+            .push(text("Woggle is configured through a config file."))
             .push(row![
                 text("You can find the "),
                 text("config.toml").style(theme::text::action).font_maybe(

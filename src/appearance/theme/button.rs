@@ -362,22 +362,3 @@ pub fn tinted_selected(theme: &Theme, status: Status, color: Color) -> Style {
     }
 }
 
-/// Flat list item that lights up on hover (quick chat, menus).
-pub fn list_item(theme: &Theme, status: Status, accent: Color) -> Style {
-    let text = theme.styles().text.primary.color;
-    let bg = match status {
-        Status::Hovered => Some(Background::Color(Color { a: 0.16, ..accent })),
-        Status::Pressed => Some(Background::Color(Color { a: 0.28, ..accent })),
-        _ => None,
-    };
-    Style {
-        background: bg,
-        text_color: text,
-        border: Border {
-            radius: 8.0.into(),
-            width: if matches!(status, Status::Hovered) { 1.0 } else { 0.0 },
-            color: Color { a: 0.45, ..accent },
-        },
-        ..Default::default()
-    }
-}

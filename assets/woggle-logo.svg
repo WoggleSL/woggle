@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#123a63"/>
+      <stop offset="1" stop-color="#0b2a4a"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c2ea44"/>
+      <stop offset="1" stop-color="#78a000"/>
+    </linearGradient>
+    <mask id="ringmask">
+      <ellipse cx="256" cy="286" rx="78" ry="52" fill="none" stroke="#fff" stroke-width="42"/>
+    </mask>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#plate)"/>
+
+
+  <!-- neckerchief ends running down into the woggle -->
+  <g stroke="#cc0066" stroke-width="16" stroke-linejoin="round">
+    <path d="M58 70 L170 70 L268 250 L222 276 Z" fill="#ffcc00"/>
+    <path d="M454 70 L342 70 L244 250 L290 276 Z" fill="#ffcc00"/>
+    <!-- tails below -->
+    <path d="M232 312 L272 312 L234 462 L184 438 Z" fill="#ffcc00"/>
+    <path d="M280 312 L240 312 L278 462 L328 438 Z" fill="#f0b400"/>
+  </g>
+
+  <!-- woggle: braided leather ring -->
+  <ellipse cx="256" cy="294" rx="78" ry="52" fill="none" stroke="#06182c" stroke-width="46" opacity="0.4"/>
+  <ellipse cx="256" cy="286" rx="78" ry="52" fill="none" stroke="url(#ring)" stroke-width="42"/>
+  <g mask="url(#ringmask)" stroke="#4f6b00" stroke-width="7" opacity="0.55">
+    <path d="M150 230 l40 120 M178 230 l40 120 M206 230 l40 120 M234 230 l40 120 M262 230 l40 120 M290 230 l40 120 M318 230 l40 120"/>
+    <path d="M362 230 l-40 120 M334 230 l-40 120 M306 230 l-40 120 M278 230 l-40 120 M250 230 l-40 120 M222 230 l-40 120 M194 230 l-40 120"/>
+  </g>
+  <ellipse cx="256" cy="286" rx="78" ry="52" fill="none" stroke="#06182c" stroke-width="3" opacity="0.5"/>
+  <!-- chat bubble between the scarf ends -->
+  <g transform="translate(256 104) scale(0.86)">
+    <rect x="-58" y="-40" width="116" height="74" rx="30" fill="#eef3f8"/>
+    <path d="M-18 30 L-34 58 L4 32 Z" fill="#eef3f8"/>
+    <circle cx="-28" cy="-3" r="9" fill="#0b2a4a"/>
+    <circle cx="0" cy="-3" r="9" fill="#0b2a4a"/>
+    <circle cx="28" cy="-3" r="9" fill="#0b2a4a"/>
+  </g>
+</svg>
