@@ -249,6 +249,13 @@ impl fmt::Debug for Client {
     }
 }
 
+/// Whether an event is replayed history rather than live.
+fn behaviour_stale(message: &message::Encoded) -> bool {
+    message
+        .server_time()
+        .is_some_and(|t| (Utc::now() - t).num_seconds() > 120)
+}
+
 impl Client {
     pub fn new(
         server: Server,
@@ -1899,7 +1906,16 @@ impl Client {
                                     )
                                 {
                                     if let Some(p) = query.params {
-                                        crate::woggle_ctcp::record(&nick, p);
+                                        if crate::woggle_mod::is_command(p) {
+                                            crate::woggle_mod::handle(
+                                                &self.server.name.to_string(),
+                                                &nick,
+                                                p,
+                                                |_| false,
+                                            );
+                                        } else {
+                                            crate::woggle_ctcp::record(&nick, p);
+                                        }
                                     }
                                     return Ok(vec![]);
                                 }
@@ -2105,6 +2121,41 @@ impl Client {
                                             crate::woggle_ctcp::COMMAND,
                                         ) =>
                                     {
+                                        if let Some(p) = query.params
+                                            && crate::woggle_mod::is_command(p)
+                                        {
+                                            let sender = user.nickname().to_string();
+                                            let server =
+                                                self.server.name.to_string();
+                                            let sender_nick = user.nickname().clone();
+                                            let allowed = |channel: &str| {
+                                                self.chanmap
+                                                    .iter()
+                                                    .find(|(t, _)| {
+                                                        t.as_str()
+                                                            .eq_ignore_ascii_case(channel)
+                                                    })
+                                                    .and_then(|(_, c)| {
+                                                        c.users.get_by_nick(&sender_nick)
+                                                    })
+                                                    .is_some_and(|u| {
+                                                        crate::woggle_mod::sender_allowed(
+                                                            u.highest_access_level()
+                                                                >= crate::user::AccessLevel::HalfOp,
+                                                            false,
+                                                        )
+                                                    })
+                                            };
+                                            if p.trim().eq_ignore_ascii_case("STATS?")
+                                                && !self.user_channels(&sender_nick).is_empty()
+                                                && config::scoutlink::share_woggle(&server)
+                                            {
+                                                crate::woggle_mod::handle(&server, &sender, p, allowed);
+                                            } else if !p.trim().eq_ignore_ascii_case("STATS?") {
+                                                crate::woggle_mod::handle(&server, &sender, p, allowed);
+                                            }
+                                            return Ok(vec![]);
+                                        }
                                         if config::scoutlink::share_woggle(
                                             &self.server.name.to_string(),
                                         ) {
@@ -2249,6 +2300,30 @@ impl Client {
 
                 let channels = self.user_channels(old_user.nickname());
 
+                if !ourself && !behaviour_stale(&message) {
+                    let exempt = channels
+                        .iter()
+                        .filter_map(|c| self.chanmap.get(c))
+                        .filter_map(|c| {
+                            c.users.get_by_nick(old_user.nickname())
+                        })
+                        .any(crate::flags::is_exempt);
+                    if let Some(found) = crate::behaviour::observe_nick(
+                        &self.server.name,
+                        old_user.nickname().as_str(),
+                        nick,
+                        exempt,
+                    ) {
+                        for channel in &channels {
+                            self.note_behaviour_event(
+                                channel.as_normalized_str(),
+                                nick,
+                                &found,
+                            );
+                        }
+                    }
+                }
+
                 self.chanmap.values_mut().for_each(|channel| {
                     if let Some(user) = channel.users.take(&old_user) {
                         channel
@@ -2377,6 +2452,28 @@ impl Client {
                     self.statusmsg(),
                     casemapping,
                 ));
+
+                if user.nickname() != self.nickname()
+                    && !behaviour_stale(&message)
+                {
+                    let userhost = user
+                        .username()
+                        .zip(user.hostname())
+                        .map(|(u, h)| format!("{u}@{h}"));
+                    if let Some(found) = crate::behaviour::observe_join(
+                        &self.server.name,
+                        target_channel.as_normalized_str(),
+                        user.nickname().as_str(),
+                        userhost.as_deref(),
+                        crate::flags::is_exempt(&user),
+                    ) {
+                        self.note_behaviour_event(
+                            target_channel.as_normalized_str(),
+                            user.nickname().as_str(),
+                            &found,
+                        );
+                    }
+                }
 
                 if user.nickname() == self.nickname() {
                     let casemapping = self.casemapping();
@@ -2728,6 +2825,20 @@ impl Client {
                         self.prefix(),
                     );
                     let target_channel = channel.clone();
+
+                    for mode in &modes {
+                        if let (Some(op), Some(mask)) =
+                            (mode.operation(), mode.arg())
+                            && matches!(mode.value(), mode::Channel::Ban)
+                        {
+                            crate::behaviour::observe_ban(
+                                &self.server.name,
+                                target_channel.as_normalized_str(),
+                                mask,
+                                matches!(op, mode::Operation::Add),
+                            );
+                        }
+                    }
 
                     if let Some(channel) = self.chanmap.get_mut(&channel) {
                         let mut channel_mode_changed = false;
@@ -4567,8 +4678,9 @@ impl Client {
         );
 
         let message_with_context = message_with_context.map(|mut m| {
-            self.note_flagged(&mut m.inner);
-            self.note_ntfy(&m.inner, is_notice);
+            let behaviour = self.observe_behaviour(&m.inner);
+            self.note_flagged(&mut m.inner, &behaviour);
+            self.note_ntfy(&m.inner, is_notice, &behaviour);
             m
         });
 
@@ -4582,7 +4694,12 @@ impl Client {
 
     /// Pushes moderation notifications to the user's ntfy topic. Channel
     /// messages only, never notices, queries or server buffers.
-    fn note_ntfy(&self, message: &message::Message, is_notice: bool) {
+    fn note_ntfy(
+        &self,
+        message: &message::Message,
+        is_notice: bool,
+        behaviour: &[crate::flags::Hit],
+    ) {
         if is_notice || message.is_ours() || message.is_echo() {
             return;
         }
@@ -4605,7 +4722,11 @@ impl Client {
         let flags = if crate::flags::is_exempt(user) {
             None
         } else {
-            crate::flags::check(&text, Some(channel.as_normalized_str()))
+            let mut found =
+                crate::flags::check(&text, Some(channel.as_normalized_str()))
+                    .unwrap_or_default();
+            found.hits.extend(behaviour.iter().cloned());
+            (!found.hits.is_empty()).then_some(found)
         };
         let mention = matches!(&message.content, message::Content::Fragments(f)
             if f.iter().any(|f| matches!(f, message::Fragment::HighlightNick(_, _))));
@@ -4623,8 +4744,67 @@ impl Client {
         );
     }
 
+    /// Feeds a channel message to the behaviour tracker.
+    fn observe_behaviour(
+        &self,
+        message: &message::Message,
+    ) -> Vec<crate::flags::Hit> {
+        if message.is_ours() || message.is_echo() {
+            return Vec::new();
+        }
+        let user = match &message.source {
+            message::Source::User(user)
+            | message::Source::Action(Some(user)) => user,
+            _ => return Vec::new(),
+        };
+        let message::Target::Channel { channel } = &message.target else {
+            return Vec::new();
+        };
+        if message
+            .server_time()
+            .is_some_and(|t| (Utc::now() - t).num_seconds() > 120)
+        {
+            return Vec::new();
+        }
+        crate::behaviour::observe_message(
+            &self.server.name,
+            channel.as_normalized_str(),
+            user.nickname().as_str(),
+            &message.text(),
+            message.time.utc.timestamp_millis(),
+            crate::flags::is_exempt(user),
+        )
+    }
+
+    /// Reports a join, nick change or ban to the Woglog and ntfy.
+    fn note_behaviour_event(
+        &self,
+        channel: &str,
+        nick: &str,
+        flags: &crate::flags::Flags,
+    ) {
+        crate::behaviour::log_event(channel, nick, flags);
+        let modes = self
+            .chanmap
+            .iter()
+            .find(|(c, _)| c.as_normalized_str() == channel)
+            .and_then(|(_, c)| c.mode.as_deref());
+        crate::ntfy::message(
+            Some(channel),
+            nick,
+            "",
+            modes,
+            Some(flags),
+            false,
+        );
+    }
+
     /// Counts unread flagged messages per buffer for the sidebar.
-    fn note_flagged(&self, message: &mut message::Message) {
+    fn note_flagged(
+        &self,
+        message: &mut message::Message,
+        behaviour: &[crate::flags::Hit],
+    ) {
         if message.is_ours() || message.is_echo() {
             return;
         }
@@ -4649,11 +4829,13 @@ impl Client {
             }
             _ => None,
         };
-        let Some(found) =
+        let mut found =
             crate::flags::check(&message.text(), channel.as_deref())
-        else {
+                .unwrap_or_default();
+        found.hits.extend(behaviour.iter().cloned());
+        if found.hits.is_empty() {
             return;
-        };
+        }
         log::info!(
             target: "woggle",
             "Flagg: {} i {} \u{2013} {}",
@@ -5605,6 +5787,128 @@ impl Client {
                     .into(),
                     TokenPriority::Low,
                 );
+            }
+        }
+
+        // Moderator coordination: persistent unbans, takeovers, broadcasts.
+        if self.registration_complete() {
+            let server = self.server.name.to_string();
+            let me = self.nickname().to_string();
+            let me_lc = me.to_lowercase();
+            crate::woggle_mod::set_own_nick(&server, &me);
+            let known: HashSet<String> = self
+                .woggle_nicks
+                .iter()
+                .chain(self.woggle_version.iter())
+                .map(|n| n.to_lowercase())
+                .collect();
+            let snapshot: HashMap<String, Vec<String>> = self
+                .chanmap
+                .iter()
+                .map(|(t, c)| {
+                    (
+                        t.as_str().to_lowercase(),
+                        c.users
+                            .iter()
+                            .filter(|u| {
+                                u.highest_access_level()
+                                    >= crate::user::AccessLevel::HalfOp
+                            })
+                            .map(|u| u.nickname().to_string())
+                            .collect(),
+                    )
+                })
+                .collect();
+            let ops_in = move |channel: &str, only_known: bool| -> Vec<String> {
+                snapshot
+                    .get(&channel.to_lowercase())
+                    .map(|nicks| {
+                        nicks
+                            .iter()
+                            .filter(|n| {
+                                let lc = n.to_lowercase();
+                                !only_known || lc == me_lc || known.contains(&lc)
+                            })
+                            .cloned()
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            };
+            let me_lc = me.to_lowercase();
+            let due = crate::woggle_mod::due(
+                &server,
+                &me,
+                crate::woggle_mod::now(),
+                |channel| ops_in(channel, true),
+            );
+            for d in due {
+                self.send(
+                    None,
+                    proto::command!("MODE", d.channel, "-b", d.mask).into(),
+                    TokenPriority::User,
+                );
+            }
+            let share = config::scoutlink::share_woggle(&server);
+            if share {
+                let wrap = |nick: String, params: String| {
+                    ctcp::query_message(
+                        &ctcp::Command::Unknown(
+                            crate::woggle_ctcp::COMMAND.to_string(),
+                        ),
+                        nick,
+                        Some(params),
+                    )
+                };
+                if let Some(out) = crate::woggle_mod::take_out(&server) {
+                    let targets: Vec<String> = ops_in(&out.channel, true)
+                        .into_iter()
+                        .filter(|n| n.to_lowercase() != me_lc)
+                        .take(12)
+                        .collect();
+                    for nick in targets {
+                        self.send(
+                            None,
+                            wrap(nick, out.params.clone()).into(),
+                            TokenPriority::Low,
+                        );
+                    }
+                }
+                for nick in crate::woggle_mod::take_stats_requests()
+                    .into_iter()
+                    .take(10)
+                {
+                    self.send(
+                        None,
+                        ctcp::response_message(
+                            &ctcp::Command::Unknown(
+                                crate::woggle_ctcp::COMMAND.to_string(),
+                            ),
+                            nick,
+                            Some(crate::woggle_mod::stats_params()),
+                        )
+                        .into(),
+                        TokenPriority::Low,
+                    );
+                }
+                if crate::woggle_mod::take_stats_ask() {
+                    let mut asked: HashSet<String> = HashSet::new();
+                    let channels: Vec<String> =
+                        self.chanmap.keys().map(|c| c.as_str().to_string()).collect();
+                    for channel in channels {
+                        for nick in ops_in(&channel, true) {
+                            if nick.to_lowercase() != me_lc
+                                && asked.len() < 20
+                                && asked.insert(nick.clone())
+                            {
+                                self.send(
+                                    None,
+                                    wrap(nick, "STATS?".to_string()).into(),
+                                    TokenPriority::Low,
+                                );
+                            }
+                        }
+                    }
+                }
             }
         }
 

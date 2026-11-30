@@ -161,6 +161,7 @@ pub enum Woggle {
     Settings,
     ChatLogs,
     Woglog,
+    Moderation,
     CheckUpdates,
     ChannelModes,
     About,
@@ -168,11 +169,12 @@ pub enum Woggle {
 }
 
 impl Woggle {
-    fn list() -> [Woggle; 7] {
+    fn list() -> [Woggle; 8] {
         [
             Woggle::Settings,
             Woggle::ChatLogs,
             Woggle::Woglog,
+            Woggle::Moderation,
             Woggle::CheckUpdates,
             Woggle::ChannelModes,
             Woggle::About,
@@ -185,6 +187,7 @@ impl Woggle {
             Woggle::Settings => "settings",
             Woggle::ChatLogs => "logs",
             Woggle::Woglog => "woglog",
+            Woggle::Moderation => "mods",
             Woggle::CheckUpdates => "check",
             Woggle::ChannelModes => "modes",
             Woggle::About => "about",

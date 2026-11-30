@@ -21,3 +21,7 @@ Woggle is licensed under GPL-3.0, the same license as Halloy. The full source is
 ## Status
 
 Woggle is not an official Halloy release. It is a separate client with its own builds, and it is not endorsed by or affiliated with the Halloy project.
+
+## Support Halloy
+
+If you like the client Woggle is built on, please support its maintainers: see the Halloy project at https://github.com/squidowl/halloy and its sponsor link there.

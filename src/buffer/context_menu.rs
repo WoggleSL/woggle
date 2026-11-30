@@ -1945,6 +1945,22 @@ fn action_panel<'a>(
         },
     );
     let header = header.push(Space::new().width(Length::Fill)).push(switch);
+    let claim_line: Option<Element<'a, Message>> = {
+        let server_name = server.name.to_string();
+        let nick = user.nickname().to_string();
+        data::woggle_mod::claim_wanted(&server_name, channel.as_str(), &nick);
+        data::woggle_mod::claimed_by(&server_name, channel.as_str(), &nick)
+            .map(|by| {
+                text(data::woggle_mod::claim_text(
+                    &config.scoutlink.language,
+                    &by,
+                    &nick,
+                ))
+                .size(small)
+                .style(theme::text::error)
+                .into()
+            })
+    };
     let ctcp_line: Option<Element<'a, Message>> = (!absent).then(|| {
         let (version, time) = ctcp_texts(
             &config.scoutlink,
@@ -2063,6 +2079,7 @@ fn action_panel<'a>(
 
     let mut grid = column![
         header,
+        claim_line,
         ctcp_line,
         container(column![rows, ban_box].spacing(10))
             .padding(8)

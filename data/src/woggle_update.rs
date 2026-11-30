@@ -261,6 +261,7 @@ pub fn tr(lang: &str, key: &str) -> &'static str {
         "gh_login" => ["Logg inn på gh med:", "Log ind på gh med:", "Logga in på gh med:", "Log in to gh with:"],
         "error" => ["Feil", "Fejl", "Fel", "Error"],
         "settings" => ["Woggle: Innstillinger", "Woggle: Indstillinger", "Woggle: Inställningar", "Woggle: Settings"],
+        "mods" => ["Woggle: Moderasjon", "Woggle: Moderation", "Woggle: Moderering", "Woggle: Moderation"],
         "woglog" => ["Woggle: Woglog", "Woggle: Woglog", "Woggle: Woglog", "Woggle: Woglog"],
         "logs" => ["Woggle: Chatlogger", "Woggle: Chatlogs", "Woggle: Chattloggar", "Woggle: Chat logs"],
         "check" => ["Woggle: Se etter oppdateringer", "Woggle: Søg efter opdateringer", "Woggle: Sök efter uppdateringar", "Woggle: Check for updates"],
