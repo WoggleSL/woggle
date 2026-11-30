@@ -15,6 +15,14 @@
   ![Settings](docs/images/settings.png)
   *Settings window.*
 
+- **Flags** ⚑: messages matching word lists (swearing, dating, safety and more, in no/da/sv/en) are tinted magenta with the matched words marked. Ops, IRCops and services are never flagged.
+
+  ![Flagged messages](docs/images/flags.png)
+  *Flagged lines and the sidebar count.*
+
+  ![Flags settings](docs/images/settings-flags.png)
+  *Flagg tab in settings.*
+
 - **PM autoreply**: replies to private messages with an away text. It never answers ops, IRCops or services.
 - **Nick list groups**: IRCop, Ops, Voice and Users.
 

@@ -1,33 +1,33 @@
 # slur (no) – one entry per line, sorted automatically
-bøsse
-bøssepipe
-bøsserøv
-finnjævel
-hjelpeløs
-homo
-homse
-jødejævel
-jødesvin
-kinafant
-kinesjævel
-kinker
-lappjævel
-mongo
-mongoloid
-negar
-neger
-negere
-pakki
-pakkis
-pakkisjævel
-retard
-retardert
-shemale
-sigøjner
-spasing
-spast
-svarting
-svartskalle
-tater
-tranny
-tyrkerjævel
+bøsse # slur for gay men
+bøssepipe # slur for gay men
+bøsserøv # slur for gay men
+finnjævel # slur for Finnish people
+hjelpeløs # insult: helpless (ableist use)
+homo # slur for gay people
+homse # slur for gay people
+jødejævel # antisemitic slur
+jødesvin # antisemitic slur
+kinafant # slur for Chinese people
+kinesjævel # slur for Chinese people
+kinker # slur for Asian people
+lappjævel # slur for Sami people
+mongo # slur for people with Down syndrome
+mongoloid # slur for people with Down syndrome
+negar # racial slur (Black people)
+neger # racial slur (Black people)
+negere # racial slur (Black people)
+pakki # slur for Pakistani / South Asian people
+pakkis # slur for Pakistani / South Asian people
+pakkisjævel # slur for Pakistani people
+retard # ableist slur (retarded)
+retardert # ableist slur (retarded)
+shemale # transphobic slur
+sigøjner # slur for Romani people
+spasing # ableist slur (spastic)
+spast # ableist slur (spastic)
+svarting # racial slur (Black people)
+svartskalle # racial slur (Black people)
+tater # slur for Romani people
+tranny # transphobic slur
+tyrkerjævel # slur for Turkish people

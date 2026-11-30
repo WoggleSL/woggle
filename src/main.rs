@@ -63,7 +63,11 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
     let version = args.next().is_some_and(|s| s == "--version" || s == "-V");
 
     if version {
-        println!("Woggle (based on Halloy {})", environment::formatted_version());
+        println!(
+            "Woggle {} (based on Halloy {})",
+            data::woggle_update::tagged_version(),
+            environment::formatted_version()
+        );
 
         return Ok(());
     }
@@ -810,6 +814,13 @@ impl Halloy {
 
                         Task::none()
                     }
+                    Some(dashboard::Event::OpenUpdate) => {
+                        let (update, task) =
+                            modal::update::Update::new(&self.config);
+                        self.modal = Some(Modal::Update(update));
+
+                        task.map(Message::Modal)
+                    }
                     Some(dashboard::Event::OpenScoutLinkSettings) => {
                         self.modal = Some(Modal::ScoutLink(
                             modal::scoutlink::Settings::new(&self.config),
@@ -1253,6 +1264,9 @@ impl Halloy {
 
                 if let Some(event) = event {
                     match event {
+                        modal::Event::Quit => {
+                            return self.exit();
+                        }
                         modal::Event::CloseModal => {
                             let cancel_upload = matches!(
                                 self.modal,

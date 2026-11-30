@@ -1,32 +1,32 @@
 # slur (sv) – one entry per line, sorted automatically
-bög
-bögar
-bögen
-bögig
-bögjävel
-bögjävlar
-bögsvin
-finnjävel
-homo
-kinesjävel
-lappjävel
-mongo
-mongojävel
-mongoloid
-neger
-negerjävel
-negerjävlar
-pakkijävel
-retard
-retarderad
-shemale
-spasing
-spastiker
-spastisk
-svartskalle
-tattare
-tattarjävel
-tattarn
-tranny
-zigenare
-zigenarjävel
+bög # slur for gay men
+bögar # slur for gay men, plural
+bögen # slur for gay men
+bögig # slur for gay (adj.)
+bögjävel # slur for gay men (insult)
+bögjävlar # slur for gay men, plural
+bögsvin # slur for gay men (insult)
+finnjävel # slur for Finnish people
+homo # slur for gay people
+kinesjävel # slur for Chinese people
+lappjävel # slur for Sami people
+mongo # slur for people with Down syndrome
+mongojävel # slur for people with Down syndrome
+mongoloid # slur for people with Down syndrome
+neger # racial slur (Black people)
+negerjävel # racial slur (Black people)
+negerjävlar # racial slur, plural
+pakkijävel # slur for Pakistani people
+retard # ableist slur (retarded)
+retarderad # ableist slur (retarded)
+shemale # transphobic slur
+spasing # ableist slur (spastic)
+spastiker # ableist slur (spastic)
+spastisk # ableist slur (spastic)
+svartskalle # racial slur (Black people)
+tattare # slur for Romani people
+tattarjävel # slur for Romani people (insult)
+tattarn # slur for Romani people
+tranny # transphobic slur
+zigenare # slur for Romani people
+zigenarjävel # slur for Romani people (insult)

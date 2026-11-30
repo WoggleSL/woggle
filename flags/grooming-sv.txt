@@ -1,35 +1,35 @@
 # grooming (sv) – one entry per line, sorted automatically
-bara mellan oss
-bara vi två
-berätta inte för någon
-det här stannar mellan oss
-du förstår mig
-du kan lita på mig
-du är så mogen
-du är så speciell
-ge mig ditt nummer
-hemlighet
-hemligheten
-hemligt
-ingen behöver veta
-ingen förstår dig som jag
-kan vi prata privat
-kan vi träffas
-när är dina föräldrar borta
-prata privat
-radera chatten
-ring mig
-skicka en bild på dig
-skicka en video
-säg inget
-säg inte till dina föräldrar
-säg inte till mamma
-säg inte till någon
-säg inte till pappa
-ta bort meddelandena
-träffas irl
-vill du träffa mig
-vår hemlighet
-webcam
-är dina föräldrar hemma
-är du ensam
+bara mellan oss # just between us
+bara vi två # just the two of us
+berätta inte för någon # don't tell anyone
+det här stannar mellan oss # this stays between us
+du förstår mig # you understand me (flattery)
+du kan lita på mig # you can trust me
+du är så mogen # you're so mature (flattery)
+du är så speciell # you're so special (flattery)
+ge mig ditt nummer # give me your number
+hemlighet # secret
+hemligheten # the secret
+hemligt # secret
+ingen behöver veta # nobody needs to know
+ingen förstår dig som jag # no one understands you like I do
+kan vi prata privat # can we talk in private
+kan vi träffas # can we meet
+när är dina föräldrar borta # when are your parents out
+prata privat # talk privately
+radera chatten # delete the chat
+ring mig # call me
+skicka en bild på dig # send a photo of you
+skicka en video # send a video
+säg inget # say nothing
+säg inte till dina föräldrar # don't tell your parents
+säg inte till mamma # don't tell mum
+säg inte till någon # don't tell anyone
+säg inte till pappa # don't tell dad
+ta bort meddelandena # delete the messages
+träffas irl # meet in real life
+vill du träffa mig # do you want to meet me
+vår hemlighet # our secret
+webcam # webcam
+är dina föräldrar hemma # are your parents home
+är du ensam # are you alone

@@ -30,6 +30,18 @@ Open it with the <img src="assets/scoutlink-cog.svg" width="16" alt="settings"> 
 
 *Settings window.*
 
+![Flags settings](docs/images/settings-flags.png)
+
+*Flagg tab: word lists per category and language, with an English meaning per entry.*
+
+## Flagged messages
+
+Messages that match a flag list get a magenta tint, the matched words are marked, and a small ⚑ tag shows the category (hover for the word and its meaning). The sidebar shows ⚑ and a count for unread flagged messages. It is only a hint for chanops.
+
+![Flagged messages](docs/images/flags.png)
+
+*Flagged lines in chat and the ⚑ count in the sidebar.*
+
 ## WHOIS card
 
 Shows what the server knows about a user. Each field has a copy button.

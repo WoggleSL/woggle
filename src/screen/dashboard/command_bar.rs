@@ -153,6 +153,39 @@ pub enum Command {
     Buffer(Buffer),
     Configuration(Configuration),
     Theme(Theme),
+    Woggle(Woggle, &'static str),
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum Woggle {
+    Settings,
+    ChatLogs,
+    CheckUpdates,
+    About,
+    Docs,
+}
+
+impl Woggle {
+    fn list() -> [Woggle; 5] {
+        [
+            Woggle::Settings,
+            Woggle::ChatLogs,
+            Woggle::CheckUpdates,
+            Woggle::About,
+            Woggle::Docs,
+        ]
+    }
+
+    pub fn label(self, lang: &str) -> &'static str {
+        let key = match self {
+            Woggle::Settings => "settings",
+            Woggle::ChatLogs => "logs",
+            Woggle::CheckUpdates => "check",
+            Woggle::About => "about",
+            Woggle::Docs => "docs",
+        };
+        data::woggle_update::tr(lang, key)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -240,7 +273,18 @@ impl Command {
         let application =
             Application::list().into_iter().map(Command::Application);
 
-        version
+        let lang: &'static str = match config.scoutlink.language.as_str() {
+            "da" => "da",
+            "sv" => "sv",
+            "en" => "en",
+            _ => "no",
+        };
+        let woggle = Woggle::list()
+            .into_iter()
+            .map(move |item| Command::Woggle(item, lang));
+
+        woggle
+            .chain(version)
             .chain(application)
             .chain(buffers)
             .chain(servers)
@@ -253,6 +297,7 @@ impl Command {
 impl std::fmt::Display for Command {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Command::Woggle(item, lang) => write!(f, "{}", item.label(lang)),
             Command::Buffer(buffer) => write!(f, "Buffer: {buffer}"),
             Command::Server(server) => write!(f, "Server: {server}"),
             Command::Configuration(config) => {

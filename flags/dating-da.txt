@@ -1,32 +1,32 @@
 # dating (da) – one entry per line, sorted automatically
-bliv kærester
-bliv min
-bliv min kæreste
-bliv sammen
-bumble
-date
-datet
-dating
-du er smuk
-du er sød
-er du single
-forelsket
-forhold
-har du kæreste
-hot
-jeg elsker dig
-kose
-kys
-kysse
-kæreste
-kæresten
-kæresten min
-mingle
-savner dig
-sexet
-smuk
-sød
-tinder
-valentine
-vil du date mig
-vil du være min
+bliv kærester # become a couple
+bliv min # be mine
+bliv min kæreste # be my boyfriend/girlfriend
+bliv sammen # get together
+bumble # dating app
+date # date
+datet # dated
+dating # dating
+du er smuk # you are beautiful
+du er sød # you are cute
+er du single # are you single
+forelsket # in love
+forhold # relationship
+har du kæreste # do you have a boyfriend/girlfriend
+hot # hot
+jeg elsker dig # I love you
+kose # cuddle
+kys # kiss
+kysse # to kiss
+kæreste # boyfriend/girlfriend
+kæresten # the boyfriend/girlfriend
+kæresten min # my boyfriend/girlfriend
+mingle # mingle (socialise)
+savner dig # I miss you
+sexet # sexy
+smuk # beautiful
+sød # cute
+tinder # dating app
+valentine # valentine
+vil du date mig # do you want to date me
+vil du være min # do you want to be mine

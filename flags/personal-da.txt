@@ -1,42 +1,42 @@
 # personal (da) – one entry per line, sorted automatically
-MobilePay-nummeret dit
-bankkonto
-bankkort
-din adresse
-din fødselsdag
-discord
-dit efternavn
-dit fulde navn
-dit instagram
-dit kodeord
-dit nummer
-dit snap
-dit snapchat
-dit telefonnummer
-giv mig dit nummer
-hvad er din adresse
-hvad er dit efternavn
-hvad er dit instagram
-hvad er dit nummer
-hvad er dit snap
-hvad er dit telefonnummer
-hvad er dit tiktok
-hvad hedder din skole
-hvad hedder du
-hvad laver dine forældre
-hvilken by bor du i
-hvilken gade bor du på
-hvilken skole går du på
-hvilket klassetrin
-hvor bor du
-hvor gammel er du
-hvornår har du fødselsdag
-instagram
-kodeordet dit
-log ind her
-mobilnummer
-postnummer
-send en selfie
-send et billede af dig
-snap mig
-tiktok-navnet dit
+MobilePay-nummeret dit # your MobilePay number
+bankkonto # bank account
+bankkort # bank card
+din adresse # your address
+din fødselsdag # your birthday
+discord # Discord
+dit efternavn # your surname
+dit fulde navn # your full name
+dit instagram # your Instagram
+dit kodeord # your password
+dit nummer # your number
+dit snap # your Snapchat
+dit snapchat # your Snapchat
+dit telefonnummer # your phone number
+giv mig dit nummer # give me your number
+hvad er din adresse # what's your address
+hvad er dit efternavn # what's your surname
+hvad er dit instagram # what's your Instagram
+hvad er dit nummer # what's your number
+hvad er dit snap # what's your Snapchat
+hvad er dit telefonnummer # what's your phone number
+hvad er dit tiktok # what's your TikTok
+hvad hedder din skole # what's your school called
+hvad hedder du # what's your name
+hvad laver dine forældre # what do your parents do
+hvilken by bor du i # which city do you live in
+hvilken gade bor du på # which street do you live on
+hvilken skole går du på # which school do you go to
+hvilket klassetrin # which grade
+hvor bor du # where do you live
+hvor gammel er du # how old are you
+hvornår har du fødselsdag # when is your birthday
+instagram # Instagram
+kodeordet dit # your password
+log ind her # log in here
+mobilnummer # mobile number
+postnummer # postcode
+send en selfie # send a selfie
+send et billede af dig # send a photo of you
+snap mig # snap me (Snapchat)
+tiktok-navnet dit # your TikTok name

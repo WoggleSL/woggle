@@ -615,6 +615,11 @@ impl Config {
             .unwrap_or_default();
 
         scoutlink::set_woggle_share(&scoutlink);
+        crate::flags::reload(
+            &Self::config_dir(),
+            scoutlink.flags.enabled,
+            &scoutlink.flags.languages,
+        );
 
         let mut context_menu = context_menu;
         if context_menu.panel.is_none() {

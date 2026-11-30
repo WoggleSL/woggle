@@ -11,6 +11,8 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # Shown in About / --version and used by the in-app update check.
+  WOGGLE_VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'dev' }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

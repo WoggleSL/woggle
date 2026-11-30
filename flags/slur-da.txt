@@ -1,32 +1,32 @@
 # slur (da) – one entry per line, sorted automatically
-bøsse
-bøssehoved
-bøsserøv
-bøssetøs
-homo
-jødehoved
-jødesvin
-kinamand
-kinesjævel
-lappejævel
-mongol
-mongoloid
-mongolsk
-neger
-negerdreng
-negerjævel
-pakijævel
-pakiser
-pakkis
-retard
-retarderet
-røvtosse
-shemale
-sortbøf
-spasser
-spastiker
-spastisk
-tater
-tranny
-tyrkerpak
-zigøjner
+bøsse # slur for gay men
+bøssehoved # slur for gay men
+bøsserøv # slur for gay men
+bøssetøs # slur for gay men (insult)
+homo # slur for gay people
+jødehoved # antisemitic slur
+jødesvin # antisemitic slur
+kinamand # slur for Chinese people
+kinesjævel # slur for Chinese people
+lappejævel # slur for Sami people
+mongol # slur for people with Down syndrome
+mongoloid # slur for people with Down syndrome
+mongolsk # slur for people with Down syndrome
+neger # racial slur (Black people)
+negerdreng # racial slur (Black people)
+negerjævel # racial slur (Black people)
+pakijævel # slur for Pakistani people
+pakiser # slur for Pakistani people
+pakkis # slur for Pakistani people
+retard # ableist slur (retarded)
+retarderet # ableist slur (retarded)
+røvtosse # slur for gay men (insult)
+shemale # transphobic slur
+sortbøf # racial slur (Black people)
+spasser # ableist slur (spastic)
+spastiker # ableist slur (spastic)
+spastisk # ableist slur (spastic)
+tater # slur for Romani people
+tranny # transphobic slur
+tyrkerpak # slur for Turkish people
+zigøjner # slur for Romani people

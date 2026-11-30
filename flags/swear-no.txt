@@ -1,89 +1,89 @@
 # swear (no) – one entry per line, sorted automatically
-ass
-bajs
-bitch
-blærerøv
-dritt
-drittpose
-drittsekk
-drittsekken
-drittunge
-dumjævel
-faan
-faen
-faens
-faenskap
-fan
-fanden
-fandens
-fanskap
-fanskapet
-fitta
-fitte
-fittene
-fitter
-fuck
-fucka
-fucker
-fucking
-fuk
-fuking
-fukk
-helvete
-helvetes
-helvette
-hor
-hore
-horer
-horeunge
-horungen
-hvorunge
-jævel
-jævla
-jævlene
-jævlig
-jævlige
-kuk
-kuker
-kukhode
-kukk
-kukken
-kuksuger
-lort
-lorta
-lorte
-lorteaktig
-lortehode
-lortet
-ludder
-luder
-luderen
-moderfucker
-pikk
-pikken
-pikkene
-piss
-pissa
-pisse
-pult
-pulte
-pussy
-ræva
-rævhull
-rævhøl
-rævva
-røv
-røvhull
-shit
-shitt
-sjit
-sjitt
-sjitten
-skit
-skitt
-sugeren
-søren
-tispa
-tispe
-tisper
-tiss
+ass # ass (English swear)
+bajs # poop (kids' word)
+bitch # bitch (English swear)
+blærerøv # insult: arsehole-like
+dritt # shit
+drittpose # shit bag (insult)
+drittsekk # shit sack (insult)
+drittsekken # the shit sack (insult)
+drittunge # brat (shit kid)
+dumjævel # stupid bastard
+faan # damn (strong swear)
+faen # damn (strong swear)
+faens # damned (swear)
+faenskap # damn stuff
+fan # damn (mild swear)
+fanden # the devil / damn
+fandens # damned (adj.)
+fanskap # damn (noun)
+fanskapet # the damn thing
+fitta # cunt (vulgar)
+fitte # cunt (vulgar)
+fittene # the cunts (vulgar, plural)
+fitter # cunts (vulgar, plural)
+fuck # fuck
+fucka # fucker (spelling variant)
+fucker # fucker
+fucking # fucking
+fuk # fuck (spelling variant)
+fuking # fucking (spelling variant)
+fukk # fuck (spelling variant)
+helvete # hell
+helvetes # hell's (swear)
+helvette # hell (spelling variant)
+hor # whore (short)
+hore # whore
+horer # whores
+horeunge # whore child (insult)
+horungen # the whore child (insult)
+hvorunge # whore child (insult)
+jævel # bastard / devil
+jævla # damned (adj.)
+jævlene # the damned / bastards
+jævlig # damned / awful
+jævlige # damned (plural)
+kuk # cock (vulgar)
+kuker # cocks (vulgar)
+kukhode # cock head (vulgar)
+kukk # cock (spelling variant)
+kukken # the cock (vulgar)
+kuksuger # cocksucker (insult)
+lort # shit
+lorta # the shit
+lorte # shit (variant)
+lorteaktig # shitty (adj.)
+lortehode # shit head (insult)
+lortet # the shit
+ludder # slut
+luder # slut
+luderen # the slut
+moderfucker # motherfucker
+pikk # dick (vulgar)
+pikken # the dick (vulgar)
+pikkene # the dicks (vulgar)
+piss # piss
+pissa # pissed (variant)
+pisse # pee / piss
+pult # penis slang (vulgar)
+pulte # penis slang (vulgar)
+pussy # pussy (English vulgar)
+ræva # the arse
+rævhull # arsehole
+rævhøl # arsehole
+rævva # the arse (variant)
+røv # arse / bum
+røvhull # arsehole
+shit # shit (English)
+shitt # shit (variant)
+sjit # shit (spelling variant)
+sjitt # shit (spelling variant)
+sjitten # shit (spelling variant)
+skit # shit (variant)
+skitt # shit (variant)
+sugeren # the sucker (vulgar)
+søren # darn (mild swear)
+tispa # the bitch
+tispe # bitch (vulgar)
+tisper # bitches
+tiss # pee

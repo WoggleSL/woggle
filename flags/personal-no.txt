@@ -1,51 +1,51 @@
 # personal (no) – one entry per line, sorted automatically
-adressen din
-bankkonto
-bankkortet
-bursdagen din
-discord
-discord-tagen din
-etternavnet ditt
-fullt navn
-gi meg nummeret ditt
-hva er adressen din
-hva er discord-navnet ditt
-hva er instaen din
-hva er passordet ditt
-hva er snapen din
-hva er telefonnummeret ditt
-hva heter du egentlig
-hva heter skolen din
-hva jobber foreldrene dine
-hva jobber foreldrene dine med
-hvilken by bor du i
-hvilken gate bor du på
-hvilken skole går du på
-hvilket klassetrinn
-hvilket område bor du i
-hvor bor du
-hvor bor du egentlig
-hvor gammel er du
-hvor gammel er du egentlig
-hvor jobber foreldrene dine
-hvordan ser du ut
-insta
-instagram
-kontonummer
-legg til meg på snap
-logg inn her
-mobilnummer
-navnet på skolen
-når er bursdagen din
-passord
-passordet ditt
-postnummer
-send bilde av deg
-send en selfie
-send et bilde av deg
-snap meg
-snapen din
-ta et bilde av deg
-telefonnummeret ditt
-tiktok-brukernavnet
-vipps-nummeret ditt
+adressen din # your address
+bankkonto # bank account
+bankkortet # the bank card
+bursdagen din # your birthday
+discord # Discord
+discord-tagen din # your Discord tag
+etternavnet ditt # your surname
+fullt navn # full name
+gi meg nummeret ditt # give me your number
+hva er adressen din # what's your address
+hva er discord-navnet ditt # what's your Discord name
+hva er instaen din # what's your Instagram
+hva er passordet ditt # what's your password
+hva er snapen din # what's your Snapchat
+hva er telefonnummeret ditt # what's your phone number
+hva heter du egentlig # what's your real name
+hva heter skolen din # what's your school called
+hva jobber foreldrene dine # what do your parents do
+hva jobber foreldrene dine med # what do your parents work with
+hvilken by bor du i # which city do you live in
+hvilken gate bor du på # which street do you live on
+hvilken skole går du på # which school do you go to
+hvilket klassetrinn # which grade are you in
+hvilket område bor du i # which area do you live in
+hvor bor du # where do you live
+hvor bor du egentlig # where do you really live
+hvor gammel er du # how old are you
+hvor gammel er du egentlig # how old are you really
+hvor jobber foreldrene dine # where do your parents work
+hvordan ser du ut # what do you look like
+insta # Instagram (slang)
+instagram # Instagram
+kontonummer # account number
+legg til meg på snap # add me on Snapchat
+logg inn her # log in here
+mobilnummer # mobile number
+navnet på skolen # the school's name
+når er bursdagen din # when is your birthday
+passord # password
+passordet ditt # your password
+postnummer # postcode
+send bilde av deg # send a photo of you
+send en selfie # send a selfie
+send et bilde av deg # send a photo of you
+snap meg # snap me (Snapchat)
+snapen din # your Snapchat
+ta et bilde av deg # take a photo of you
+telefonnummeret ditt # your phone number
+tiktok-brukernavnet # TikTok username
+vipps-nummeret ditt # your Vipps number

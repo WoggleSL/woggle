@@ -28,6 +28,7 @@ pub struct ScoutLink {
     pub nicklist_groups: bool,
     pub sidebar_sections: bool,
     pub show_woggle: bool,
+    pub flags: FlagSettings,
     pub autoreply: AutoReply,
 }
 
@@ -41,7 +42,27 @@ impl Default for ScoutLink {
             nicklist_groups: true,
             sidebar_sections: true,
             show_woggle: true,
+            flags: FlagSettings::default(),
             autoreply: AutoReply::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct FlagSettings {
+    pub enabled: bool,
+    pub languages: Vec<String>,
+}
+
+impl Default for FlagSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            languages: crate::flags::LANGUAGES
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
         }
     }
 }
@@ -252,6 +273,22 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "font_size" => ["Skriftstørrelse", "Skriftstørrelse", "Teckenstorlek", "Font size"],
         "timestamp_format" => ["Tidsformat (f.eks. %H:%M)", "Tidsformat (f.eks. %H:%M)", "Tidsformat (t.ex. %H:%M)", "Timestamp format (e.g. %H:%M)"],
         "kb_reset" => ["Tilbakestill til standard", "Nulstil til standard", "Återställ till standard", "Reset to default"],
+        "flags_tab" => ["Flagg", "Flag", "Flaggor", "Flags"],
+        "flags_enabled" => ["Flagg meldinger som kan trenge en titt", "Flag beskeder, der måske trænger til et kig", "Flagga meddelanden som kan behöva en titt", "Flag messages that may need a look"],
+        "flags_hint" => ["Bare et hint. Ingenting skjules eller gjøres automatisk. Ops, IRCops og tjenester flagges ikke.", "Kun et hint. Intet skjules eller gøres automatisk. Ops, IRCops og tjenester flagges ikke.", "Bara ett tips. Inget döljs eller görs automatiskt. Ops, IRCops och tjänster flaggas inte.", "Only a hint. Nothing is hidden or done automatically. Ops, IRCops and services are not flagged."],
+        "flags_languages" => ["Språk", "Sprog", "Språk", "Languages"],
+        "flags_categories" => ["Kategorier og lister", "Kategorier og lister", "Kategorier och listor", "Categories and lists"],
+        "flags_add" => ["Legg til", "Tilføj", "Lägg till", "Add"],
+        "flags_reset" => ["Tilbakestill til standard", "Nulstil til standard", "Återställ till standard", "Reset to default"],
+        "flags_local" => ["Egen liste", "Egen liste", "Egen lista", "Own list"],
+        "flags_builtin" => ["Innebygd liste", "Indbygget liste", "Inbyggd lista", "Built-in list"],
+        "flag_grooming" => ["Sikkerhet", "Sikkerhed", "Säkerhet", "Safety"],
+        "flag_personal" => ["Personlig info", "Personlig info", "Personlig info", "Personal info"],
+        "flag_slur" => ["Skjellsord", "Skældsord", "Okvädesord", "Slurs"],
+        "flag_sexual" => ["Seksuelt", "Seksuelt", "Sexuellt", "Sexual"],
+        "flag_swear" => ["Banning", "Bandeord", "Svordomar", "Swearing"],
+        "flag_dating" => ["Dating", "Dating", "Dejting", "Dating"],
+        "kb_search" => ["Søk i hurtigtaster", "Søg i genveje", "Sök i kortkommandon", "Search shortcuts"],
         "this_channel" => ["kanalen", "kanalen", "kanalen", "the channel"],
         "quick_hint" => [
             "Klikk for å sende i kanalen",
@@ -536,6 +573,17 @@ pub fn save(
     ar["cooldown"] = value(i64::try_from(a.cooldown).unwrap_or(600));
     ar["lines"] = value(strings(&a.lines));
     t["autoreply"] = Item::Table(ar);
+    let mut fl = Table::new();
+    fl["enabled"] = value(settings.flags.enabled);
+    fl["languages"] = value(strings(&settings.flags.languages));
+    t["flags"] = Item::Table(fl);
+    if let Some(dir) = path.parent() {
+        crate::flags::reload(
+            dir,
+            settings.flags.enabled,
+            &settings.flags.languages,
+        );
+    }
     doc["scoutlink"] = Item::Table(t);
 
     extra.apply(original, &mut doc)?;
@@ -892,4 +940,19 @@ fn channel_name(v: &toml_edit::Value) -> Option<String> {
             .and_then(|n| n.as_str())
             .map(ToString::to_string)
     })
+}
+
+impl ScoutLink {
+    /// Translated name of a flag category.
+    pub fn flag_label(&self, category: &str) -> &'static str {
+        match category {
+            "grooming" => self.t("flag_grooming"),
+            "personal" => self.t("flag_personal"),
+            "slur" => self.t("flag_slur"),
+            "sexual" => self.t("flag_sexual"),
+            "swear" => self.t("flag_swear"),
+            "dating" => self.t("flag_dating"),
+            _ => "",
+        }
+    }
 }
