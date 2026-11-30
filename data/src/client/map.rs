@@ -879,6 +879,14 @@ impl Map {
         Ok(())
     }
 
+    /// Whether any Woggle user is known on this server.
+    pub fn any_woggle(&self, server: &Server) -> bool {
+        match self.0.get(server) {
+            Some(State::Ready(client)) => client.any_woggle(),
+            _ => false,
+        }
+    }
+
     /// Whether the nick is known to use Woggle on this server.
     pub fn is_woggle(&self, server: &Server, nick: &str) -> bool {
         match self.0.get(server) {

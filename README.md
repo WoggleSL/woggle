@@ -1,3 +1,4 @@
+<img src="assets/woggle-logo.svg" width="96">
 # Woggle
 
 An IRC client for ScoutLink chanops.
@@ -7,3 +8,5 @@ Woggle is based on [Halloy](https://github.com/squidowl/halloy), but because of 
 > Woggle is a private test version. If you want access to try it, send R3d a message on IRC (ScoutLink, nick `R3d`) or Discord (`akai_shi.`).
 
 Build with `cargo build --release`. Pushing a `v*` tag publishes Linux and Windows builds.
+
+Docs: [keybinds](keybinds.md), [functionalities](functionalities.md), [windows and menus](guis.md), [about Halloy](Halloyinspired.md), [flag lists](flags/README.md).

@@ -45,6 +45,7 @@ pub mod text_color_svg;
 pub mod text_editor_key_bindings;
 pub mod tooltip;
 pub mod user_display;
+pub mod woggle_badge;
 
 pub type Renderer = iced::Renderer;
 pub type Element<'a, Message> = iced::Element<'a, Message, Theme, Renderer>;

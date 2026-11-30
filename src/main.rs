@@ -519,6 +519,8 @@ impl Halloy {
         log_stream: ReceiverStream<Vec<logger::Record>>,
         current_mode: appearance::Mode,
     ) -> (Halloy, Task<Message>) {
+        data::chatlog::start_session();
+
         let data::Window {
             size,
             position,
@@ -798,6 +800,13 @@ impl Halloy {
                                 .map_or(raw_url, |u| u.to_string());
                             let _ = open_url::open(canonical);
                         }
+
+                        Task::none()
+                    }
+                    Some(dashboard::Event::OpenChatLogs) => {
+                        self.modal = Some(Modal::ChatLogs(
+                            modal::chat_logs::ChatLogs::new(&self.config),
+                        ));
 
                         Task::none()
                     }

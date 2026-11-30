@@ -102,6 +102,7 @@ pub enum Message {
 #[derive(Debug)]
 pub enum Event {
     OpenScoutLinkSettings,
+    OpenChatLogs,
     ConfigReloaded(Result<Config, config::Error>),
     ReloadThemes,
     QuitServer(Server, Option<String>),
@@ -701,6 +702,9 @@ impl Dashboard {
                     }
                     sidebar::Event::OpenScoutLinkSettings => {
                         (Task::none(), Some(Event::OpenScoutLinkSettings))
+                    }
+                    sidebar::Event::OpenChatLogs => {
+                        (Task::none(), Some(Event::OpenChatLogs))
                     }
                     sidebar::Event::OpenDocumentation => {
                         let _ = open_url::open(WIKI_WEBSITE);

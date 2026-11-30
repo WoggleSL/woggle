@@ -195,6 +195,78 @@ impl Completion {
         }
     }
 
+    /// Grey "ghost" text shown after the cursor: the best completion that Tab
+    /// would accept, or else the remaining arguments of a known command.
+    pub fn ghost(&self, input: &str, cursor_position: usize) -> Option<String> {
+        if input.is_empty()
+            || input.contains('\n')
+            || cursor_position != input.len()
+        {
+            return None;
+        }
+
+        if let Some(rest) = input.strip_prefix('/')
+            && let Commands::Selecting {
+                highlighted: None,
+                filtered,
+            } = &self.commands
+        {
+            let typed = rest.to_lowercase();
+            let (title, _) = filtered.first()?;
+
+            return (!typed.is_empty() && !rest.contains(' '))
+                .then(|| ghost_suffix(&typed, title))
+                .flatten();
+        }
+
+        if let Words::Selecting {
+            prompt,
+            highlighted: None,
+            filtered,
+            ..
+        } = &self.words
+            && let Some(first) = filtered.first()
+        {
+            let is_channel = first.starts_with(['#', '&', '+', '!']);
+            let min = if is_channel { 2 } else { 3 };
+
+            if prompt.chars().count() >= min
+                && let Some(suffix) =
+                    ghost_suffix(&prompt.to_lowercase(), first)
+            {
+                return Some(suffix);
+            }
+        }
+
+        if let Commands::Selected {
+            command,
+            subcommand: None,
+        } = &self.commands
+            && command.subcommands.is_none()
+        {
+            let typed = input
+                .split_ascii_whitespace()
+                .count()
+                .saturating_sub(1);
+            let ends_space = input.ends_with(' ');
+            let hint = command
+                .args
+                .iter()
+                .filter(|arg| !arg.kind.skipped())
+                .skip(typed)
+                .map(ToString::to_string)
+                .join(" ");
+
+            if hint.is_empty() {
+                return None;
+            }
+
+            return Some(if ends_space { hint } else { format!(" {hint}") });
+        }
+
+        None
+    }
+
     pub fn tab(&mut self, reverse: bool, config: &Config) -> Option<Entry> {
         self.commands
             .tab(reverse)
@@ -456,10 +528,16 @@ impl Commands {
             disconnected_command_list(server)
         };
 
-        let mut command_list = commands_from_aliases(&aliases);
-        command_list.extend(builtin_command_list.into_iter().filter(
-            |command| !command_is_overridden_by_alias(command, &alias_names),
-        ));
+        let mut command_list: Vec<Command> = builtin_command_list
+            .into_iter()
+            .filter(|command| {
+                !command_is_overridden_by_alias(command, &alias_names)
+            })
+            .collect();
+        if config.scoutlink.applies_to(&server.name) {
+            command_list.push(slban_command());
+        }
+        command_list.extend(commands_from_aliases(&aliases));
 
         match self {
             // Command not fully typed, show filtered entries
@@ -1601,6 +1679,88 @@ fn exec_command() -> Command {
     }
 }
 
+/// Remaining part of `candidate` after the already typed (lowercase) prefix.
+fn rest_has_command_word(input: &str) -> bool {
+    input.contains(' ')
+}
+
+fn ghost_suffix(typed_lower: &str, candidate: &str) -> Option<String> {
+    let typed = typed_lower.trim_start_matches('/');
+    let candidate = candidate.trim_start_matches('/');
+    let typed_len = typed.chars().count();
+
+    (candidate.to_lowercase().starts_with(typed)
+        && candidate.chars().count() > typed_len)
+        .then(|| candidate.chars().skip(typed_len).collect())
+}
+
+fn scoutlink_alias_kind(name: &str) -> Option<char> {
+    let mut chars = name.chars();
+    let first = chars.next()?;
+    let last = name.chars().last()?;
+    (matches!(first, 'w' | 'k')
+        && name.len() >= 4
+        && matches!(last, 'd' | 'n' | 's' | 'e')
+        && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()))
+    .then_some(first)
+}
+
+fn scoutlink_alias_description(name: &str, body: &str) -> Option<String> {
+    let lang = match name.chars().last()? {
+        'd' => "da",
+        'n' => "no",
+        's' => "sv",
+        _ => "en",
+    };
+
+    if name.starts_with("chat") && name.chars().last()?.is_ascii_digit() {
+        return None;
+    }
+
+    let kind = scoutlink_alias_kind(name)?;
+    let text = body
+        .rsplit_once("$1")
+        .map_or(body, |(_, reason)| reason)
+        .trim_start_matches([' ', '-', ','])
+        .trim();
+    let text = text
+        .rsplit_once("( ")
+        .map_or(text, |(reason, _)| reason)
+        .trim();
+    let text = if text.starts_with("$2") { "<reason>" } else { text };
+    let mut excerpt: String = text.chars().take(48).collect();
+    if text.chars().count() > 48 {
+        excerpt.push('…');
+    }
+
+    let label = if kind == 'w' { "warn" } else { "kick" };
+    Some(format!("{label}: {excerpt} ({lang})"))
+}
+
+fn slban_command() -> Command {
+    Command {
+        title: "slban".into(),
+        args: vec![
+            Argument {
+                text: "nick".into(),
+                kind: ArgumentKind::Required,
+                tooltip: None,
+            },
+            Argument {
+                text: "minutes|perm".into(),
+                kind: ArgumentKind::Required,
+                tooltip: None,
+            },
+            Argument {
+                text: "reason".into(),
+                kind: ArgumentKind::Optional { skipped: false },
+                tooltip: None,
+            },
+        ],
+        subcommands: None,
+    }
+}
+
 fn commands_from_aliases(aliases: &[command::Alias]) -> Vec<Command> {
     aliases
         .iter()
@@ -1608,8 +1768,21 @@ fn commands_from_aliases(aliases: &[command::Alias]) -> Vec<Command> {
             title: alias.name.clone().into(),
             args: command::alias::placeholder_args(&alias.body)
                 .iter()
-                .map(|(text, optional)| Argument {
-                    text: text.clone().into(),
+                .enumerate()
+                .map(|(index, (text, optional))| Argument {
+                    text: if scoutlink_alias_kind(&alias.name).is_some() {
+                        match index {
+                            0 => "nick".into(),
+                            1 => "reason".into(),
+                            _ => text.clone().into(),
+                        }
+                    } else if alias.name.starts_with("chat")
+                        || alias.name.starts_with('q')
+                    {
+                        if index == 0 { "nick".into() } else { text.clone().into() }
+                    } else {
+                        text.clone().into()
+                    },
                     kind: if *optional {
                         ArgumentKind::Optional { skipped: false }
                     } else {
@@ -1767,12 +1940,23 @@ impl Command {
             "reconnect" => Cow::Owned(format!("Reconnect to {server}")),
             "upload" => Cow::Borrowed("Upload a file to the server's filehost"),
             "invite" => Cow::Borrowed("Invite user to channel"),
-            _ => config
-                .buffer
-                .commands
-                .aliases
-                .get(&self.title.to_lowercase())
-                .map(|alias| Cow::Owned(format!("Alias for {alias}")))?,
+            "slban" => Cow::Borrowed("ScoutLink ban for a number of minutes or permanently"),
+            _ => {
+                let name = self.title.to_lowercase();
+                let body = config.buffer.commands.aliases.get(&name)?;
+
+                match scoutlink_alias_description(&name, body) {
+                    Some(description) => Cow::Owned(description),
+                    None if body.starts_with("/msg $channel $1,") => {
+                        Cow::Owned(format!(
+                            "chat: {}",
+                            body.trim_start_matches("/msg $channel $1,")
+                                .trim()
+                        ))
+                    }
+                    None => Cow::Owned(format!("Alias for {body}")),
+                }
+            }
         })
     }
 
@@ -2103,6 +2287,24 @@ impl Words {
 
         let nick = casemapping.normalize(word);
 
+        // Moderation commands (/w*, /k*, /kb, /slban): prefer whoever spoke last
+        let moderation = input.strip_prefix('/').is_some_and(|rest| {
+            let cmd = rest
+                .split_ascii_whitespace()
+                .next()
+                .unwrap_or_default()
+                .to_lowercase();
+            cmd == "slban"
+                || cmd == "kb"
+                || (cmd.len() >= 4
+                    && cmd.starts_with(['w', 'k'])
+                    && !matches!(
+                        cmd.as_str(),
+                        "whois" | "whowas" | "whox" | "kick" | "kill"
+                    ))
+                || cmd == "kick"
+        }) && rest_has_command_word(input);
+
         let filtered = users
             .into_iter()
             .flatten()
@@ -2121,7 +2323,7 @@ impl Words {
                     (true, false) => Ordering::Greater,
                     (false, true) => Ordering::Less,
                     _ => {
-                        if matches!(autocomplete.order_by, OrderBy::Recent) {
+                        if moderation || matches!(autocomplete.order_by, OrderBy::Recent) {
                             if let Some(a_last_seen) =
                                 last_seen.and_then(|last_seen| {
                                     last_seen.get(a.nickname())

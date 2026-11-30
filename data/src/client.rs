@@ -327,6 +327,10 @@ impl Client {
         }
     }
 
+    pub fn any_woggle(&self) -> bool {
+        !self.woggle_nicks.is_empty() || !self.woggle_version.is_empty()
+    }
+
     /// Whether this nick is known to use Woggle.
     /// Whether this nick is known to use Woggle.
     pub fn is_woggle(&self, nick: &str) -> bool {

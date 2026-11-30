@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use data::config::scoutlink::{
-    self, KEYBOARD_ACTIONS, LANGUAGES, ScoutLink,
+    self, Extra, KEYBOARD_ACTIONS, LANGUAGES, ScoutLink, keybind_label,
 };
 use data::{Config, config};
 use iced::widget::{
@@ -19,6 +19,7 @@ use crate::{Theme, font, theme};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     General,
+    Connection,
     AutoReply,
     Keyboard,
 }
@@ -47,6 +48,15 @@ pub enum Action {
     Line(usize, String),
     AddLine,
     RemoveLine(usize),
+    Nick(String),
+    AltNicks(String),
+    NewChannel(String),
+    AddChannel,
+    RemoveChannel(usize),
+    ThemeDark(String),
+    ThemeLight(String),
+    FontSize(String),
+    Timestamp(String),
     Keybind(usize, String),
     ResetKeybind(usize),
     Save,
@@ -64,6 +74,10 @@ pub struct Settings {
     cooldown: String,
     /// (action, value, value when opened)
     keybinds: Vec<(String, String, String)>,
+    extra: Extra,
+    original_extra: Extra,
+    themes: Vec<String>,
+    new_channel: String,
     error: Option<String>,
     saving: bool,
 }
@@ -73,18 +87,30 @@ impl Settings {
         let draft = config.scoutlink.clone();
         let keybinds = KEYBOARD_ACTIONS
             .iter()
-            .map(|action| {
+            .map(|(_, action)| {
                 let current =
                     scoutlink::current_keybind(&config.keyboard, action);
                 ((*action).to_string(), current.clone(), current)
             })
             .collect();
 
+        let path = Config::path();
+        let server = draft
+            .servers
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "scoutlink".to_string());
+        let extra = Extra::load(&path, &server);
+
         Self {
+            themes: Extra::themes(&path),
+            original_extra: extra.clone(),
+            extra,
+            new_channel: String::new(),
             logo: image::Handle::from_bytes(
                 include_bytes!("../../assets/scoutlink-logo-96.png").to_vec(),
             ),
-            path: Config::path(),
+            path,
             servers: draft.servers.join(", "),
             exempt: draft.autoreply.exempt.join(", "),
             cooldown: draft.autoreply.cooldown.to_string(),
@@ -103,8 +129,10 @@ impl Settings {
     fn invalid_keybind(&self) -> Option<&str> {
         self.keybinds
             .iter()
-            .find(|(_, value, _)| {
-                !value.trim().is_empty() && !scoutlink::valid_keybind(value)
+            .find(|(_, value, original)| {
+                value != original
+                    && !value.trim().is_empty()
+                    && !scoutlink::valid_keybind(value)
             })
             .map(|(action, _, _)| action.as_str())
     }
@@ -143,6 +171,36 @@ impl Settings {
                     a.lines.remove(i);
                 }
             }
+            Action::Nick(v) => self.extra.nickname = v,
+            Action::AltNicks(v) => self.extra.alt_nicks = v,
+            Action::NewChannel(v) => self.new_channel = v,
+            Action::AddChannel => {
+                let name = self.new_channel.trim();
+                if !name.is_empty() {
+                    let name = if name.starts_with(['#', '&', '+', '!']) {
+                        name.to_string()
+                    } else {
+                        format!("#{name}")
+                    };
+                    if !self.extra.channels.contains(&name) {
+                        self.extra.channels.push(name);
+                    }
+                    self.new_channel.clear();
+                }
+            }
+            Action::RemoveChannel(i) => {
+                if i < self.extra.channels.len() {
+                    self.extra.channels.remove(i);
+                }
+            }
+            Action::ThemeDark(v) => self.extra.theme_dark = v,
+            Action::ThemeLight(v) => self.extra.theme_light = v,
+            Action::FontSize(v) => {
+                if v.len() <= 2 && v.chars().all(|c| c.is_ascii_digit()) {
+                    self.extra.font_size = v;
+                }
+            }
+            Action::Timestamp(v) => self.extra.timestamp = v,
             Action::Keybind(i, value) => {
                 if let Some(k) = self.keybinds.get_mut(i) {
                     k.1 = value;
@@ -186,10 +244,14 @@ impl Settings {
                 self.error = None;
                 let path = self.path.clone();
                 let settings = self.draft.clone();
+                let extra = self.extra.clone();
+                let original = self.original_extra.clone();
                 return (
                     Task::perform(
                         async move {
-                            config::scoutlink::save(&path, &settings, &changed)
+                            config::scoutlink::save(
+                                &path, &settings, &changed, &extra, &original,
+                            )
                         },
                         |result| Message::ScoutLink(Action::Saved(result)),
                     ),
@@ -248,6 +310,7 @@ impl Settings {
         };
         let tabs = row![
             tab(self.t("general"), Tab::General),
+            tab(self.t("connection"), Tab::Connection),
             tab(self.t("autoreply"), Tab::AutoReply),
             tab(self.t("keyboard"), Tab::Keyboard),
         ]
@@ -262,7 +325,83 @@ impl Settings {
                 .on_toggle(move |v| msg(Action::Toggle(which, v)))
         };
 
+        let theme_row = |current: &str, dark: bool| -> Element<'a, Message> {
+            let mut r = row![].spacing(6);
+            for name in &self.themes {
+                let selected = current == name;
+                let n = name.clone();
+                r = r.push(
+                    button(text(name.clone()).size(small))
+                        .padding([4, 10])
+                        .style(move |theme, status| {
+                            theme::button::secondary(theme, status, selected)
+                        })
+                        .on_press(msg(if dark {
+                            Action::ThemeDark(n)
+                        } else {
+                            Action::ThemeLight(n)
+                        })),
+                );
+            }
+            r.wrap().vertical_spacing(6).into()
+        };
+
         let body: Element<'a, Message> = match self.tab {
+            Tab::Connection => {
+                let mut channels = column![].spacing(6);
+                for (i, name) in self.extra.channels.iter().enumerate() {
+                    channels = channels.push(
+                        row![
+                            text(name.clone()).size(small).width(Length::Fill),
+                            button(text("✕"))
+                                .padding([4, 10])
+                                .style(|theme, status| {
+                                    theme::button::secondary(theme, status, false)
+                                })
+                                .on_press(msg(Action::RemoveChannel(i))),
+                        ]
+                        .spacing(6)
+                        .align_y(Alignment::Center),
+                    );
+                }
+                column![
+                    text(format!(
+                        "{}: {}",
+                        self.t("conn_server"),
+                        self.extra.server
+                    ))
+                    .size(small)
+                    .style(theme::text::secondary),
+                    label(self.t("conn_nick")),
+                    text_input("", &self.extra.nickname)
+                        .on_input(move |v| msg(Action::Nick(v)))
+                        .padding(6),
+                    label(self.t("conn_alt_nicks")),
+                    text_input("", &self.extra.alt_nicks)
+                        .on_input(move |v| msg(Action::AltNicks(v)))
+                        .padding(6),
+                    Space::new().height(6),
+                    label(self.t("conn_channels")),
+                    channels,
+                    row![
+                        text_input("#scandinavia", &self.new_channel)
+                            .on_input(move |v| msg(Action::NewChannel(v)))
+                            .on_submit(msg(Action::AddChannel))
+                            .padding(6)
+                            .width(Length::Fill),
+                        button(text(self.t("conn_add_channel")))
+                            .padding([5, 14])
+                            .style(|theme, status| {
+                                theme::button::secondary(theme, status, false)
+                            })
+                            .on_press(msg(Action::AddChannel)),
+                    ]
+                    .spacing(6),
+                    label(self.t("conn_restart_hint")),
+                ]
+                .spacing(10)
+                .into()
+            }
             Tab::General => {
                 let mut langs = row![].spacing(6);
                 for (code, name) in LANGUAGES {
@@ -304,6 +443,30 @@ impl Settings {
                     text(self.t("show_woggle_hint"))
                         .size(12)
                         .style(theme::text::secondary),
+                    Space::new().height(6),
+                    label(self.t("theme_dark")),
+                    theme_row(&self.extra.theme_dark, true),
+                    label(self.t("theme_light")),
+                    theme_row(&self.extra.theme_light, false),
+                    row![
+                        column![
+                            label(self.t("font_size")),
+                            text_input("14", &self.extra.font_size)
+                                .on_input(move |v| msg(Action::FontSize(v)))
+                                .padding(6)
+                                .width(90),
+                        ]
+                        .spacing(4),
+                        column![
+                            label(self.t("timestamp_format")),
+                            text_input("%H:%M", &self.extra.timestamp)
+                                .on_input(move |v| msg(Action::Timestamp(v)))
+                                .padding(6)
+                                .width(180),
+                        ]
+                        .spacing(4),
+                    ]
+                    .spacing(16),
                     Space::new().height(6),
                     label(self.t("servers")),
                     text_input("scoutlink", &self.servers)
@@ -373,12 +536,25 @@ impl Settings {
             }
             Tab::Keyboard => {
                 let mut list = column![label(self.t("keyboard_help"))].spacing(6);
-                for (i, (action, value, _)) in self.keybinds.iter().enumerate() {
-                    let ok = value.trim().is_empty()
+                for (i, (action, value, original)) in self.keybinds.iter().enumerate() {
+                    let ok = value == original
+                        || value.trim().is_empty()
                         || scoutlink::valid_keybind(value);
+                    let group = KEYBOARD_ACTIONS[i].0;
+                    if i == 0 || KEYBOARD_ACTIONS[i - 1].0 != group {
+                        let key = format!("kb_{group}");
+                        list = list.push(
+                            container(
+                                text(self.t(&key))
+                                    .size(small)
+                                    .style(theme::text::primary),
+                            )
+                            .padding(iced::Padding::default().top(8)),
+                        );
+                    }
                     list = list.push(
                         row![
-                            text(action.replace('_', " "))
+                            text(keybind_label(&self.draft.language, action))
                                 .size(small)
                                 .width(Length::FillPortion(5)),
                             text_input("", value)
