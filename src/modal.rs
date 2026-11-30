@@ -17,6 +17,7 @@ pub mod reload_configuration_error;
 pub mod scoutlink;
 pub mod whois;
 pub mod chat_logs;
+pub mod moderation;
 pub mod update;
 pub mod channel_modes;
 
@@ -49,6 +50,7 @@ pub enum Modal {
     Whois(whois::WhoisModal),
     ChatLogs(chat_logs::ChatLogs),
     Update(update::Update),
+    Moderation(moderation::Moderation),
     ChannelModes(channel_modes::ChannelModes),
 }
 
@@ -66,6 +68,7 @@ pub enum Message {
     ScoutLink(scoutlink::Action),
     ChatLogs(chat_logs::Action),
     Update(update::Action),
+    Moderation(moderation::Action),
     ChannelModes(channel_modes::Action),
 }
 
@@ -156,6 +159,7 @@ impl Modal {
             Modal::Whois(_) => None,
             Modal::ChatLogs(_) => None,
             Modal::Update(_) => None,
+            Modal::Moderation(_) => None,
             Modal::ChannelModes(_) => None,
         }
     }
@@ -270,6 +274,13 @@ impl Modal {
                     (Task::none(), None)
                 }
             }
+            Message::Moderation(action) => {
+                if let Modal::Moderation(m) = self {
+                    m.update(action)
+                } else {
+                    (Task::none(), None)
+                }
+            }
             Message::Update(action) => {
                 if let Modal::Update(update) = self {
                     update.update(action)
@@ -321,6 +332,7 @@ impl Modal {
             Modal::Whois(whois) => whois.view(theme),
             Modal::ChatLogs(logs) => logs.view(theme),
             Modal::Update(update) => update.view(theme),
+            Modal::Moderation(m) => m.view(theme),
             Modal::ChannelModes(modes) => modes.view(theme),
         }
     }

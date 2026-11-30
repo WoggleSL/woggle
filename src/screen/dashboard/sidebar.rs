@@ -66,6 +66,7 @@ pub enum Message {
     OpenScoutLinkSettings,
     OpenChatLogs,
     OpenWoglog,
+    OpenModeration,
     OpenLogsPlain,
     ToggleScoutLinkSection(Server, bool),
 }
@@ -101,6 +102,7 @@ pub enum Event {
     ReloadConfigFile,
     OpenScoutLinkSettings,
     OpenChatLogs,
+    OpenModeration,
 }
 
 #[derive(Clone)]
@@ -486,6 +488,9 @@ impl Sidebar {
                 (Task::none(), Some(Event::OpenScoutLinkSettings))
             }
             Message::OpenChatLogs => (Task::none(), Some(Event::OpenChatLogs)),
+            Message::OpenModeration => {
+                (Task::none(), Some(Event::OpenModeration))
+            }
             Message::OpenWoglog => {
                 data::log::set_woglog_view(true);
                 (
@@ -861,6 +866,12 @@ impl Sidebar {
                             None,
                             icon::logs(),
                             Message::OpenWoglog,
+                        ),
+                        Menu::Moderation => context_button(
+                            text(config.scoutlink.t("m_mods")),
+                            None,
+                            icon::people(),
+                            Message::OpenModeration,
                         ),
                         Menu::ScoutLinkSettings => context_button(
                             text(config.scoutlink.t("m_settings")),
@@ -1403,6 +1414,7 @@ enum Menu {
     ScoutLinkSettings,
     ChatLogs,
     Woglog,
+    Moderation,
     RefreshConfig,
     ConfigEditor,
     CommandBar,
@@ -1441,6 +1453,7 @@ impl Menu {
         }
         list.push(Self::ChatLogs);
         list.push(Self::Woglog);
+        list.push(Self::Moderation);
         if shown(InternalBuffer::Logs) {
             list.push(Self::Logs);
         }
