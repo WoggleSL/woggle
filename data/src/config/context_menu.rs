@@ -34,8 +34,9 @@ impl Default for Padding {
 /// A grid of buttons in the nickname context menu.
 ///
 /// Every button runs one or more input lines (like typing them), after
-/// replacing `$nick`, `$channel`, `$host` and `$mask` (`*!*@host`, or
-/// `nick!*@*` when the host is unknown). `/delay N` waits N seconds.
+/// replacing `$nick`, `$channel`, `$host`, `$mask` (`*!ident@host` like the
+/// official ScoutLink scripts) and `$mask_host` (`*!*@host`); both fall back to
+/// `nick!*@*` when the host is unknown. `/delay N` waits N seconds.
 #[derive(Debug, Clone, Deserialize, Default)]
 #[serde(default)]
 pub struct Panel {

@@ -394,6 +394,8 @@ impl Query {
                 let command = command.map(Message::InputView);
 
                 match event {
+                    // `/slban` only works in channels.
+                    Some(input_view::Event::RunCommands(_)) => (command, None),
                     Some(input_view::Event::InputSent {
                         open_buffers,
                         was_join_command,

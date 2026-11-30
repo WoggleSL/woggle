@@ -475,6 +475,16 @@ impl Channel {
                 let command = command.map(Message::InputView);
 
                 match event {
+                    Some(input_view::Event::RunCommands(lines)) => (
+                        command,
+                        Some(Event::ContextMenu(
+                            context_menu::Event::RunCommands(
+                                self.server.clone(),
+                                self.target.clone(),
+                                lines,
+                            ),
+                        )),
+                    ),
                     Some(input_view::Event::InputSent {
                         open_buffers,
                         was_join_command,

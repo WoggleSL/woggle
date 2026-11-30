@@ -28,6 +28,8 @@ pub struct ScoutLink {
     pub nicklist_groups: bool,
     pub sidebar_sections: bool,
     pub show_woggle: bool,
+    /// Send ban/kick/op/voice/halfop through ChanServ instead of MODE
+    pub chanserv_all: bool,
     /// Own name colour shared with other Woggle users (`#rrggbb`, empty = none)
     pub name_colour: String,
     /// Draw nicks in the colours Woggle users share
@@ -35,6 +37,7 @@ pub struct ScoutLink {
     /// Local colour per nick (`#rrggbb`)
     pub nick_colours: std::collections::BTreeMap<String, String>,
     pub flags: FlagSettings,
+    pub ntfy: NtfySettings,
     pub autoreply: AutoReply,
 }
 
@@ -48,10 +51,12 @@ impl Default for ScoutLink {
             nicklist_groups: true,
             sidebar_sections: true,
             show_woggle: true,
+            chanserv_all: false,
             name_colour: String::new(),
             show_woggle_colours: true,
             nick_colours: std::collections::BTreeMap::new(),
             flags: FlagSettings::default(),
+            ntfy: NtfySettings::default(),
             autoreply: AutoReply::default(),
         }
     }
@@ -75,6 +80,55 @@ impl Default for FlagSettings {
                 .map(ToString::to_string)
                 .collect(),
             channels: crate::flags::default_channel_languages(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FilterMode {
+    #[default]
+    Blacklist,
+    Whitelist,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct ChannelFilter {
+    pub mode: FilterMode,
+    pub channels: Vec<String>,
+}
+
+/// `[scoutlink.ntfy]`: push moderation notifications to the user's topic.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct NtfySettings {
+    pub enabled: bool,
+    pub url: String,
+    pub topic: String,
+    pub token: String,
+    /// Enabled flag categories.
+    pub categories: Vec<String>,
+    pub mentions: bool,
+    pub keywords: Vec<String>,
+    /// Channel filter for flag and keyword events.
+    pub flag_filter: ChannelFilter,
+    /// Channel filter for mention events.
+    pub mention_filter: ChannelFilter,
+}
+
+impl Default for NtfySettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            url: "https://ntfy.sh".to_string(),
+            topic: String::new(),
+            token: String::new(),
+            categories: Vec::new(),
+            mentions: false,
+            keywords: Vec::new(),
+            flag_filter: ChannelFilter::default(),
+            mention_filter: ChannelFilter::default(),
         }
     }
 }
@@ -261,6 +315,18 @@ pub fn text(language: &str, key: &str) -> &'static str {
             "Visa att jag använder Woggle",
             "Show that I use Woggle",
         ],
+        "chanserv_all" => [
+            "Bruk ChanServ til alt",
+            "Brug ChanServ til alt",
+            "Använd ChanServ till allt",
+            "Use ChanServ for everything",
+        ],
+        "chanserv_all_hint" => [
+            "Ban, kick, op, voice og halfop går via ChanServ. Tidsbegrenset unban og kanalmodus bruker fortsatt MODE.",
+            "Ban, kick, op, voice og halfop går via ChanServ. Tidsbegrænset unban og kanaltilstand bruger stadig MODE.",
+            "Ban, kick, op, voice och halfop går via ChanServ. Tidsbegränsad unban och kanalläge använder fortfarande MODE.",
+            "Ban, kick, op, voice and halfop go through ChanServ. Timed unban and channel modes still use MODE.",
+        ],
         "show_woggle_hint" => [
             "Andre Woggle-brukere ser en liten markering ved nicket ditt (gjelder neste gang du kobler til).",
             "Andre Woggle-brugere ser en lille markering ved dit nick (gælder næste gang du forbinder).",
@@ -292,6 +358,22 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "flags_hint" => ["Bare et hint. Ingenting skjules eller gjøres automatisk. Ops, IRCops og tjenester flagges ikke.", "Kun et hint. Intet skjules eller gøres automatisk. Ops, IRCops og tjenester flagges ikke.", "Bara ett tips. Inget döljs eller görs automatiskt. Ops, IRCops och tjänster flaggas inte.", "Only a hint. Nothing is hidden or done automatically. Ops, IRCops and services are not flagged."],
         "flags_languages" => ["Språk", "Sprog", "Språk", "Languages"],
         "flags_categories" => ["Kategorier og lister", "Kategorier og lister", "Kategorier och listor", "Categories and lists"],
+        "ntfy_tab" => ["ntfy", "ntfy", "ntfy", "ntfy"],
+        "ntfy_enabled" => ["Send varsler til ntfy", "Send beskeder til ntfy", "Skicka aviseringar till ntfy", "Send notifications to ntfy"],
+        "ntfy_hint" => ["Sendes aldri fra private meldinger eller hemmelige/private kanaler. Kun et kort utdrag rundt det flaggede ordet sendes.", "Sendes aldrig fra private beskeder eller hemmelige/private kanaler. Kun et kort uddrag omkring det markerede ord sendes.", "Skickas aldrig från privata meddelanden eller hemliga/privata kanaler. Bara ett kort utdrag runt det flaggade ordet skickas.", "Never sent from private messages or secret/private channels. Only a short excerpt around the flagged word is sent."],
+        "ntfy_url" => ["Server", "Server", "Server", "Server"],
+        "ntfy_topic" => ["Emne (topic)", "Emne (topic)", "Ämne (topic)", "Topic"],
+        "ntfy_token" => ["Tilgangstoken (valgfri)", "Adgangstoken (valgfri)", "Åtkomsttoken (valfri)", "Access token (optional)"],
+        "ntfy_test" => ["Send test", "Send test", "Skicka test", "Send test"],
+        "ntfy_test_ok" => ["Testvarsel sendt", "Testbesked sendt", "Testavisering skickad", "Test notification sent"],
+        "ntfy_error" => ["Feil", "Fejl", "Fel", "Error"],
+        "ntfy_categories" => ["Flaggkategorier som varsler", "Flagkategorier der giver besked", "Flaggkategorier som aviserar", "Flag categories that notify"],
+        "ntfy_mentions" => ["Varsle når noen nevner meg", "Giv besked når nogen nævner mig", "Avisera när någon nämner mig", "Notify when someone mentions me"],
+        "ntfy_keywords" => ["Egne overvåkede ord", "Egne overvågede ord", "Egna bevakade ord", "Own watch words"],
+        "ntfy_flag_filter" => ["Kanaler for flagg og ord", "Kanaler for flag og ord", "Kanaler för flaggor och ord", "Channels for flags and words"],
+        "ntfy_mention_filter" => ["Kanaler for omtaler", "Kanaler for omtaler", "Kanaler för omnämnanden", "Channels for mentions"],
+        "ntfy_blacklist" => ["Svarteliste", "Sortliste", "Svartlista", "Blacklist"],
+        "ntfy_whitelist" => ["Hviteliste", "Hvidliste", "Vitlista", "Whitelist"],
         "flags_add" => ["Legg til", "Tilføj", "Lägg till", "Add"],
         "flags_reset" => ["Tilbakestill til standard", "Nulstil til standard", "Återställ till standard", "Reset to default"],
         "flags_local" => ["Egen liste", "Egen liste", "Egen lista", "Own list"],
@@ -589,6 +671,7 @@ pub fn save(
     t["nicklist_groups"] = value(settings.nicklist_groups);
     t["sidebar_sections"] = value(settings.sidebar_sections);
     t["show_woggle"] = value(settings.show_woggle);
+    t["chanserv_all"] = value(settings.chanserv_all);
     t["name_colour"] = value(settings.name_colour.as_str());
     t["show_woggle_colours"] = value(settings.show_woggle_colours);
     if !settings.nick_colours.is_empty() {
@@ -617,6 +700,28 @@ pub fn save(
     }
     fl["channels"] = Item::Table(chans);
     t["flags"] = Item::Table(fl);
+    let n = &settings.ntfy;
+    let filter = |f: &ChannelFilter| {
+        let mut ft = Table::new();
+        ft["mode"] = value(match f.mode {
+            FilterMode::Blacklist => "blacklist",
+            FilterMode::Whitelist => "whitelist",
+        });
+        ft["channels"] = value(strings(&f.channels));
+        Item::Table(ft)
+    };
+    let mut nt = Table::new();
+    nt["enabled"] = value(n.enabled);
+    nt["url"] = value(n.url.as_str());
+    nt["topic"] = value(n.topic.as_str());
+    nt["token"] = value(n.token.as_str());
+    nt["categories"] = value(strings(&n.categories));
+    nt["mentions"] = value(n.mentions);
+    nt["keywords"] = value(strings(&n.keywords));
+    nt["flag_filter"] = filter(&n.flag_filter);
+    nt["mention_filter"] = filter(&n.mention_filter);
+    t["ntfy"] = Item::Table(nt);
+    crate::ntfy::configure(n);
     if let Some(dir) = path.parent() {
         crate::flags::reload(
             dir,
@@ -1007,5 +1112,78 @@ impl ScoutLink {
     /// Translated language name (no, da, sv, en).
     pub fn language_name(&self, code: &str) -> &'static str {
         self.t(&format!("lang_{code}"))
+    }
+}
+
+/// ChanServ command for a single-nick access mode (`+o`, `-v`, ...), if any.
+pub fn chanserv_access(mode: &str, channel: &str, nick: &str) -> Option<String> {
+    let verb = match mode {
+        "+o" => "OP",
+        "-o" => "DEOP",
+        "+v" => "VOICE",
+        "-v" => "DEVOICE",
+        "+h" => "HALFOP",
+        "-h" => "DEHALFOP",
+        _ => return None,
+    };
+    Some(format!("PRIVMSG ChanServ :{verb} {channel} {nick}"))
+}
+
+/// Rewrites panel lines for "Use ChanServ for everything":
+/// `/mode #c +b mask` followed by a ChanServ KICK becomes one ChanServ BAN
+/// (which bans and kicks), and single-nick op/voice/halfop modes become the
+/// ChanServ commands. Unbans (`-b`) and other modes stay MODE: ChanServ UNBAN
+/// only lifts bans on yourself and has no timed form.
+pub fn via_chanserv(lines: Vec<String>) -> Vec<String> {
+    let mut out = Vec::with_capacity(lines.len());
+    let mut iter = lines.into_iter().peekable();
+    while let Some(line) = iter.next() {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        let is_mode = parts.first().is_some_and(|c| c.eq_ignore_ascii_case("/mode"));
+        if is_mode && parts.len() == 4 && parts[2] == "+b" {
+            let channel = parts[1].to_string();
+            if let Some(next) = iter.peek()
+                && let Some(rest) =
+                    next.strip_prefix(&format!("/raw PRIVMSG ChanServ :KICK {channel} "))
+            {
+                let rest = rest.to_string();
+                iter.next();
+                out.push(format!("/raw PRIVMSG ChanServ :BAN {channel} {rest}"));
+                continue;
+            }
+        }
+        if is_mode && parts.len() == 4
+            && let Some(text) = chanserv_access(parts[2], parts[1], parts[3])
+        {
+            out.push(format!("/raw {text}"));
+            continue;
+        }
+        out.push(line);
+    }
+    out
+}
+
+#[cfg(test)]
+mod chanserv_tests {
+    use super::via_chanserv;
+
+    #[test]
+    fn ban_kick_becomes_chanserv_ban() {
+        let out = via_chanserv(vec![
+            "/mode #norge +b *!per@scout.se".into(),
+            "/raw PRIVMSG ChanServ :KICK #norge Per Ikke flood ( regler )".into(),
+            "/delay 600".into(),
+            "/mode #norge -b *!per@scout.se".into(),
+            "/mode #norge +v Kari".into(),
+        ]);
+        assert_eq!(
+            out,
+            vec![
+                "/raw PRIVMSG ChanServ :BAN #norge Per Ikke flood ( regler )".to_string(),
+                "/delay 600".into(),
+                "/mode #norge -b *!per@scout.se".into(),
+                "/raw PRIVMSG ChanServ :VOICE #norge Kari".into(),
+            ]
+        );
     }
 }

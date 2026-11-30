@@ -42,6 +42,7 @@ pub mod environment;
 pub mod features;
 pub mod file_transfer;
 pub mod flags;
+pub mod ntfy;
 pub mod fileupload;
 pub mod history;
 pub mod image;

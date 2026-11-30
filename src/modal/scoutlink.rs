@@ -20,6 +20,7 @@ use crate::{Theme, font, theme};
 pub enum Tab {
     General,
     Flags,
+    Ntfy,
     Connection,
     AutoReply,
     Keyboard,
@@ -28,12 +29,15 @@ pub enum Tab {
 #[derive(Debug, Clone, Copy)]
 pub enum Toggle {
     Panel,
+    ChanServAll,
     OnlyWhenOp,
     NicklistGroups,
     SidebarSections,
     ShowWoggle,
     ShowColours,
     FlagsEnabled,
+    NtfyEnabled,
+    NtfyMentions,
     AutoReply,
     ExemptOps,
     ExemptIrcops,
@@ -66,6 +70,19 @@ pub enum Action {
     FlagAdd,
     FlagRemove(usize),
     FlagReset,
+    NtfyUrl(String),
+    NtfyTopic(String),
+    NtfyToken(String),
+    NtfyCategory(String, bool),
+    NtfyKeywordNew(String),
+    NtfyKeywordAdd,
+    NtfyKeywordRemove(usize),
+    NtfyMode(bool, scoutlink::FilterMode),
+    NtfyChanNew(bool, String),
+    NtfyChanAdd(bool),
+    NtfyChanRemove(bool, usize),
+    NtfyTest,
+    NtfyTested(Result<(), String>),
     KbSearch(String),
     Nick(String),
     AltNicks(String),
@@ -99,6 +116,9 @@ pub struct Settings {
     flag_list: Vec<data::flags::Entry>,
     flag_new: String,
     flag_chan_new: String,
+    ntfy_keyword_new: String,
+    ntfy_chan_new: [String; 2],
+    ntfy_test: Option<Result<(), String>>,
     /// Lists edited in this window, written on save.
     flag_edits: std::collections::BTreeMap<(usize, String), Vec<data::flags::Entry>>,
     extra: Extra,
@@ -136,6 +156,9 @@ impl Settings {
             flag_list: Vec::new(),
             flag_new: String::new(),
             flag_chan_new: String::new(),
+            ntfy_keyword_new: String::new(),
+            ntfy_chan_new: [String::new(), String::new()],
+            ntfy_test: None,
             flag_edits: std::collections::BTreeMap::new(),
             themes: Extra::themes(&path),
             original_extra: extra.clone(),
@@ -210,12 +233,15 @@ impl Settings {
             Action::NameColour(value) => self.draft.name_colour = value,
             Action::Toggle(which, on) => match which {
                 Toggle::Panel => self.draft.panel = on,
+                Toggle::ChanServAll => self.draft.chanserv_all = on,
                 Toggle::OnlyWhenOp => self.draft.only_when_op = on,
                 Toggle::NicklistGroups => self.draft.nicklist_groups = on,
                 Toggle::SidebarSections => self.draft.sidebar_sections = on,
                 Toggle::ShowWoggle => self.draft.show_woggle = on,
                 Toggle::ShowColours => self.draft.show_woggle_colours = on,
                 Toggle::FlagsEnabled => self.draft.flags.enabled = on,
+                Toggle::NtfyEnabled => self.draft.ntfy.enabled = on,
+                Toggle::NtfyMentions => self.draft.ntfy.mentions = on,
                 Toggle::AutoReply => a.enabled = on,
                 Toggle::ExemptOps => a.exempt_ops = on,
                 Toggle::ExemptIrcops => a.exempt_ircops = on,
@@ -289,6 +315,93 @@ impl Settings {
                     langs.push(code);
                 }
             }
+            Action::NtfyUrl(v) => self.draft.ntfy.url = v,
+            Action::NtfyTopic(v) => self.draft.ntfy.topic = v,
+            Action::NtfyToken(v) => self.draft.ntfy.token = v,
+            Action::NtfyCategory(cat, on) => {
+                let list = &mut self.draft.ntfy.categories;
+                list.retain(|c| *c != cat);
+                if on {
+                    list.push(cat);
+                }
+            }
+            Action::NtfyKeywordNew(v) => self.ntfy_keyword_new = v,
+            Action::NtfyKeywordAdd => {
+                let word = self.ntfy_keyword_new.trim().to_string();
+                if !word.is_empty()
+                    && !self
+                        .draft
+                        .ntfy
+                        .keywords
+                        .iter()
+                        .any(|k| k.eq_ignore_ascii_case(&word))
+                {
+                    self.draft.ntfy.keywords.push(word);
+                }
+                self.ntfy_keyword_new.clear();
+            }
+            Action::NtfyKeywordRemove(i) => {
+                if i < self.draft.ntfy.keywords.len() {
+                    self.draft.ntfy.keywords.remove(i);
+                }
+            }
+            Action::NtfyMode(mention, mode) => {
+                let n = &mut self.draft.ntfy;
+                if mention {
+                    n.mention_filter.mode = mode;
+                } else {
+                    n.flag_filter.mode = mode;
+                }
+            }
+            Action::NtfyChanNew(mention, v) => {
+                self.ntfy_chan_new[usize::from(mention)] = v;
+            }
+            Action::NtfyChanAdd(mention) => {
+                let new = &mut self.ntfy_chan_new[usize::from(mention)];
+                let name = new.trim().to_lowercase();
+                if !name.is_empty() {
+                    let name = if name.starts_with(['#', '&', '+', '!']) {
+                        name
+                    } else {
+                        format!("#{name}")
+                    };
+                    let n = &mut self.draft.ntfy;
+                    let list = if mention {
+                        &mut n.mention_filter.channels
+                    } else {
+                        &mut n.flag_filter.channels
+                    };
+                    if !list.contains(&name) {
+                        list.push(name);
+                    }
+                    new.clear();
+                }
+            }
+            Action::NtfyChanRemove(mention, i) => {
+                let n = &mut self.draft.ntfy;
+                let list = if mention {
+                    &mut n.mention_filter.channels
+                } else {
+                    &mut n.flag_filter.channels
+                };
+                if i < list.len() {
+                    list.remove(i);
+                }
+            }
+            Action::NtfyTest => {
+                self.ntfy_test = None;
+                let n = &self.draft.ntfy;
+                let (url, topic, token) =
+                    (n.url.clone(), n.topic.clone(), n.token.clone());
+                return (
+                    Task::perform(
+                        data::ntfy::send_test(url, topic, token),
+                        |r| Message::ScoutLink(Action::NtfyTested(r)),
+                    ),
+                    None,
+                );
+            }
+            Action::NtfyTested(result) => self.ntfy_test = Some(result),
             Action::FlagChanNew(v) => self.flag_chan_new = v,
             Action::FlagChanAdd => {
                 let name = self.flag_chan_new.trim().to_lowercase();
@@ -489,6 +602,7 @@ impl Settings {
         let tabs = row![
             tab(self.t("general"), Tab::General),
             tab(self.t("flags_tab"), Tab::Flags),
+            tab(self.t("ntfy_tab"), Tab::Ntfy),
             tab(self.t("connection"), Tab::Connection),
             tab(self.t("autoreply"), Tab::AutoReply),
             tab(self.t("keyboard"), Tab::Keyboard),
@@ -796,6 +910,14 @@ impl Settings {
                         self.t("sidebar_sections")
                     ),
                     toggle(
+                        self.draft.chanserv_all,
+                        Toggle::ChanServAll,
+                        self.t("chanserv_all")
+                    ),
+                    text(self.t("chanserv_all_hint"))
+                        .size(12)
+                        .style(theme::text::secondary),
+                    toggle(
                         self.draft.show_woggle,
                         Toggle::ShowWoggle,
                         self.t("show_woggle")
@@ -896,6 +1018,174 @@ impl Settings {
                     text_input("scoutlink", &self.servers)
                         .on_input(move |v| msg(Action::Servers(v)))
                         .padding(6),
+                ]
+                .spacing(10)
+                .into()
+            }
+            Tab::Ntfy => {
+                let n = &self.draft.ntfy;
+                let chip = |label: String, selected: bool, a: Action| {
+                    button(text(label).size(small))
+                        .padding([4, 10])
+                        .style(move |theme, status| {
+                            theme::button::secondary(theme, status, selected)
+                        })
+                        .on_press(msg(a))
+                };
+                let remove = |a: Action| {
+                    button(text("✕"))
+                        .padding([3, 9])
+                        .style(|theme, status| {
+                            theme::button::secondary(theme, status, false)
+                        })
+                        .on_press(msg(a))
+                };
+                let add_btn = |a: Action| {
+                    button(text(self.t("flags_add")))
+                        .padding([5, 14])
+                        .style(|theme, status| {
+                            theme::button::secondary(theme, status, false)
+                        })
+                        .on_press(msg(a))
+                };
+                let mut cats = row![].spacing(6);
+                for cat in data::flags::CATEGORIES
+                    .iter()
+                    .chain(std::iter::once(&data::flags::LANGUAGE))
+                {
+                    cats = cats.push(chip(
+                        self.draft.flag_label(cat).to_string(),
+                        n.categories.iter().any(|c| c == cat),
+                        Action::NtfyCategory(
+                            (*cat).to_string(),
+                            !n.categories.iter().any(|c| c == cat),
+                        ),
+                    ));
+                }
+                let mut keywords = column![].spacing(4);
+                for (i, k) in n.keywords.iter().enumerate() {
+                    keywords = keywords.push(
+                        row![
+                            text(k.clone()).width(Length::Fill),
+                            remove(Action::NtfyKeywordRemove(i)),
+                        ]
+                        .align_y(Alignment::Center),
+                    );
+                }
+                let filter = |mention: bool,
+                              title: &'static str|
+                 -> Element<'a, Message> {
+                    let f = if mention {
+                        &n.mention_filter
+                    } else {
+                        &n.flag_filter
+                    };
+                    let mut list = column![].spacing(4);
+                    for (i, c) in f.channels.iter().enumerate() {
+                        list = list.push(
+                            row![
+                                text(c.clone()).width(Length::Fill),
+                                remove(Action::NtfyChanRemove(mention, i)),
+                            ]
+                            .align_y(Alignment::Center),
+                        );
+                    }
+                    column![
+                        label(title),
+                        row![
+                            chip(
+                                self.t("ntfy_blacklist").to_string(),
+                                f.mode == scoutlink::FilterMode::Blacklist,
+                                Action::NtfyMode(
+                                    mention,
+                                    scoutlink::FilterMode::Blacklist
+                                ),
+                            ),
+                            chip(
+                                self.t("ntfy_whitelist").to_string(),
+                                f.mode == scoutlink::FilterMode::Whitelist,
+                                Action::NtfyMode(
+                                    mention,
+                                    scoutlink::FilterMode::Whitelist
+                                ),
+                            ),
+                        ]
+                        .spacing(6),
+                        list,
+                        row![
+                            text_input(
+                                "#channel",
+                                &self.ntfy_chan_new[usize::from(mention)]
+                            )
+                            .on_input(move |v| msg(Action::NtfyChanNew(
+                                mention, v
+                            )))
+                            .on_submit(msg(Action::NtfyChanAdd(mention)))
+                            .padding(5)
+                            .width(Length::Fill),
+                            add_btn(Action::NtfyChanAdd(mention)),
+                        ]
+                        .spacing(6),
+                    ]
+                    .spacing(6)
+                    .into()
+                };
+                let mut status = column![].spacing(4);
+                if let Some(result) = &self.ntfy_test {
+                    status = status.push(
+                        text(match result {
+                            Ok(()) => self.t("ntfy_test_ok").to_string(),
+                            Err(e) => format!("{}: {e}", self.t("ntfy_error")),
+                        })
+                        .size(small),
+                    );
+                }
+                if let Some(e) = data::ntfy::last_error() {
+                    status = status.push(
+                        text(format!("{}: {e}", self.t("ntfy_error")))
+                            .size(small),
+                    );
+                }
+                column![
+                    toggle(n.enabled, Toggle::NtfyEnabled, self.t("ntfy_enabled")),
+                    label(self.t("ntfy_hint")),
+                    label(self.t("ntfy_url")),
+                    text_input("https://ntfy.sh", &n.url)
+                        .on_input(move |v| msg(Action::NtfyUrl(v)))
+                        .padding(6),
+                    label(self.t("ntfy_topic")),
+                    text_input("", &n.topic)
+                        .on_input(move |v| msg(Action::NtfyTopic(v)))
+                        .padding(6),
+                    label(self.t("ntfy_token")),
+                    text_input("", &n.token)
+                        .secure(true)
+                        .on_input(move |v| msg(Action::NtfyToken(v)))
+                        .padding(6),
+                    button(text(self.t("ntfy_test"))).padding([5, 14]).style(|theme, status| theme::button::secondary(theme, status, false)).on_press(msg(Action::NtfyTest)),
+                    status,
+                    Space::new().height(6),
+                    label(self.t("ntfy_categories")),
+                    cats.wrap().vertical_spacing(6),
+                    toggle(
+                        n.mentions,
+                        Toggle::NtfyMentions,
+                        self.t("ntfy_mentions")
+                    ),
+                    label(self.t("ntfy_keywords")),
+                    keywords,
+                    row![
+                        text_input("", &self.ntfy_keyword_new)
+                            .on_input(move |v| msg(Action::NtfyKeywordNew(v)))
+                            .on_submit(msg(Action::NtfyKeywordAdd))
+                            .padding(5)
+                            .width(Length::Fill),
+                        add_btn(Action::NtfyKeywordAdd),
+                    ]
+                    .spacing(6),
+                    Space::new().height(6),
+                    filter(false, self.t("ntfy_flag_filter")),
+                    filter(true, self.t("ntfy_mention_filter")),
                 ]
                 .spacing(10)
                 .into()
