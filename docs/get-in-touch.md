@@ -1,14 +1,13 @@
 # Get in Touch
 
-Join `#halloy` on [Libera.Chat](https://libera.chat/) (<ircs://irc.libera.chat/#halloy>) if you have questions, looking for help or just want to say hello.
-For feature requests or reporting issues, please open a ticket on [GitHub](https://github.com/squidowl/halloy).
+Woggle is maintained by R3d.
 
-## Maintainers
+- IRC on ScoutLink, nick `R3d`
+- Discord: `akai_shi.`
+- Bugs and ideas: [issues on GitHub](https://github.com/R3disme/woggle/issues)
 
-* andymandias ([https://github.com/andymandias](https://github.com/andymandias))
-* casperstorm ([https://github.com/casperstorm](https://github.com/casperstorm))
-* tarkah ([https://github.com/tarkah](https://github.com/tarkah))
+Bugs that also happen in plain Halloy belong upstream at [squidowl/halloy](https://github.com/squidowl/halloy/issues).
 
-## Contributors
+## Upstream
 
-Special thanks to all the Halloy [contributors](https://github.com/squidowl/halloy/graphs/contributors).
+Woggle is built on [Halloy](https://github.com/squidowl/halloy), maintained by andymandias, casperstorm and tarkah. Special thanks to all the Halloy [contributors](https://github.com/squidowl/halloy/graphs/contributors). Halloy's own channel is `#halloy` on [Libera.Chat](https://libera.chat/).

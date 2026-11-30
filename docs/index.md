@@ -1,65 +1,23 @@
-# Halloy
+# Woggle
 
-An open-source IRC client for macOS, Windows, and Linux, focused on being simple and fast.
+A moderation IRC client for ScoutLink chanops, for Linux and Windows.
 
-<br />
-<img src="./images/banner.png" style="display: block; width: 100%; margin: 0;" alt="Halloy banner">
-<img src="./images/animation.gif" style="display: block; width: 100%; margin: 0;" alt="Halloy in action">
+Woggle is a fork of [Halloy](https://github.com/squidowl/halloy) 2026.10, the open-source IRC client by the Halloy maintainers and contributors. It is built with Rust and the [iced](https://github.com/iced-rs/iced/) GUI library, and is licensed under GPL-3.0 like Halloy. It is not an official Halloy release and is not affiliated with the Halloy project.
 
-## Cross platform
+## What Woggle adds
 
-Halloy is a native desktop IRC client built with Rust and the [iced](https://github.com/iced-rs/iced/) GUI library. We use a single codebase to build natively to both Linux, macOS and Windows. See [Installation guide](./installation.md) to get started.
+- A ScoutLink right-click panel to warn, kick or ban with a chosen time
+- Quick chat with ready-made messages in categories
+- Flags: messages matching word lists (no/da/sv/en) are marked for moderators
+- PM autoreply and nick list groups (IRCop, Ops, Voice, Users)
+- ntfy notifications, channel mode window, chat logs and update window
 
-## Free and open source
+See [functionalities](https://github.com/R3disme/woggle/blob/main/functionalities.md) and [windows and menus](https://github.com/R3disme/woggle/blob/main/guis.md) for the full list.
 
-Halloy is free and open source. You can find the source code as well as report issues and feature requests on [GitHub](https://github.com/squidowl/halloy).
+## From Halloy
 
+The IRC core, the pane layout, themes and the configuration format all come from Halloy, including its IRCv3 support. The configuration pages on this site are Halloy's reference and still apply. See [Installation](./installation.md) to get Woggle and [Configuration](./configuration.md) for the config file.
 
-## Customization
+## Source
 
-Halloy is configured through a `config.toml` file. From servers and notifications to themes, fonts, panes, and keyboard shortcuts, there are many options available to tune Halloy to your liking. See [Configuration](./configuration.md) to get started.
-
-## IRCv3 Capabilities
-
-We strive to be a leading irc client with a rich IRCv3 feature set. Currently supported capabilities:
-
-- [account-notify](https://ircv3.net/specs/extensions/account-notify)
-- [away-notify](https://ircv3.net/specs/extensions/away-notify)
-- [batch](https://ircv3.net/specs/extensions/batch)
-- [bot mode](https://ircv3.net/specs/extensions/bot-mode)
-- [cap-notify](https://ircv3.net/specs/extensions/capability-negotiation.html#cap-notify)
-- [channel-context](https://ircv3.net/specs/client-tags/channel-context)
-- [chathistory](https://ircv3.net/specs/extensions/chathistory)
-- [chghost](https://ircv3.net/specs/extensions/chghost)
-- [echo-message](https://ircv3.net/specs/extensions/echo-message)
-- [extended-join](https://ircv3.net/specs/extensions/extended-join)
-- [invite-notify](https://ircv3.net/specs/extensions/invite-notify)
-- [labeled-response](https://ircv3.net/specs/extensions/labeled-response)
-- [message-redaction](https://ircv3.net/specs/extensions/message-redaction)
-- [message-tags](https://ircv3.net/specs/extensions/message-tags)
-- [metadata](https://ircv3.net/specs/extensions/metadata)
-  - `display-name`
-  - `avatar`
-  - `pronouns`
-  - `homepage`
-  - `color`
-  - `status`
-- [Monitor](https://ircv3.net/specs/extensions/monitor)
-- [msgid](https://ircv3.net/specs/extensions/message-ids)
-- [multi-prefix](https://ircv3.net/specs/extensions/multi-prefix)
-- [multiline](https://ircv3.net/specs/extensions/multiline)
-- [network-icon](https://ircv3.net/specs/extensions/network-icon)
-- [no-implicit-names](https://ircv3.net/specs/extensions/no-implicit-names)
-- [react](https://ircv3.net/specs/client-tags/react.html)
-- [read-marker](https://ircv3.net/specs/extensions/read-marker)
-- [reply](https://ircv3.net/specs/client-tags/reply)
-- [sasl-3.1](https://ircv3.net/specs/extensions/sasl-3.1)
-- [server-time](https://ircv3.net/specs/extensions/server-time)
-- [setname](https://ircv3.net/specs/extensions/setname.html)
-- [Standard Replies](https://ircv3.net/specs/extensions/standard-replies)
-- [typing](https://ircv3.net/specs/client-tags/typing)
-- [userhost-in-names](https://ircv3.net/specs/extensions/userhost-in-names)
-- [`UTF8ONLY`](https://ircv3.net/specs/extensions/utf8-only)
-- [`WHOX`](https://ircv3.net/specs/extensions/whox)
-- [`soju.im/bouncer-networks`](https://soju.im/bouncer-networks)
-- [`soju.im/filehost`](https://soju.im/filehost)
+[github.com/R3disme/woggle](https://github.com/R3disme/woggle)

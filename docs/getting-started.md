@@ -1,23 +1,17 @@
 # Getting Started
 
-To get started with Halloy, you need to connect to at least one IRC server. The template config file has been set up with the [Libera](https://libera.chat/) server. However, there are many other servers available: [OFTC](https://www.oftc.net/), [Undernet](https://www.undernet.org/), [QuakeNet](https://www.quakenet.org/), [2600net](https://scuttled.net/) and [many more](https://netsplit.de/networks/). Halloy can connect to multiple servers at the same time.
-
-Once connected to a server, you can join channels. This can be done automatically from the config file or manually using the join command: `/join #channel`[^1]. To find channels, you can either use the list command: `/list` to open the [channel discovery pane](/guides/internal-buffers), or [browse for channels online](https://netsplit.de/channels/).
+Woggle is made for ScoutLink. Add your ScoutLink server and nickname in the settings window (the cog) or in `config.toml`, then join a channel with `/join #channel`. Like Halloy, Woggle can connect to several servers at once, and any IRC server works.
 
 ::: info
-Configuration in Halloy happens through a `config.toml` file. See [Configuration](./configuration.md).
+Configuration happens through a `config.toml` file, in Halloy's configuration directory. See [Configuration](./configuration.md).
 :::
 
-Here are a few useful IRC commands for a new user[^2]
+| Command           | Example          | Description                        |
+| ----------------- | ---------------- | ---------------------------------- |
+| `/join`           | `/join #channel` | Join a channel                     |
+| `/part`           | `/part #channel` | Leave a channel                    |
+| `/nick`           | `/nick newnick`  | Change your nickname               |
+| `/whois nickname` | `/whois R3d`     | Show information about a user      |
+| `/list *keyword*` | `/list *scout*`  | List channels. Keyword is optional |
 
-| Command           | Example                | Description                                |
-| ----------------- | ---------------------- | ------------------------------------------ |
-| `/join`           | `/join #halloy`        | Join a new channel                         |
-| `/part`           | `/part #halloy`        | Part a channel                             |
-| `/nick`           | `/nick halloyisgreat`  | Change your nickname                       |
-| `/whois nickname` | `/whois halloyisgreat` | Displays information of nickname requested |
-| `/list *keyword*` | `/list *linux*`        | List channels. Keyword is optional         |
-
-
-[^1]: Channel names typically start with a `#` symbol and do not contain spaces.
-[^2]: Find more commands [here](https://en.wikipedia.org/wiki/List_of_Internet_Relay_Chat_commands).
+For moderation, right-click a nickname to open the ScoutLink panel. The Woggle features are described in [functionalities](https://github.com/R3disme/woggle/blob/main/functionalities.md).
