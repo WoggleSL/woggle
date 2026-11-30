@@ -113,6 +113,7 @@ pub fn view<'a>(
     );
 
     let message_formatter = ChannelQueryLayout {
+        clients,
         config,
         chantypes,
         casemapping,
@@ -792,7 +793,7 @@ mod nick_list {
         };
 
         let woggle_size =
-            config.font.size.map_or(theme::TEXT_SIZE, f32::from) - 4.0;
+            13.0;
         let woggle_tip = config.scoutlink.t("woggle_user");
         let row_for = |user: &'a User, user_display: UserDisplay| -> Element<'a, Message> {
             let marked = clients.is_woggle(server, user.nickname().as_str());
@@ -828,12 +829,9 @@ mod nick_list {
                     .unwrap_or(&config.actions.buffer.click_username),
             );
             if marked {
-                let mark = crate::widget::tooltip(
-                    text("\u{25c6}")
-                        .size(woggle_size)
-                        .color(iced::Color::from_rgb8(0x9a, 0xd1, 0x2a)),
-                    Some(woggle_tip),
-                    crate::widget::tooltip::Position::Left,
+                let mark = crate::widget::woggle_badge::badge(
+                    woggle_size,
+                    woggle_tip,
                     theme,
                 );
                 row![element, mark]

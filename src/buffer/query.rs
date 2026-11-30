@@ -101,6 +101,7 @@ pub fn view<'a>(
     );
 
     let message_formatter = ChannelQueryLayout {
+        clients,
         config,
         chantypes,
         casemapping,

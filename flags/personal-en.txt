@@ -1,0 +1,57 @@
+# personal (en) – one entry per line, sorted automatically
+account number
+bank account
+birthday
+discord
+discord name
+full name
+give me your number
+how old are you
+insta
+instagram
+instagram name
+last name
+login details
+mobile number
+password
+paypal
+phone number
+postcode
+school name
+send a pic of you
+send a selfie
+send me a pic
+send me your number
+send pic
+snap me
+snapchat
+snapchat name
+tiktok name
+what city do you live in
+what do you look like
+what grade are you in
+what school
+what street do you live on
+what town
+what's your address
+what's your age
+what's your discord
+what's your full name
+what's your insta
+what's your last name
+what's your name
+what's your number
+what's your password
+what's your snap
+what's your surname
+when's your birthday
+where do you live
+where do your parents work
+where u live
+which area do you live in
+which school do you go to
+your address
+your birthday
+your password
+your snap
+zip code

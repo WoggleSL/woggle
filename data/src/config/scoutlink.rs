@@ -197,7 +197,14 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "m_command_bar" => ["Kommandolinje", "Kommandolinje", "Kommandopalett", "Command bar"],
         "m_search" => ["Søk", "Søg", "Sök", "Search"],
         "m_highlights" => ["Markeringer", "Fremhævninger", "Markeringar", "Highlights"],
-        "m_logs" => ["Logger", "Logs", "Loggar", "Logs"],
+        "m_logs" => ["Programlogg", "Programlog", "Programlogg", "App log"],
+        "m_chat_logs" => ["Chatlogger", "Chatlogs", "Chattloggar", "Chat logs"],
+        "m_chat_logs_large" => [
+            "Chatlogger – loggene er store",
+            "Chatlogs – loggene er store",
+            "Chattloggar – loggarna är stora",
+            "Chat logs – the logs are large",
+        ],
         "m_files" => ["Filoverføringer", "Filoverførsler", "Filöverföringar", "File transfers"],
         "m_discovery" => ["Finn kanaler", "Find kanaler", "Hitta kanaler", "Find channels"],
         "m_monitor" => ["Kanalovervåking", "Kanalovervågning", "Kanalövervakning", "Channel monitor"],
@@ -229,6 +236,22 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "whois_nick" => ["Nick", "Nick", "Nick", "Nick"],
         "whois_ident" => ["Ident", "Ident", "Ident", "Ident"],
         "whois_hostname" => ["Vert", "Vært", "Värd", "Host"],
+        "kb_nav" => ["Navigasjon", "Navigation", "Navigering", "Navigation"],
+        "kb_buf" => ["Buffere", "Buffere", "Buffertar", "Buffers"],
+        "kb_pane" => ["Vinduer og ruter", "Vinduer og ruder", "Fönster och rutor", "Windows and panes"],
+        "kb_woggle" => ["Woggle", "Woggle", "Woggle", "Woggle"],
+        "connection" => ["Tilkobling", "Forbindelse", "Anslutning", "Connection"],
+        "conn_nick" => ["Nick", "Nick", "Nick", "Nick"],
+        "conn_alt_nicks" => ["Reserve-nick (komma mellom)", "Reserve-nick (komma imellem)", "Reservnick (komma emellan)", "Alternative nicks (comma separated)"],
+        "conn_channels" => ["Kanaler som åpnes automatisk", "Kanaler der åbnes automatisk", "Kanaler som öppnas automatiskt", "Channels to join automatically"],
+        "conn_add_channel" => ["Legg til kanal", "Tilføj kanal", "Lägg till kanal", "Add channel"],
+        "conn_server" => ["Serveroppføring", "Serverindgang", "Serverpost", "Server entry"],
+        "conn_restart_hint" => ["Nick og kanaler brukes neste gang du kobler til.", "Nick og kanaler bruges næste gang du forbinder.", "Nick och kanaler används nästa gång du ansluter.", "Nick and channels are used the next time you connect."],
+        "theme_dark" => ["Mørkt tema", "Mørkt tema", "Mörkt tema", "Dark theme"],
+        "theme_light" => ["Lyst tema", "Lyst tema", "Ljust tema", "Light theme"],
+        "font_size" => ["Skriftstørrelse", "Skriftstørrelse", "Teckenstorlek", "Font size"],
+        "timestamp_format" => ["Tidsformat (f.eks. %H:%M)", "Tidsformat (f.eks. %H:%M)", "Tidsformat (t.ex. %H:%M)", "Timestamp format (e.g. %H:%M)"],
+        "kb_reset" => ["Tilbakestill til standard", "Nulstil til standard", "Återställ till standard", "Reset to default"],
         "this_channel" => ["kanalen", "kanalen", "kanalen", "the channel"],
         "quick_hint" => [
             "Klikk for å sende i kanalen",
@@ -343,29 +366,115 @@ pub fn text(language: &str, key: &str) -> &'static str {
     row[i]
 }
 
-/// Keyboard actions shown in the settings window (tiling first).
-pub const KEYBOARD_ACTIONS: [&str; 20] = [
-    "move_up",
-    "move_down",
-    "move_left",
-    "move_right",
-    "new_horizontal_buffer",
-    "new_vertical_buffer",
-    "close_buffer",
-    "maximize_buffer",
-    "restore_buffer",
-    "cycle_next_buffer",
-    "cycle_previous_buffer",
-    "cycle_next_unread_buffer",
-    "cycle_previous_unread_buffer",
-    "leave_buffer",
-    "toggle_nick_list",
-    "toggle_sidebar",
-    "toggle_topic",
-    "toggle_fullscreen",
-    "command_bar",
-    "reload_configuration",
+/// Keyboard actions shown in the settings window, grouped.
+pub const KEYBOARD_ACTIONS: [(&str, &str); 46] = [
+    ("nav", "cycle_next_buffer"),
+    ("nav", "cycle_previous_buffer"),
+    ("nav", "cycle_next_unread_buffer"),
+    ("nav", "cycle_previous_unread_buffer"),
+    ("nav", "scroll_up_page"),
+    ("nav", "scroll_down_page"),
+    ("nav", "scroll_to_top"),
+    ("nav", "scroll_to_bottom"),
+    ("nav", "scroll_to_backlog"),
+    ("nav", "focus_up"),
+    ("nav", "focus_down"),
+    ("nav", "focus_left"),
+    ("nav", "focus_right"),
+    ("nav", "focus_activate"),
+    ("nav", "focus_activate_alt"),
+    ("nav", "focus_reply"),
+    ("nav", "focus_react"),
+    ("nav", "focus_redact"),
+    ("buf", "leave_buffer"),
+    ("buf", "mark_as_read"),
+    ("buf", "search"),
+    ("buf", "toggle_nick_list"),
+    ("buf", "toggle_topic"),
+    ("buf", "show_muted_buffers"),
+    ("buf", "hide_muted_buffers"),
+    ("pane", "move_up"),
+    ("pane", "move_down"),
+    ("pane", "move_left"),
+    ("pane", "move_right"),
+    ("pane", "new_horizontal_buffer"),
+    ("pane", "new_vertical_buffer"),
+    ("pane", "close_buffer"),
+    ("pane", "maximize_buffer"),
+    ("pane", "restore_buffer"),
+    ("pane", "toggle_sidebar"),
+    ("pane", "toggle_fullscreen"),
+    ("woggle", "command_bar"),
+    ("woggle", "highlights"),
+    ("woggle", "logs"),
+    ("woggle", "file_transfers"),
+    ("woggle", "theme_editor"),
+    ("woggle", "open_config_editor"),
+    ("woggle", "config_editor_save"),
+    ("woggle", "open_config_file"),
+    ("woggle", "reload_configuration"),
+    ("woggle", "quit_application"),
 ];
+
+/// Translated label of a keyboard action.
+pub fn keybind_label(language: &str, action: &str) -> &'static str {
+    let i = match language {
+        "da" => 1,
+        "sv" => 2,
+        "en" => 3,
+        _ => 0,
+    };
+    let row: [&str; 4] = match action {
+        "cycle_next_buffer" => ["Neste buffer", "Næste buffer", "Nästa buffert", "Next buffer"],
+        "cycle_previous_buffer" => ["Forrige buffer", "Forrige buffer", "Föregående buffert", "Previous buffer"],
+        "cycle_next_unread_buffer" => ["Neste uleste buffer", "Næste ulæste buffer", "Nästa olästa buffert", "Next unread buffer"],
+        "cycle_previous_unread_buffer" => ["Forrige uleste buffer", "Forrige ulæste buffer", "Föregående olästa buffert", "Previous unread buffer"],
+        "scroll_up_page" => ["Bla en side opp", "Rul en side op", "Bläddra en sida upp", "Page up"],
+        "scroll_down_page" => ["Bla en side ned", "Rul en side ned", "Bläddra en sida ned", "Page down"],
+        "scroll_to_top" => ["Til toppen", "Til toppen", "Till toppen", "Scroll to top"],
+        "scroll_to_bottom" => ["Til bunnen", "Til bunden", "Till botten", "Scroll to bottom"],
+        "scroll_to_backlog" => ["Til skillet for uleste", "Til skellet for ulæste", "Till olästa-gränsen", "Scroll to backlog marker"],
+        "focus_up" => ["Meldingsfokus opp", "Beskedfokus op", "Meddelandefokus upp", "Message focus up"],
+        "focus_down" => ["Meldingsfokus ned", "Beskedfokus ned", "Meddelandefokus ned", "Message focus down"],
+        "focus_left" => ["Meldingsfokus venstre", "Beskedfokus venstre", "Meddelandefokus vänster", "Message focus left"],
+        "focus_right" => ["Meldingsfokus høyre", "Beskedfokus højre", "Meddelandefokus höger", "Message focus right"],
+        "focus_activate" => ["Aktiver fokusert melding", "Aktivér fokuseret besked", "Aktivera fokuserat meddelande", "Activate focused message"],
+        "focus_activate_alt" => ["Aktiver fokusert melding (alternativ)", "Aktivér fokuseret besked (alternativ)", "Aktivera fokuserat meddelande (alternativ)", "Activate focused message (alternative)"],
+        "focus_reply" => ["Svar på melding", "Svar på besked", "Svara på meddelande", "Reply to message"],
+        "focus_react" => ["Reager på melding", "Reagér på besked", "Reagera på meddelande", "React to message"],
+        "focus_redact" => ["Slett melding", "Slet besked", "Radera meddelande", "Delete message"],
+        "leave_buffer" => ["Forlat kanal/samtale", "Forlad kanal/samtale", "Lämna kanal/samtal", "Leave channel/query"],
+        "mark_as_read" => ["Marker som lest", "Markér som læst", "Markera som läst", "Mark as read"],
+        "search" => ["Søk", "Søg", "Sök", "Search"],
+        "toggle_nick_list" => ["Vis/skjul nickliste", "Vis/skjul nickliste", "Visa/dölj nicklista", "Toggle nick list"],
+        "toggle_topic" => ["Vis/skjul emne", "Vis/skjul emne", "Visa/dölj ämne", "Toggle topic"],
+        "show_muted_buffers" => ["Vis dempede buffere", "Vis dæmpede buffere", "Visa tystade buffertar", "Show muted buffers"],
+        "hide_muted_buffers" => ["Skjul dempede buffere", "Skjul dæmpede buffere", "Dölj tystade buffertar", "Hide muted buffers"],
+        "move_up" => ["Flytt fokus opp", "Flyt fokus op", "Flytta fokus upp", "Move focus up"],
+        "move_down" => ["Flytt fokus ned", "Flyt fokus ned", "Flytta fokus ned", "Move focus down"],
+        "move_left" => ["Flytt fokus venstre", "Flyt fokus venstre", "Flytta fokus vänster", "Move focus left"],
+        "move_right" => ["Flytt fokus høyre", "Flyt fokus højre", "Flytta fokus höger", "Move focus right"],
+        "new_horizontal_buffer" => ["Del vannrett", "Del vandret", "Dela vågrätt", "Split horizontally"],
+        "new_vertical_buffer" => ["Del loddrett", "Del lodret", "Dela lodrätt", "Split vertically"],
+        "close_buffer" => ["Lukk rute", "Luk rude", "Stäng ruta", "Close pane"],
+        "maximize_buffer" => ["Maksimer rute", "Maksimer rude", "Maximera ruta", "Maximize pane"],
+        "restore_buffer" => ["Gjenopprett rute", "Gendan rude", "Återställ ruta", "Restore pane"],
+        "toggle_sidebar" => ["Vis/skjul sidepanel", "Vis/skjul sidepanel", "Visa/dölj sidopanel", "Toggle sidebar"],
+        "toggle_fullscreen" => ["Fullskjerm", "Fuldskærm", "Helskärm", "Fullscreen"],
+        "command_bar" => ["Kommandolinje", "Kommandolinje", "Kommandopalett", "Command bar"],
+        "highlights" => ["Markeringer", "Fremhævninger", "Markeringar", "Highlights"],
+        "logs" => ["Logger", "Logs", "Loggar", "Logs"],
+        "file_transfers" => ["Filoverføringer", "Filoverførsler", "Filöverföringar", "File transfers"],
+        "theme_editor" => ["Temaredigering", "Temaeditor", "Temaredigerare", "Theme editor"],
+        "open_config_editor" => ["Åpne oppsettsredigering", "Åbn opsætningseditor", "Öppna inställningsredigeraren", "Open config editor"],
+        "config_editor_save" => ["Lagre i oppsettsredigering", "Gem i opsætningseditor", "Spara i inställningsredigeraren", "Save in config editor"],
+        "open_config_file" => ["Åpne oppsettsfil", "Åbn opsætningsfil", "Öppna inställningsfil", "Open config file"],
+        "reload_configuration" => ["Last inn oppsett på nytt", "Genindlæs opsætning", "Läs om inställningar", "Reload configuration"],
+        "quit_application" => ["Avslutt Woggle", "Afslut Woggle", "Avsluta Woggle", "Quit Woggle"],
+        _ => ["", "", "", ""],
+    };
+    if row[i].is_empty() { "" } else { row[i] }
+}
 
 /// Checks one keybind string the way config.toml would read it.
 pub fn valid_keybind(value: &str) -> bool {
@@ -387,6 +496,8 @@ pub fn save(
     path: &Path,
     settings: &ScoutLink,
     keybinds: &[(String, String)],
+    extra: &Extra,
+    original: &Extra,
 ) -> Result<(), String> {
     use toml_edit::{Array, DocumentMut, Item, Table, value};
 
@@ -427,6 +538,8 @@ pub fn save(
     t["autoreply"] = Item::Table(ar);
     doc["scoutlink"] = Item::Table(t);
 
+    extra.apply(original, &mut doc)?;
+
     if !keybinds.is_empty() {
         if doc.get("keyboard").is_none() {
             doc["keyboard"] = Item::Table(Table::new());
@@ -462,6 +575,31 @@ pub fn save(
 /// Current binding of a keyboard action, as config text.
 pub fn current_keybind(keyboard: &super::Keyboard, action: &str) -> String {
     let k = match action {
+        "cycle_next_buffer" => &keyboard.cycle_next_buffer,
+        "cycle_previous_buffer" => &keyboard.cycle_previous_buffer,
+        "cycle_next_unread_buffer" => &keyboard.cycle_next_unread_buffer,
+        "cycle_previous_unread_buffer" => &keyboard.cycle_previous_unread_buffer,
+        "scroll_up_page" => &keyboard.scroll_up_page,
+        "scroll_down_page" => &keyboard.scroll_down_page,
+        "scroll_to_top" => &keyboard.scroll_to_top,
+        "scroll_to_bottom" => &keyboard.scroll_to_bottom,
+        "scroll_to_backlog" => &keyboard.scroll_to_backlog,
+        "focus_up" => &keyboard.focus_up,
+        "focus_down" => &keyboard.focus_down,
+        "focus_left" => &keyboard.focus_left,
+        "focus_right" => &keyboard.focus_right,
+        "focus_activate" => &keyboard.focus_activate,
+        "focus_activate_alt" => &keyboard.focus_activate_alt,
+        "focus_reply" => &keyboard.focus_reply,
+        "focus_react" => &keyboard.focus_react,
+        "focus_redact" => &keyboard.focus_redact,
+        "leave_buffer" => &keyboard.leave_buffer,
+        "mark_as_read" => &keyboard.mark_as_read,
+        "search" => &keyboard.search,
+        "toggle_nick_list" => &keyboard.toggle_nick_list,
+        "toggle_topic" => &keyboard.toggle_topic,
+        "show_muted_buffers" => &keyboard.show_muted_buffers,
+        "hide_muted_buffers" => &keyboard.hide_muted_buffers,
         "move_up" => &keyboard.move_up,
         "move_down" => &keyboard.move_down,
         "move_left" => &keyboard.move_left,
@@ -471,19 +609,18 @@ pub fn current_keybind(keyboard: &super::Keyboard, action: &str) -> String {
         "close_buffer" => &keyboard.close_buffer,
         "maximize_buffer" => &keyboard.maximize_buffer,
         "restore_buffer" => &keyboard.restore_buffer,
-        "cycle_next_buffer" => &keyboard.cycle_next_buffer,
-        "cycle_previous_buffer" => &keyboard.cycle_previous_buffer,
-        "cycle_next_unread_buffer" => &keyboard.cycle_next_unread_buffer,
-        "cycle_previous_unread_buffer" => {
-            &keyboard.cycle_previous_unread_buffer
-        }
-        "leave_buffer" => &keyboard.leave_buffer,
-        "toggle_nick_list" => &keyboard.toggle_nick_list,
         "toggle_sidebar" => &keyboard.toggle_sidebar,
-        "toggle_topic" => &keyboard.toggle_topic,
         "toggle_fullscreen" => &keyboard.toggle_fullscreen,
         "command_bar" => &keyboard.command_bar,
+        "highlights" => &keyboard.highlights,
+        "logs" => &keyboard.logs,
+        "file_transfers" => &keyboard.file_transfers,
+        "theme_editor" => &keyboard.theme_editor,
+        "open_config_editor" => &keyboard.open_config_editor,
+        "config_editor_save" => &keyboard.config_editor_save,
+        "open_config_file" => &keyboard.open_config_file,
         "reload_configuration" => &keyboard.reload_configuration,
+        "quit_application" => &keyboard.quit_application,
         _ => return String::new(),
     };
     k.iter()
@@ -518,4 +655,241 @@ pub fn share_woggle(server: &str) -> bool {
     WOGGLE_SHARE
         .lock()
         .is_ok_and(|s| s.0 && s.1.iter().any(|n| n == server))
+}
+
+/// Settings outside `[scoutlink]` that the settings window edits. They are
+/// read from and written to config.toml directly so comments and unknown
+/// keys stay as they are.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Extra {
+    pub server: String,
+    pub nickname: String,
+    pub alt_nicks: String,
+    pub channels: Vec<String>,
+    pub theme_dark: String,
+    pub theme_light: String,
+    pub font_size: String,
+    pub timestamp: String,
+}
+
+impl Extra {
+    /// Reads the current values. `server` is the config name of the
+    /// ScoutLink server entry.
+    pub fn load(path: &Path, server: &str) -> Self {
+        use toml_edit::DocumentMut;
+        let mut extra = Self {
+            server: server.to_string(),
+            ..Self::default()
+        };
+        let Some(doc) = std::fs::read_to_string(path)
+            .ok()
+            .and_then(|t| t.parse::<DocumentMut>().ok())
+        else {
+            return extra;
+        };
+        if let Some(entry) = doc
+            .get("servers")
+            .and_then(|s| s.get(server))
+            .and_then(|s| s.as_table_like())
+        {
+            let text = |k: &str| {
+                entry
+                    .get(k)
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default()
+                    .to_string()
+            };
+            extra.nickname = text("nickname");
+            if let Some(list) = entry.get("alt_nicks").and_then(|v| v.as_array()) {
+                extra.alt_nicks = list
+                    .iter()
+                    .filter_map(|v| v.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+            }
+            if let Some(list) = entry.get("channels").and_then(|v| v.as_array()) {
+                extra.channels = list
+                    .iter()
+                    .filter_map(channel_name)
+                    .collect();
+            }
+        }
+        match doc.get("theme") {
+            Some(item) if item.is_str() => {
+                let name = item.as_str().unwrap_or_default().to_string();
+                extra.theme_dark.clone_from(&name);
+                extra.theme_light = name;
+            }
+            Some(item) => {
+                if let Some(t) = item.as_table_like() {
+                    let get = |k: &str| {
+                        t.get(k)
+                            .and_then(|v| v.as_str())
+                            .unwrap_or_default()
+                            .to_string()
+                    };
+                    extra.theme_dark = get("dark");
+                    extra.theme_light = get("light");
+                }
+            }
+            None => {}
+        }
+        if let Some(size) = doc
+            .get("font")
+            .and_then(|f| f.get("size"))
+            .and_then(|v| v.as_integer())
+        {
+            extra.font_size = size.to_string();
+        }
+        if let Some(format) = doc
+            .get("buffer")
+            .and_then(|b| b.get("timestamp"))
+            .and_then(|t| t.get("format"))
+            .and_then(|v| v.as_str())
+        {
+            extra.timestamp = format.to_string();
+        }
+        extra
+    }
+
+    /// Theme names in the themes folder next to config.toml.
+    pub fn themes(path: &Path) -> Vec<String> {
+        let mut names: Vec<String> = path
+            .parent()
+            .map(|p| p.join("themes"))
+            .and_then(|dir| std::fs::read_dir(dir).ok())
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+            .filter_map(|e| {
+                let p = e.path();
+                (p.extension().is_some_and(|x| x == "toml"))
+                    .then(|| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+                    .flatten()
+            })
+            .collect();
+        names.sort();
+        names
+    }
+
+    /// Writes the fields that differ from `original`.
+    fn apply(
+        &self,
+        original: &Self,
+        doc: &mut toml_edit::DocumentMut,
+    ) -> Result<(), String> {
+        use toml_edit::{Array, Item, Table, value};
+
+        let ensure = |doc: &mut toml_edit::DocumentMut, key: &str| {
+            if doc.get(key).is_none() {
+                doc[key] = Item::Table(Table::new());
+            }
+        };
+
+        // Server entry.
+        let server_changed = self.nickname != original.nickname
+            || self.alt_nicks != original.alt_nicks
+            || self.channels != original.channels;
+        if server_changed && !self.server.is_empty() {
+            ensure(doc, "servers");
+            let servers = doc["servers"]
+                .as_table_like_mut()
+                .ok_or("[servers] is not a table")?;
+            if servers.get(&self.server).is_none() {
+                servers.insert(&self.server, Item::Table(Table::new()));
+            }
+            let entry = servers
+                .get_mut(&self.server)
+                .and_then(Item::as_table_like_mut)
+                .ok_or("server entry is not a table")?;
+            if self.nickname != original.nickname && !self.nickname.trim().is_empty() {
+                entry.insert("nickname", value(self.nickname.trim()));
+            }
+            if self.alt_nicks != original.alt_nicks {
+                let list: Vec<&str> = self
+                    .alt_nicks
+                    .split([',', ' '])
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .collect();
+                if list.is_empty() {
+                    entry.remove("alt_nicks");
+                } else {
+                    let mut arr = Array::new();
+                    for n in list {
+                        arr.push(n);
+                    }
+                    entry.insert("alt_nicks", value(arr));
+                }
+            }
+            if self.channels != original.channels {
+                // Keep entries (such as muted ones) that stay in the list.
+                let old: Vec<Item> = entry
+                    .get("channels")
+                    .and_then(Item::as_array)
+                    .map(|a| {
+                        a.iter()
+                            .map(|v| Item::Value(v.clone()))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let mut arr = Array::new();
+                for name in &self.channels {
+                    let kept = old.iter().find_map(|item| {
+                        let v = item.as_value()?;
+                        (channel_name(v).as_deref() == Some(name.as_str()))
+                            .then(|| v.clone())
+                    });
+                    match kept {
+                        Some(v) => arr.push(v),
+                        None => arr.push(name.as_str()),
+                    }
+                }
+                entry.insert("channels", value(arr));
+            }
+        }
+
+        // Theme.
+        if self.theme_dark != original.theme_dark
+            || self.theme_light != original.theme_light
+        {
+            let (d, l) = (&self.theme_dark, &self.theme_light);
+            if !d.is_empty() && d == l {
+                doc["theme"] = value(d.as_str());
+            } else if !d.is_empty() && !l.is_empty() {
+                let mut t = toml_edit::InlineTable::new();
+                t.insert("light", l.as_str().into());
+                t.insert("dark", d.as_str().into());
+                doc["theme"] = value(t);
+            }
+        }
+
+        if self.font_size != original.font_size {
+            if let Ok(n) = self.font_size.trim().parse::<i64>() {
+                if (6..=72).contains(&n) {
+                    ensure(doc, "font");
+                    doc["font"]["size"] = value(n);
+                }
+            }
+        }
+
+        if self.timestamp != original.timestamp && !self.timestamp.trim().is_empty() {
+            ensure(doc, "buffer");
+            if doc["buffer"].get("timestamp").is_none() {
+                doc["buffer"]["timestamp"] = Item::Table(Table::new());
+            }
+            doc["buffer"]["timestamp"]["format"] = value(self.timestamp.trim());
+        }
+
+        Ok(())
+    }
+}
+
+fn channel_name(v: &toml_edit::Value) -> Option<String> {
+    v.as_str().map(ToString::to_string).or_else(|| {
+        v.as_inline_table()
+            .and_then(|t| t.get("name"))
+            .and_then(|n| n.as_str())
+            .map(ToString::to_string)
+    })
 }

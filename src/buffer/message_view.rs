@@ -85,6 +85,7 @@ impl<'a> TargetInfo<'a> {
 
 #[derive(Clone, Copy)]
 pub struct ChannelQueryLayout<'a> {
+    pub clients: &'a data::client::Map,
     pub config: &'a Config,
     pub chantypes: &'a [char],
     pub casemapping: CaseMap,
@@ -648,6 +649,30 @@ impl<'a> ChannelQueryLayout<'a> {
                     self.theme,
                     self.config,
                 );
+
+                if self
+                    .clients
+                    .is_woggle(self.server, user.nickname().as_str())
+                {
+                    nick_text = row![
+                        nick_text,
+                        crate::widget::woggle_badge::badge(
+                            13.0,
+                            self.config.scoutlink.t("woggle_user"),
+                            self.theme,
+                        )
+                    ]
+                    .spacing(3)
+                    .align_y(iced::Alignment::Center)
+                    .into();
+                } else if right_alignment_middle_width.is_some()
+                    && self.clients.any_woggle(self.server)
+                {
+                    // Keep nicks aligned with those that carry a badge.
+                    nick_text = row![nick_text, Space::new().width(16.0)]
+                        .align_y(iced::Alignment::Center)
+                        .into();
+                }
 
                 if let Some(width) = right_alignment_middle_width {
                     nick_text = container(nick_text)
@@ -1215,8 +1240,16 @@ impl<'a> LayoutMessage<'a> for ChannelQueryLayout<'a> {
 
         let left_is_hidden = prefixes.is_none() && hide_timestamp;
 
+        // Room for the Woggle badge once a Woggle user is known.
+        let badge_room = if self.clients.any_woggle(self.server) {
+            16.0
+        } else {
+            0.0
+        };
         let right_alignment_middle_width = right_alignment_widths
-            .map(|right_alignment_widths| right_alignment_widths.middle);
+            .map(|right_alignment_widths| {
+                right_alignment_widths.middle + badge_room
+            });
 
         let (
             message_has_urls,

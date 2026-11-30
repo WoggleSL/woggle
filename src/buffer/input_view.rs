@@ -506,6 +506,36 @@ pub fn view<'a>(
         reply_bar(reply_preview, channel_users, registry, config, theme)
     });
 
+    let wrapped_input: Element<'a, Message> = {
+        let content = state.input_content.text();
+        let cursor = state.input_content.cursor();
+        let ghost = (cursor.selection.is_none())
+            .then(|| {
+                state.completion.ghost(content.as_str(), cursor.position.index)
+            })
+            .flatten()
+            .filter(|_| state.input_content.cursor().position.line == 0);
+
+        let hidden = iced::Color::TRANSPARENT;
+        let grey = theme.styles().text.secondary.color;
+        let (typed, ghost) = match ghost {
+            Some(ghost) => (content.to_string(), ghost),
+            None => (String::new(), String::new()),
+        };
+        // Always stacked so the editor keeps its widget state (focus)
+        let layer = container(
+            iced::widget::rich_text![
+                iced::widget::span::<()>(typed).color(hidden),
+                iced::widget::span::<()>(ghost).color(grey),
+            ]
+            .wrapping(Wrapping::WordOrGlyph)
+            .width(Length::Fill),
+        )
+        .padding([2, 4]);
+
+        iced::widget::stack![wrapped_input, layer].into()
+    };
+
     let input_row = container(
         row![]
             .extend(maybe_our_user(our_user, registry, config, theme))

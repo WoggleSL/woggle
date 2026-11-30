@@ -64,6 +64,7 @@ pub enum Message {
     ShowMutedBuffers(bool),
     SetServerVisibility(Server, SidebarVisibility),
     OpenScoutLinkSettings,
+    OpenChatLogs,
     ToggleScoutLinkSection(Server, bool),
 }
 
@@ -97,6 +98,7 @@ pub enum Event {
     ShowMutedBuffers(bool),
     ReloadConfigFile,
     OpenScoutLinkSettings,
+    OpenChatLogs,
 }
 
 #[derive(Clone)]
@@ -481,6 +483,7 @@ impl Sidebar {
             Message::OpenScoutLinkSettings => {
                 (Task::none(), Some(Event::OpenScoutLinkSettings))
             }
+            Message::OpenChatLogs => (Task::none(), Some(Event::OpenChatLogs)),
             Message::ToggleScoutLinkSection(server, users) => {
                 let key = (server, users);
                 if !self.scoutlink_folded.remove(&key) {
@@ -565,29 +568,51 @@ impl Sidebar {
                     .contains(&InternalBuffer::Logs));
         let system_information = self.system_information.clone();
 
-        let icon = icon::menu();
-
-        let badge = if show_notification_dot {
-            Some((
-                icon::circle().style(theme::text::tertiary),
-                dimensions.unread_indicator_size,
-            ))
+        let glyph = iced::widget::svg(iced::widget::svg::Handle::from_memory(
+            include_bytes!("../../../assets/woggle-menu.svg").as_slice(),
+        ))
+        .width(22)
+        .height(22);
+        let dot_color = theme.styles().text.tertiary.color;
+        let face: Element<'a, Message> = if show_notification_dot {
+            iced::widget::stack![
+                glyph,
+                container(
+                    container(Space::new().width(7).height(7)).style(
+                        move |_: &Theme| container::Style {
+                            background: Some(iced::Background::Color(dot_color)),
+                            border: iced::Border {
+                                radius: 4.0.into(),
+                                ..Default::default()
+                            },
+                            ..Default::default()
+                        }
+                    )
+                )
+                .width(22)
+                .height(22)
+                .align_x(iced::alignment::Horizontal::Right)
+                .align_y(iced::alignment::Vertical::Top),
+            ]
+            .into()
         } else {
-            None
+            glyph.into()
         };
+        let _ = dimensions;
 
-        let base = button(
-            sidebar_icon(
-                config,
-                Some(BufferIcon::Icon(Icon::Internal(icon))),
-                badge,
-                dimensions,
-            )
-            .into_iter()
-            .next(),
-        )
-        .padding(4)
-        .width(Length::Shrink);
+        let base = button(face)
+            .padding(2)
+            .style(|theme, status| {
+                let mut style = theme::button::bare(theme, status);
+                if matches!(status, iced::widget::button::Status::Hovered) {
+                    style.background = Some(iced::Background::Color(
+                        iced::Color::from_rgba(1.0, 0.8, 0.0, 0.18),
+                    ));
+                    style.border.radius = 8.0.into();
+                }
+                style
+            })
+            .width(Length::Shrink);
 
         let menu = Menu::list(
             version.is_old(),
@@ -804,6 +829,12 @@ impl Sidebar {
                             icon::documentation(),
                             Message::OpenDocumentation,
                         ),
+                        Menu::ChatLogs => context_button(
+                            text(config.scoutlink.t("m_chat_logs")),
+                            None,
+                            icon::logs(),
+                            Message::OpenChatLogs,
+                        ),
                         Menu::ScoutLinkSettings => context_button(
                             text(config.scoutlink.t("m_settings")),
                             None,
@@ -859,13 +890,8 @@ impl Sidebar {
             let user_menu_button: Option<Element<'a, Message>> =
                 user_menu_button.map(|menu| {
                     let cog = scoutlink_cog_button(config, theme);
-                    if config.sidebar.position.is_horizontal() {
-                        row![menu, cog]
-                            .align_y(Alignment::Center)
-                            .into()
-                    } else {
-                        row![menu, cog].align_y(Alignment::Center).into()
-                    }
+                    let logs = chat_logs_button(config, theme);
+                    row![menu, cog, logs].align_y(Alignment::Center).into()
                 });
 
             let sidebar_buffer_groups = self.sidebar_buffer_groups(
@@ -1345,6 +1371,7 @@ impl InternalBufferSidebarData {
 #[derive(Debug, Clone, Copy)]
 enum Menu {
     ScoutLinkSettings,
+    ChatLogs,
     RefreshConfig,
     ConfigEditor,
     CommandBar,
@@ -1381,6 +1408,7 @@ impl Menu {
         if shown(InternalBuffer::Highlights) {
             list.push(Self::Highlights);
         }
+        list.push(Self::ChatLogs);
         if shown(InternalBuffer::Logs) {
             list.push(Self::Logs);
         }
@@ -1693,6 +1721,71 @@ fn scoutlink_cog_button<'a>(
                 .font_maybe(
                     theme::font_style::primary(theme).map(font::get),
                 ),
+        )
+        .padding(4)
+        .style(theme::container::tooltip),
+        iced::widget::tooltip::Position::Top,
+    )
+    .into()
+}
+
+fn chat_logs_button<'a>(
+    config: &'a Config,
+    theme: &'a Theme,
+) -> Element<'a, Message> {
+    let large = data::chatlog::is_large_now();
+    let icon = iced::widget::svg(iced::widget::svg::Handle::from_memory(
+        include_bytes!("../../../assets/woggle-logs.svg").as_slice(),
+    ))
+    .width(22)
+    .height(22);
+    let warning = theme.styles().text.error.color;
+    let face: Element<'a, Message> = if large {
+        iced::widget::stack![
+            icon,
+            container(
+                container(Space::new().width(8).height(8)).style(move |_: &Theme| {
+                    container::Style {
+                        background: Some(iced::Background::Color(warning)),
+                        border: iced::Border {
+                            radius: 4.0.into(),
+                            ..Default::default()
+                        },
+                        ..Default::default()
+                    }
+                })
+            )
+            .width(22)
+            .height(22)
+            .align_x(iced::alignment::Horizontal::Right)
+            .align_y(iced::alignment::Vertical::Top),
+        ]
+        .into()
+    } else {
+        icon.into()
+    };
+    let base = button(face)
+        .padding(2)
+        .width(Length::Shrink)
+        .style(|theme, status| {
+            let mut style = theme::button::bare(theme, status);
+            if matches!(status, iced::widget::button::Status::Hovered) {
+                style.background = Some(iced::Background::Color(
+                    iced::Color::from_rgba(1.0, 0.8, 0.0, 0.18),
+                ));
+                style.border.radius = 8.0.into();
+            }
+            style
+        })
+        .on_press(Message::OpenChatLogs);
+
+    let tip = config.scoutlink.t(if large { "m_chat_logs_large" } else { "m_chat_logs" });
+    iced::widget::tooltip(
+        base,
+        container(
+            text(tip)
+                .size(config.font.size.map_or(theme::TEXT_SIZE, f32::from) - 1.0)
+                .font_maybe(theme::font_style::primary(theme).map(font::get)),
         )
         .padding(4)
         .style(theme::container::tooltip),

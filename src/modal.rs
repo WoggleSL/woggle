@@ -16,6 +16,7 @@ pub mod prompt_before_open_url;
 pub mod reload_configuration_error;
 pub mod scoutlink;
 pub mod whois;
+pub mod chat_logs;
 
 #[derive(Debug)]
 pub enum Modal {
@@ -44,6 +45,7 @@ pub enum Modal {
     KeyringPassword(keyring_password::KeyringPassword),
     ScoutLink(scoutlink::Settings),
     Whois(whois::WhoisModal),
+    ChatLogs(chat_logs::ChatLogs),
 }
 
 #[derive(Debug, Clone)]
@@ -58,6 +60,7 @@ pub enum Message {
     ImagePreview(ImagePreview),
     KeyringPassword(keyring_password::Action),
     ScoutLink(scoutlink::Action),
+    ChatLogs(chat_logs::Action),
 }
 
 #[derive(Debug, Clone)]
@@ -140,6 +143,7 @@ impl Modal {
             Modal::KeyringPassword(_) => None,
             Modal::ScoutLink(_) => None,
             Modal::Whois(_) => None,
+            Modal::ChatLogs(_) => None,
         }
     }
 
@@ -239,6 +243,13 @@ impl Modal {
                     (Task::none(), None)
                 }
             }
+            Message::ChatLogs(action) => {
+                if let Modal::ChatLogs(logs) = self {
+                    logs.update(action)
+                } else {
+                    (Task::none(), None)
+                }
+            }
             Message::KeyringPassword(action) => {
                 if let Modal::KeyringPassword(keyring_password) = self {
                     keyring_password.update(action)
@@ -281,6 +292,7 @@ impl Modal {
             }
             Modal::ScoutLink(settings) => settings.view(font, theme),
             Modal::Whois(whois) => whois.view(theme),
+            Modal::ChatLogs(logs) => logs.view(theme),
         }
     }
 }

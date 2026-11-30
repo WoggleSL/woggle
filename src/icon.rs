@@ -114,12 +114,6 @@ pub fn logs<'a>() -> TextColorSvg<'a, Theme> {
     ))
 }
 
-pub fn menu<'a>() -> TextColorSvg<'a, Theme> {
-    text_color_svg(svg::Handle::from_memory(
-        include_bytes!("../assets/fontello/typicons-menu.svg").as_slice(),
-    ))
-}
-
 pub fn documentation<'a>() -> TextColorSvg<'a, Theme> {
     text_color_svg(svg::Handle::from_memory(
         include_bytes!("../assets/fontello/fontawesome-book.svg").as_slice(),

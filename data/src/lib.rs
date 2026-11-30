@@ -29,6 +29,7 @@ pub mod cache;
 pub mod capabilities;
 pub mod channel;
 pub mod channel_discovery;
+pub mod chatlog;
 pub mod client;
 pub mod command;
 mod compression;

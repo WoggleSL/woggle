@@ -1,0 +1,41 @@
+name: Sort flag lists
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "flags/*.txt"
+
+permissions:
+  contents: write
+
+jobs:
+  sort:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sort each list
+        run: |
+          cd flags
+          for f in *.txt; do
+            head_lines=$(grep '^#' "$f" || true)
+            body=$(grep -v '^#' "$f" | sed 's/[[:space:]]*$//' | grep -v '^$' | LC_ALL=C.UTF-8 sort -u || true)
+            {
+              [ -n "$head_lines" ] && printf '%s\n' "$head_lines"
+              [ -n "$body" ] && printf '%s\n' "$body"
+            } > "$f.tmp"
+            mv "$f.tmp" "$f"
+          done
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- flags; then
+            echo "Lists already sorted"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flags/*.txt
+          git commit -m "Sort flag lists"
+          git push
