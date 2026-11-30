@@ -848,6 +848,16 @@ impl Halloy {
 
                         Task::none()
                     }
+                    Some(dashboard::Event::OpenModeration) => {
+                        data::woggle_mod::want_peer_stats();
+                        self.modal = Some(Modal::Moderation(
+                            modal::moderation::Moderation::new(
+                                &self.config.scoutlink.language,
+                            ),
+                        ));
+
+                        Task::none()
+                    }
                     Some(dashboard::Event::OpenUpdate) => {
                         let (update, task) =
                             modal::update::Update::new(&self.config);

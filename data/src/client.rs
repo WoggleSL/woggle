@@ -1899,7 +1899,16 @@ impl Client {
                                     )
                                 {
                                     if let Some(p) = query.params {
-                                        crate::woggle_ctcp::record(&nick, p);
+                                        if crate::woggle_mod::is_command(p) {
+                                            crate::woggle_mod::handle(
+                                                &self.server.name.to_string(),
+                                                &nick,
+                                                p,
+                                                |_| false,
+                                            );
+                                        } else {
+                                            crate::woggle_ctcp::record(&nick, p);
+                                        }
                                     }
                                     return Ok(vec![]);
                                 }
@@ -2105,6 +2114,41 @@ impl Client {
                                             crate::woggle_ctcp::COMMAND,
                                         ) =>
                                     {
+                                        if let Some(p) = query.params
+                                            && crate::woggle_mod::is_command(p)
+                                        {
+                                            let sender = user.nickname().to_string();
+                                            let server =
+                                                self.server.name.to_string();
+                                            let sender_nick = user.nickname().clone();
+                                            let allowed = |channel: &str| {
+                                                self.chanmap
+                                                    .iter()
+                                                    .find(|(t, _)| {
+                                                        t.as_str()
+                                                            .eq_ignore_ascii_case(channel)
+                                                    })
+                                                    .and_then(|(_, c)| {
+                                                        c.users.get_by_nick(&sender_nick)
+                                                    })
+                                                    .is_some_and(|u| {
+                                                        crate::woggle_mod::sender_allowed(
+                                                            u.highest_access_level()
+                                                                >= crate::user::AccessLevel::HalfOp,
+                                                            false,
+                                                        )
+                                                    })
+                                            };
+                                            if p.trim().eq_ignore_ascii_case("STATS?")
+                                                && !self.user_channels(&sender_nick).is_empty()
+                                                && config::scoutlink::share_woggle(&server)
+                                            {
+                                                crate::woggle_mod::handle(&server, &sender, p, allowed);
+                                            } else if !p.trim().eq_ignore_ascii_case("STATS?") {
+                                                crate::woggle_mod::handle(&server, &sender, p, allowed);
+                                            }
+                                            return Ok(vec![]);
+                                        }
                                         if config::scoutlink::share_woggle(
                                             &self.server.name.to_string(),
                                         ) {
@@ -5605,6 +5649,128 @@ impl Client {
                     .into(),
                     TokenPriority::Low,
                 );
+            }
+        }
+
+        // Moderator coordination: persistent unbans, takeovers, broadcasts.
+        if self.registration_complete() {
+            let server = self.server.name.to_string();
+            let me = self.nickname().to_string();
+            let me_lc = me.to_lowercase();
+            crate::woggle_mod::set_own_nick(&server, &me);
+            let known: HashSet<String> = self
+                .woggle_nicks
+                .iter()
+                .chain(self.woggle_version.iter())
+                .map(|n| n.to_lowercase())
+                .collect();
+            let snapshot: HashMap<String, Vec<String>> = self
+                .chanmap
+                .iter()
+                .map(|(t, c)| {
+                    (
+                        t.as_str().to_lowercase(),
+                        c.users
+                            .iter()
+                            .filter(|u| {
+                                u.highest_access_level()
+                                    >= crate::user::AccessLevel::HalfOp
+                            })
+                            .map(|u| u.nickname().to_string())
+                            .collect(),
+                    )
+                })
+                .collect();
+            let ops_in = move |channel: &str, only_known: bool| -> Vec<String> {
+                snapshot
+                    .get(&channel.to_lowercase())
+                    .map(|nicks| {
+                        nicks
+                            .iter()
+                            .filter(|n| {
+                                let lc = n.to_lowercase();
+                                !only_known || lc == me_lc || known.contains(&lc)
+                            })
+                            .cloned()
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            };
+            let me_lc = me.to_lowercase();
+            let due = crate::woggle_mod::due(
+                &server,
+                &me,
+                crate::woggle_mod::now(),
+                |channel| ops_in(channel, true),
+            );
+            for d in due {
+                self.send(
+                    None,
+                    proto::command!("MODE", d.channel, "-b", d.mask).into(),
+                    TokenPriority::User,
+                );
+            }
+            let share = config::scoutlink::share_woggle(&server);
+            if share {
+                let wrap = |nick: String, params: String| {
+                    ctcp::query_message(
+                        &ctcp::Command::Unknown(
+                            crate::woggle_ctcp::COMMAND.to_string(),
+                        ),
+                        nick,
+                        Some(params),
+                    )
+                };
+                if let Some(out) = crate::woggle_mod::take_out(&server) {
+                    let targets: Vec<String> = ops_in(&out.channel, true)
+                        .into_iter()
+                        .filter(|n| n.to_lowercase() != me_lc)
+                        .take(12)
+                        .collect();
+                    for nick in targets {
+                        self.send(
+                            None,
+                            wrap(nick, out.params.clone()).into(),
+                            TokenPriority::Low,
+                        );
+                    }
+                }
+                for nick in crate::woggle_mod::take_stats_requests()
+                    .into_iter()
+                    .take(10)
+                {
+                    self.send(
+                        None,
+                        ctcp::response_message(
+                            &ctcp::Command::Unknown(
+                                crate::woggle_ctcp::COMMAND.to_string(),
+                            ),
+                            nick,
+                            Some(crate::woggle_mod::stats_params()),
+                        )
+                        .into(),
+                        TokenPriority::Low,
+                    );
+                }
+                if crate::woggle_mod::take_stats_ask() {
+                    let mut asked: HashSet<String> = HashSet::new();
+                    let channels: Vec<String> =
+                        self.chanmap.keys().map(|c| c.as_str().to_string()).collect();
+                    for channel in channels {
+                        for nick in ops_in(&channel, true) {
+                            if nick.to_lowercase() != me_lc
+                                && asked.len() < 20
+                                && asked.insert(nick.clone())
+                            {
+                                self.send(
+                                    None,
+                                    wrap(nick, "STATS?".to_string()).into(),
+                                    TokenPriority::Low,
+                                );
+                            }
+                        }
+                    }
+                }
             }
         }
 

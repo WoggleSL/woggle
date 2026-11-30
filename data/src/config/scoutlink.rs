@@ -285,6 +285,7 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "m_search" => ["Søk", "Søg", "Sök", "Search"],
         "m_highlights" => ["Markeringer", "Fremhævninger", "Markeringar", "Highlights"],
         "m_logs" => ["Programlogg", "Programlog", "Programlogg", "App log"],
+        "m_mods" => ["Moderasjon", "Moderation", "Moderering", "Moderation"],
         "m_woglog" => ["Woglog", "Woglog", "Woglog", "Woglog"],
         "m_woglog_tip" => ["Alt Woggle har gjort denne økta", "Alt Woggle har gjort i denne session", "Allt Woggle har gjort den här sessionen", "Everything Woggle has done this session"],
         "m_chat_logs" => ["Chatlogger", "Chatlogs", "Chattloggar", "Chat logs"],

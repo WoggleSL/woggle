@@ -104,6 +104,7 @@ pub enum Event {
     OpenScoutLinkSettings,
     OpenChatLogs,
     OpenUpdate,
+    OpenModeration,
     OpenChannelModes(data::Server, data::target::Channel),
     ConfigReloaded(Result<Config, config::Error>),
     ReloadThemes,
@@ -717,6 +718,9 @@ impl Dashboard {
                     }
                     sidebar::Event::OpenScoutLinkSettings => {
                         (Task::none(), Some(Event::OpenScoutLinkSettings))
+                    }
+                    sidebar::Event::OpenModeration => {
+                        (Task::none(), Some(Event::OpenModeration))
                     }
                     sidebar::Event::OpenChatLogs => {
                         (Task::none(), Some(Event::OpenChatLogs))
@@ -2007,11 +2011,45 @@ impl Dashboard {
         config: &Config,
         focused_window: &Option<iced::window::Id>,
     ) -> Task<Message> {
+        // A trailing timed unban goes into the persistent ban table.
+        let (lines, timed) = data::woggle_mod::extract_timed(lines);
+        let original = lines.clone();
+        if let Some((channel, mask, seconds)) = timed {
+            let server = buffer.as_server();
+            let owner = clients
+                .nickname(server)
+                .map(ToString::to_string)
+                .unwrap_or_default();
+            data::woggle_mod::register_ban(
+                &server.to_string(),
+                &channel,
+                &mask,
+                data::woggle_mod::now() + seconds,
+                &owner,
+            );
+        }
         let lines = if config.scoutlink.chanserv_all {
             data::config::scoutlink::via_chanserv(lines)
         } else {
             lines
         };
+        let (warns, kicks, bans, flags) =
+            data::woggle_mod::classify(&original, &lines);
+        data::woggle_mod::count(warns, kicks, bans, flags);
+        if let buffer::Upstream::Channel(server, channel) = &buffer {
+            for line in &original {
+                if let Some(nick) = line
+                    .split_once(" :KICK ")
+                    .and_then(|(_, rest)| rest.split_whitespace().nth(1))
+                {
+                    data::woggle_mod::release(
+                        &server.to_string(),
+                        channel.as_str(),
+                        nick,
+                    );
+                }
+            }
+        }
         let mut lines = VecDeque::from(lines);
 
         while let Some(line) = lines.pop_front() {
@@ -3233,6 +3271,9 @@ impl Dashboard {
                         ),
                         None,
                     )
+                }
+                command_bar::Woggle::Moderation => {
+                    (Task::none(), Some(Event::OpenModeration))
                 }
                 command_bar::Woggle::CheckUpdates => {
                     (Task::none(), Some(Event::OpenUpdate))

@@ -72,4 +72,5 @@ pub mod user;
 pub mod version;
 pub mod window;
 pub mod woggle_ctcp;
+pub mod woggle_mod;
 pub mod woggle_update;
