@@ -2007,6 +2007,11 @@ impl Dashboard {
         config: &Config,
         focused_window: &Option<iced::window::Id>,
     ) -> Task<Message> {
+        let lines = if config.scoutlink.chanserv_all {
+            data::config::scoutlink::via_chanserv(lines)
+        } else {
+            lines
+        };
         let mut lines = VecDeque::from(lines);
 
         while let Some(line) = lines.pop_front() {
@@ -2279,11 +2284,25 @@ impl Dashboard {
                             channel.clone(),
                         );
 
-                        let command = command::Irc::Mode(
-                            channel.to_string(),
-                            Some(mode),
-                            Some(vec![nick.to_string()]),
-                        );
+                        let command = match config
+                            .scoutlink
+                            .chanserv_all
+                            .then(|| {
+                                data::config::scoutlink::chanserv_access(
+                                    &mode,
+                                    &channel.to_string(),
+                                    &nick.to_string(),
+                                )
+                            })
+                            .flatten()
+                        {
+                            Some(text) => command::Irc::Raw(text),
+                            None => command::Irc::Mode(
+                                channel.to_string(),
+                                Some(mode),
+                                Some(vec![nick.to_string()]),
+                            ),
+                        };
                         let input = data::Input::from_command(buffer, command);
 
                         if let Some(encoded) = input.encoded() {

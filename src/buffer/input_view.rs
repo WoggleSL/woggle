@@ -60,6 +60,8 @@ pub enum FocusAction {
 }
 
 pub enum Event {
+    /// `/slban`: ban lines to run like the ScoutLink panel's ban.
+    RunCommands(Vec<String>),
     InputSent {
         open_buffers: Vec<(Target, BufferAction)>,
         was_join_command: bool,
@@ -1129,6 +1131,14 @@ impl State {
                     );
 
                     self.on_completion(buffer, storage, actions, true)
+                } else if let Some(lines) = slban_lines(
+                    self.input_content.text().trim(),
+                    buffer,
+                    clients,
+                    config,
+                ) {
+                    self.input_content = text_editor::Content::new();
+                    (Task::none(), Some(Event::RunCommands(lines)))
                 // IRCv3 draft/multiline forbids messages consisting
                 // entirely of blank lines, so we will take that as an
                 // IRC norm and require the same
@@ -3694,4 +3704,55 @@ mod tests {
             );
         }
     }
+}
+
+/// `/slban <nick> <minutes|perm> [reason]` in a channel: the same steps as the
+/// official ScoutLink scripts' timed ban: `+b *!ident@host`, ChanServ KICK,
+/// then `-b` after the given minutes (`perm` keeps the ban).
+fn slban_lines(
+    text: &str,
+    buffer: &Upstream,
+    clients: &client::Map,
+    config: &Config,
+) -> Option<Vec<String>> {
+    let rest = text.strip_prefix("/slban ")?;
+    let channel = buffer.as_channel()?;
+    let mut parts = rest.trim().splitn(3, ' ');
+    let nick = parts.next().filter(|n| !n.is_empty())?;
+    let minutes: u64 = match parts.next()?.to_lowercase().as_str() {
+        "perm" | "permanent" | "0" => 0,
+        value => value.parse().ok().filter(|m| *m > 0)?,
+    };
+    let rules = match config.scoutlink.language.as_str() {
+        "da" => "( Læs vores regler på www.scoutlink.net/rules )",
+        "sv" => "( Läs våra regler på www.scoutlink.net/rules )",
+        "en" => "( Read our rules at www.scoutlink.net/rules )",
+        _ => "( Les reglene våre på www.scoutlink.net/rules )",
+    };
+    let reason = match parts.next().map(str::trim).filter(|r| !r.is_empty()) {
+        Some(reason) => format!("{reason} {rules}"),
+        None => rules.to_string(),
+    };
+    let user = clients
+        .get_channel_users(buffer.as_server(), channel)
+        .and_then(|users| {
+            users
+                .iter()
+                .find(|u| u.nickname().to_string().eq_ignore_ascii_case(nick))
+        });
+    let mask = match user.map(|u| (u.username(), u.hostname())) {
+        Some((Some(ident), Some(host))) => format!("*!{ident}@{host}"),
+        Some((None, Some(host))) => format!("*!*@{host}"),
+        _ => format!("{nick}!*@*"),
+    };
+    let mut lines = vec![
+        format!("/mode {channel} +b {mask}"),
+        format!("/raw PRIVMSG ChanServ :KICK {channel} {nick} {reason}"),
+    ];
+    if minutes > 0 {
+        lines.push(format!("/delay {}", minutes * 60));
+        lines.push(format!("/mode {channel} -b {mask}"));
+    }
+    log::info!(target: "woggle", "slban: {nick} i {channel}, {mask}, {minutes} min");
+    Some(lines)
 }

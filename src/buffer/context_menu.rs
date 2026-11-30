@@ -1701,9 +1701,15 @@ fn panel_lines(
 ) -> Vec<String> {
     let nick = user.nickname().to_string();
     let host = user.hostname().map(ToString::to_string);
-    let mask = host
+    // Same masks as the official ScoutLink scripts: a normal ban is
+    // *!ident@host, the "whole address" variant is *!*@host.
+    let mask_host = host
         .as_ref()
         .map_or_else(|| format!("{nick}!*@*"), |host| format!("*!*@{host}"));
+    let mask = match (user.username(), host.as_ref()) {
+        (Some(ident), Some(host)) => format!("*!{ident}@{host}"),
+        _ => mask_host.clone(),
+    };
     let host = host.unwrap_or_else(|| "*".to_string());
 
     lines
@@ -1711,6 +1717,7 @@ fn panel_lines(
         .map(|line| {
             line.replace("$nick", &nick)
                 .replace("$channel", channel.as_str())
+                .replace("$mask_host", &mask_host)
                 .replace("$mask", &mask)
                 .replace("$host", &host)
         })

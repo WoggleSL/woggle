@@ -615,6 +615,7 @@ impl Config {
             .unwrap_or_default();
 
         scoutlink::set_woggle_share(&scoutlink);
+        crate::ntfy::configure(&scoutlink.ntfy);
         crate::flags::reload(
             &Self::config_dir(),
             scoutlink.flags.enabled,

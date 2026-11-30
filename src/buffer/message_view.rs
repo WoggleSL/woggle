@@ -1757,10 +1757,13 @@ impl<'a> ChannelQueryLayout<'a> {
             );
         }
         let tint = color_of(flags.max_severity());
+        // Wrapping rows: tags drop to the next line instead of running under
+        // the nick list when the pane is narrow.
         container(
-            row![element, tags]
+            row![element, tags.spacing(6).wrap()]
                 .spacing(6)
-                .align_y(alignment::Vertical::Center),
+                .align_y(alignment::Vertical::Center)
+                .wrap(),
         )
         .style(move |_: &Theme| container::Style {
             background: Some(iced::Background::Color(Color { a: 0.12, ..tint })),

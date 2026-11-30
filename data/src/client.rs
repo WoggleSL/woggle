@@ -4548,6 +4548,7 @@ impl Client {
         buffers_context: &dyn BuffersContext,
         config: &config::Config,
     ) -> Option<message::MessageWithContext> {
+        let is_notice = matches!(message.0.command, Command::NOTICE(_, _));
         let message_with_context = message::Message::received(
             message,
             self.nickname().as_nickref(),
@@ -4567,6 +4568,7 @@ impl Client {
 
         let message_with_context = message_with_context.map(|mut m| {
             self.note_flagged(&mut m.inner);
+            self.note_ntfy(&m.inner, is_notice);
             m
         });
 
@@ -4576,6 +4578,49 @@ impl Client {
             message_with_context
                 .map(message::MessageWithContext::with_notification_prohibited)
         }
+    }
+
+    /// Pushes moderation notifications to the user's ntfy topic. Channel
+    /// messages only, never notices, queries or server buffers.
+    fn note_ntfy(&self, message: &message::Message, is_notice: bool) {
+        if is_notice || message.is_ours() || message.is_echo() {
+            return;
+        }
+        let user = match &message.source {
+            message::Source::User(user)
+            | message::Source::Action(Some(user)) => user,
+            _ => return,
+        };
+        let message::Target::Channel { channel } = &message.target else {
+            return;
+        };
+        // Skip replayed history.
+        if message
+            .server_time()
+            .is_some_and(|t| (Utc::now() - t).num_seconds() > 120)
+        {
+            return;
+        }
+        let text = message.text();
+        let flags = if crate::flags::is_exempt(user) {
+            None
+        } else {
+            crate::flags::check(&text, Some(channel.as_normalized_str()))
+        };
+        let mention = matches!(&message.content, message::Content::Fragments(f)
+            if f.iter().any(|f| matches!(f, message::Fragment::HighlightNick(_, _))));
+        let modes = self
+            .chanmap
+            .get(channel)
+            .and_then(|c| c.mode.as_deref());
+        crate::ntfy::message(
+            Some(channel.as_str()),
+            user.nickname().as_str(),
+            &text,
+            modes,
+            flags.as_ref(),
+            mention,
+        );
     }
 
     /// Counts unread flagged messages per buffer for the sidebar.
