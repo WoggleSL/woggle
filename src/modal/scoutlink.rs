@@ -32,6 +32,7 @@ pub enum Toggle {
     NicklistGroups,
     SidebarSections,
     ShowWoggle,
+    ShowColours,
     FlagsEnabled,
     AutoReply,
     ExemptOps,
@@ -43,6 +44,7 @@ pub enum Toggle {
 pub enum Action {
     Tab(Tab),
     Language(String),
+    NameColour(String),
     Toggle(Toggle, bool),
     Servers(String),
     Exempt(String),
@@ -55,6 +57,11 @@ pub enum Action {
     FlagListLanguage(String),
     FlagEntry(usize, String),
     FlagMeaning(usize, String),
+    FlagSeverity(usize, u8),
+    FlagChanLang(String, String),
+    FlagChanNew(String),
+    FlagChanAdd,
+    FlagChanRemove(String),
     FlagNew(String),
     FlagAdd,
     FlagRemove(usize),
@@ -91,6 +98,7 @@ pub struct Settings {
     flag_language: String,
     flag_list: Vec<data::flags::Entry>,
     flag_new: String,
+    flag_chan_new: String,
     /// Lists edited in this window, written on save.
     flag_edits: std::collections::BTreeMap<(usize, String), Vec<data::flags::Entry>>,
     extra: Extra,
@@ -127,6 +135,7 @@ impl Settings {
             flag_language: draft.flags.languages.first().cloned().unwrap_or_else(|| "no".to_string()),
             flag_list: Vec::new(),
             flag_new: String::new(),
+            flag_chan_new: String::new(),
             flag_edits: std::collections::BTreeMap::new(),
             themes: Extra::themes(&path),
             original_extra: extra.clone(),
@@ -198,12 +207,14 @@ impl Settings {
                 }
             }
             Action::Language(language) => self.draft.language = language,
+            Action::NameColour(value) => self.draft.name_colour = value,
             Action::Toggle(which, on) => match which {
                 Toggle::Panel => self.draft.panel = on,
                 Toggle::OnlyWhenOp => self.draft.only_when_op = on,
                 Toggle::NicklistGroups => self.draft.nicklist_groups = on,
                 Toggle::SidebarSections => self.draft.sidebar_sections = on,
                 Toggle::ShowWoggle => self.draft.show_woggle = on,
+                Toggle::ShowColours => self.draft.show_woggle_colours = on,
                 Toggle::FlagsEnabled => self.draft.flags.enabled = on,
                 Toggle::AutoReply => a.enabled = on,
                 Toggle::ExemptOps => a.exempt_ops = on,
@@ -246,21 +257,65 @@ impl Settings {
             }
             Action::FlagEntry(i, v) => {
                 if let Some(e) = self.flag_list.get_mut(i) {
-                    e.0 = v;
+                    e.word = v;
                 }
                 self.store_flag_list();
             }
             Action::FlagMeaning(i, v) => {
                 if let Some(e) = self.flag_list.get_mut(i) {
-                    e.1 = v;
+                    e.meaning = v;
                 }
                 self.store_flag_list();
+            }
+            Action::FlagSeverity(i, n) => {
+                let default = data::flags::category_severity(
+                    data::flags::CATEGORIES[self.flag_category],
+                );
+                if let Some(e) = self.flag_list.get_mut(i) {
+                    e.severity = if n == default { 0 } else { n };
+                }
+                self.store_flag_list();
+            }
+            Action::FlagChanLang(channel, code) => {
+                let langs = self
+                    .draft
+                    .flags
+                    .channels
+                    .entry(channel)
+                    .or_default();
+                if let Some(i) = langs.iter().position(|c| *c == code) {
+                    langs.remove(i);
+                } else {
+                    langs.push(code);
+                }
+            }
+            Action::FlagChanNew(v) => self.flag_chan_new = v,
+            Action::FlagChanAdd => {
+                let name = self.flag_chan_new.trim().to_lowercase();
+                if !name.is_empty() {
+                    let name = if name.starts_with(['#', '&', '+', '!']) {
+                        name
+                    } else {
+                        format!("#{name}")
+                    };
+                    self.draft.flags.channels.entry(name).or_default();
+                    self.flag_chan_new.clear();
+                }
+            }
+            Action::FlagChanRemove(channel) => {
+                self.draft.flags.channels.remove(&channel);
             }
             Action::FlagNew(v) => self.flag_new = v,
             Action::FlagAdd => {
                 let v = self.flag_new.trim().to_lowercase();
                 if !v.is_empty() {
-                    self.flag_list.insert(0, (v, String::new()));
+                    self.flag_list.insert(
+                        0,
+                        data::flags::Entry {
+                            word: v,
+                            ..Default::default()
+                        },
+                    );
                     self.flag_new.clear();
                     self.store_flag_list();
                 }
@@ -511,7 +566,14 @@ impl Settings {
                     .flag_edits
                     .contains_key(&(self.flag_category, self.flag_language.clone()));
                 let mut entries = column![].spacing(4);
-                for (i, (entry, meaning)) in self.flag_list.iter().enumerate() {
+                let default_severity = data::flags::category_severity(cat);
+                for (i, item) in self.flag_list.iter().enumerate() {
+                    let (entry, meaning) = (&item.word, &item.meaning);
+                    let effective = if item.severity == 0 {
+                        default_severity
+                    } else {
+                        item.severity
+                    };
                     entries = entries.push(
                         row![
                             text_input("", entry)
@@ -522,6 +584,27 @@ impl Settings {
                                 .on_input(move |v| msg(Action::FlagMeaning(i, v)))
                                 .padding(4)
                                 .width(Length::FillPortion(4)),
+                            row((1..=3u8).map(|n| {
+                                let (r, g, b) = data::flags::severity_rgb(n);
+                                let color = iced::Color::from_rgb8(r, g, b);
+                                let selected = effective == n;
+                                button(text(n.to_string()).size(small))
+                                    .padding([3, 7])
+                                    .style(move |theme, status| {
+                                        if selected {
+                                            theme::button::tinted_selected(
+                                                theme, status, color,
+                                            )
+                                        } else {
+                                            theme::button::tinted(
+                                                theme, status, color,
+                                            )
+                                        }
+                                    })
+                                    .on_press(msg(Action::FlagSeverity(i, n)))
+                                    .into()
+                            }))
+                            .spacing(2),
                             button(text("✕").size(small))
                                 .padding([3, 8])
                                 .style(|theme, status| {
@@ -533,6 +616,47 @@ impl Settings {
                         .align_y(Alignment::Center),
                     );
                 }
+                let mut chan_rows = column![].spacing(4);
+                for (channel, allowed) in &self.draft.flags.channels {
+                    let mut r = row![
+                        text(channel.clone()).size(small).width(110)
+                    ]
+                    .spacing(6)
+                    .align_y(Alignment::Center);
+                    for (code, _) in LANGUAGES {
+                        let c = channel.clone();
+                        r = r.push(chip(
+                            code.to_uppercase(),
+                            allowed.iter().any(|a| a == code),
+                            Action::FlagChanLang(c, code.to_string()),
+                        ));
+                    }
+                    r = r.push(
+                        button(text("✕").size(small))
+                            .padding([3, 8])
+                            .style(|theme, status| {
+                                theme::button::secondary(theme, status, false)
+                            })
+                            .on_press(msg(Action::FlagChanRemove(
+                                channel.clone(),
+                            ))),
+                    );
+                    chan_rows = chan_rows.push(r);
+                }
+                let chan_add = row![
+                    text_input("#norge", &self.flag_chan_new)
+                        .on_input(move |v| msg(Action::FlagChanNew(v)))
+                        .on_submit(msg(Action::FlagChanAdd))
+                        .padding(5)
+                        .width(Length::Fill),
+                    button(text(self.t("flags_add")))
+                        .padding([5, 14])
+                        .style(|theme, status| {
+                            theme::button::secondary(theme, status, false)
+                        })
+                        .on_press(msg(Action::FlagChanAdd)),
+                ]
+                .spacing(6);
                 column![
                     toggle(
                         self.draft.flags.enabled,
@@ -543,6 +667,10 @@ impl Settings {
                     Space::new().height(6),
                     label(self.t("flags_languages")),
                     langs.wrap().vertical_spacing(6),
+                    Space::new().height(6),
+                    label(self.t("flags_channels")),
+                    chan_rows,
+                    chan_add,
                     Space::new().height(6),
                     label(self.t("flags_categories")),
                     cats.wrap().vertical_spacing(6),
@@ -675,6 +803,70 @@ impl Settings {
                     text(self.t("show_woggle_hint"))
                         .size(12)
                         .style(theme::text::secondary),
+                    Space::new().height(6),
+                    label(data::woggle_ctcp::tr(&self.draft.language, "name_colour")),
+                    {
+                        let lang = self.draft.language.clone();
+                        let current = data::woggle_ctcp::normalize_hex(
+                            &self.draft.name_colour,
+                        );
+                        let mut swatches = row![].spacing(4).align_y(
+                            iced::Alignment::Center,
+                        );
+                        for hex in data::woggle_ctcp::SWATCHES {
+                            let [r, g, b] =
+                                data::woggle_ctcp::parse_rgb(hex).unwrap_or_default();
+                            let selected = current.as_deref() == Some(hex);
+                            swatches = swatches.push(
+                                button(Space::new().width(16).height(16))
+                                    .padding(2)
+                                    .style(move |_: &Theme, _| button::Style {
+                                        background: Some(
+                                            iced::Color::from_rgb8(r, g, b).into(),
+                                        ),
+                                        border: iced::Border {
+                                            color: iced::Color::WHITE,
+                                            width: if selected { 2.0 } else { 0.0 },
+                                            radius: 8.0.into(),
+                                        },
+                                        ..Default::default()
+                                    })
+                                    .on_press(msg(Action::NameColour(
+                                        hex.to_string(),
+                                    ))),
+                            );
+                        }
+                        swatches = swatches
+                            .push(
+                                text_input("#rrggbb", &self.draft.name_colour)
+                                    .on_input(move |v| msg(Action::NameColour(v)))
+                                    .padding(4)
+                                    .width(90),
+                            )
+                            .push(
+                                button(text(data::woggle_ctcp::tr(&lang, "no_colour")))
+                                    .padding([4, 8])
+                                    .style(move |theme, status| {
+                                        theme::button::secondary(
+                                            theme,
+                                            status,
+                                            current.is_none(),
+                                        )
+                                    })
+                                    .on_press(msg(Action::NameColour(
+                                        String::new(),
+                                    ))),
+                            );
+                        swatches
+                    },
+                    text(data::woggle_ctcp::tr(&self.draft.language, "name_colour_hint"))
+                        .size(12)
+                        .style(theme::text::secondary),
+                    toggle(
+                        self.draft.show_woggle_colours,
+                        Toggle::ShowColours,
+                        data::woggle_ctcp::tr(&self.draft.language, "show_colours"),
+                    ),
                     Space::new().height(6),
                     label(self.t("theme_dark")),
                     theme_row(&self.extra.theme_dark, true),

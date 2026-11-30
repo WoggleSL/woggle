@@ -293,9 +293,10 @@ fn message_content_impl<'a, T: Copy + 'a, M: 'a + std::clone::Clone>(
                                         user.clone(),
                                     ))
                             }
-                            data::message::Fragment::Flagged(text) => {
-                                let magenta =
-                                    iced::Color::from_rgb8(0xcc, 0x00, 0x66);
+                            data::message::Fragment::Flagged(text, severity) => {
+                                let (r, g, b) =
+                                    data::flags::severity_rgb(*severity);
+                                let magenta = iced::Color::from_rgb8(r, g, b);
                                 span(text.as_str())
                                     .font_maybe(
                                         theme

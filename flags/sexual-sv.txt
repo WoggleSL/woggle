@@ -1,23 +1,23 @@
 # sexual (sv) – one entry per line, sorted automatically
-analsex # anal sex
-avsugning # oral sex
+analsex # anal sex !3
+avsugning # oral sex !3
 bröst # breasts
 dildo # sex toy
 fitt # vagina (vulgar)
-ha sex # have sex
-knull # sex (vulgar)
-knulla # to have sex (vulgar)
-knullar # has sex (vulgar)
+ha sex # have sex !3
+knull # sex (vulgar) !3
+knulla # to have sex (vulgar) !3
+knullar # has sex (vulgar) !3
 kåt # horny
 kåta # horny (plural)
-ligga med # sleep with / have sex
+ligga med # sleep with / have sex !3
 nakenbild # nude photo
 nakenbilder # nude photos
 nakenselfie # nude selfie
 nudes # nude photos
 onanera # to masturbate
 onani # masturbation
-oralsex # oral sex
+oralsex # oral sex !3
 pikbilder # photos of a penis
 porno # porn
 porr # porn (slang)
@@ -29,13 +29,13 @@ sex # sex
 sexbilder # sex photos
 sexchat # sexual chat
 sexting # sexting
-skicka nakenbilder # send nude photos
+skicka nakenbilder # send nude photos !3
 snopp # penis
 snoppbild # photo of a penis
 snoppen # the penis
 strip # strip
 strippa # to strip
-suga # to suck (sexual)
+suga # to suck (sexual) !3
 tuttar # breasts (slang)
 vibrator # vibrator (sex toy)
 xxx # porn (adult content)

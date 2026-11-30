@@ -1,44 +1,44 @@
 # sexual (en) – one entry per line, sorted automatically
-anal
-anal sex
-blowjob # oral sex
+anal !3
+anal sex !3
+blowjob # oral sex !3
 boob
 boobs
 cum # semen / to climax
 cumshot # semen shot (porn term)
-dick pic # photo of a penis
-dick pics # photos of a penis
-dickpic # photo of a penis
+dick pic # photo of a penis !3
+dick pics # photos of a penis !3
+dickpic # photo of a penis !3
 dildo
 dirty pics # sexual photos
 erection # erection
 fap # masturbate (slang)
 fapping # masturbating (slang)
-handjob # hand job (sex act)
+handjob # hand job (sex act) !3
 hentai # anime porn
 horny # sexually aroused
 jerk off # masturbate (vulgar)
 jerking # masturbating (vulgar)
 masturbate
 masturbation
-naked pics
-naked pictures
+naked pics !3
+naked pictures !3
 nipples
 nsfw # not safe for work (adult)
 nude
 nudes
 onlyfans # adult content subscription site
-oral sex
+oral sex !3
 orgasm
 porn
 porno
 porns
-pussy pic # photo of genitals
-send nudes
+pussy pic # photo of genitals !3
+send nudes !3
 sex
 sex chat
 sext # sexual message (slang)
-sext me # send me sexual messages
+sext me # send me sexual messages !3
 sexting
 sexy pics # sexual photos
 strip

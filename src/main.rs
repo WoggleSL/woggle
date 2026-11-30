@@ -814,6 +814,38 @@ impl Halloy {
 
                         Task::none()
                     }
+                    Some(dashboard::Event::OpenChannelModes(server, channel)) => {
+                        let current = self
+                            .clients
+                            .get_channel_mode(&server, &channel)
+                            .cloned();
+                        if current.is_none() {
+                            self.clients.send(
+                                &server,
+                                data::woggle_update::mode_request(&channel),
+                                TokenPriority::High,
+                            );
+                        }
+                        let isupport = self.clients.get_isupport_ref(&server);
+                        let advertised = data::woggle_update::advertised_chanmodes(
+                            isupport,
+                        );
+                        let limit =
+                            data::isupport::get_mode_limit_or_default(isupport);
+                        self.modal =
+                            Some(Modal::ChannelModes(
+                                modal::channel_modes::ChannelModes::new(
+                                    &self.config.scoutlink.language,
+                                    server,
+                                    channel.to_string(),
+                                    current.as_deref(),
+                                    advertised.as_deref(),
+                                    limit,
+                                ),
+                            ));
+
+                        Task::none()
+                    }
                     Some(dashboard::Event::OpenUpdate) => {
                         let (update, task) =
                             modal::update::Update::new(&self.config);
@@ -1264,6 +1296,16 @@ impl Halloy {
 
                 if let Some(event) = event {
                     match event {
+                        modal::Event::SendModes { server, lines } => {
+                            for params in lines {
+                                self.clients.send(
+                                    &server,
+                                    data::woggle_update::mode_command(params),
+                                    TokenPriority::High,
+                                );
+                            }
+                            self.modal = None;
+                        }
                         modal::Event::Quit => {
                             return self.exit();
                         }

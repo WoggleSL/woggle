@@ -13,60 +13,60 @@ fanden også # damn it too
 fanden tage # damn it (swear)
 fandens # damned (adj.)
 fandme # damn it (swear)
-fisse # cunt (vulgar)
-fissehoved # cunt head (insult)
-fissehoveder # cunt heads (insult)
-fissen # the cunt (vulgar)
+fisse # cunt (vulgar) !2
+fissehoved # cunt head (insult) !2
+fissehoveder # cunt heads (insult) !2
+fissen # the cunt (vulgar) !2
 for fanden # for the devil's sake
 for helvede # for hell's sake
 for pokker # for crying out loud
 forbandede # damned (plural)
 forbandet # damned (adj.)
 forpulet # fucked up / damned
-fuck # fuck
-fuck dig # fuck you
-fuck mig # fuck me
+fuck # fuck !2
+fuck dig # fuck you !2
+fuck mig # fuck me !2
 fuck off # fuck off
-fucker # fucker
-fucking # fucking
+fucker # fucker !2
+fucking # fucking !2
 fuk # fuck (spelling variant)
 helvede # hell
 helvedes # hell's (swear)
-hor # whore (short)
-hore # whore
-horer # whores
-horeunge # whore child (insult)
-kiks # vagina slang (sexual)
-kneppe # fuck (vulgar)
-kneppe dig # fuck you
-kneppe mig # fuck me
-kneppen # the fuck (vulgar)
-knepper # fucker (vulgar)
-knepperen # the fucker (vulgar)
-kneppet # fucked (vulgar)
+hor # whore (short) !2
+hore # whore !2
+horer # whores !2
+horeunge # whore child (insult) !2
+kiks # vagina slang (sexual) !2
+kneppe # fuck (vulgar) !2
+kneppe dig # fuck you !2
+kneppe mig # fuck me !2
+kneppen # the fuck (vulgar) !2
+knepper # fucker (vulgar) !2
+knepperen # the fucker (vulgar) !2
+kneppet # fucked (vulgar) !2
 kraftedeme # damn it (mild swear)
 kraftedme # damn it (mild swear)
-kuksuger # cocksucker (insult)
-kusse # cunt (vulgar)
-kusseme # damn it (vulgar)
-kælling # bitch (insult)
-kællingen # the bitch
-kællinger # bitches
+kuksuger # cocksucker (insult) !2
+kusse # cunt (vulgar) !2
+kusseme # damn it (vulgar) !2
+kælling # bitch (insult) !2
+kællingen # the bitch !2
+kællinger # bitches !2
 lort # shit
 lorte # shit (variant)
 lorteagtig # shitty (adj.)
 lortedreng # shit boy (insult)
 lortehoved # shit head (insult)
-luder # slut
-moderfucker # motherfucker (spelling variant)
-motherfucker # motherfucker
+luder # slut !2
+moderfucker # motherfucker (spelling variant) !2
+motherfucker # motherfucker !2
 møg # filth / shit
 møgforbandet # damned filth
 møgsvin # filthy pig (insult)
 møgunge # filthy brat (insult)
-pik # dick (vulgar)
-pikhoved # dick head (vulgar)
-pikken # the dick (vulgar)
+pik # dick (vulgar) !2
+pikhoved # dick head (vulgar) !2
+pikken # the dick (vulgar) !2
 pis # piss
 piss # piss
 pisse # pee / piss
@@ -83,7 +83,7 @@ satan # satan / damn
 satans # satan's (swear)
 sgu # for sure / damn (mild)
 shit # shit (English)
-shitfucker # shit fucker (insult)
+shitfucker # shit fucker (insult) !2
 shitte # shit (variant)
 shitty # shitty
 skid # shit (mild)

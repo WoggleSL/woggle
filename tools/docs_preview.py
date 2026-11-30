@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PORT = 6769
 # Extra folder with design candidates (logos etc.) shown on the review page.
 CANDIDATES = Path(os.environ.get("WOGGLE_REVIEW_DIR", "") or ROOT / "docs" / "candidates")
-ICONS = ["scoutlink-cog.svg", "scoutlink-bolt.svg", "woggle-logs.svg", "woggle-menu.svg", "woggle-badge.svg"]
+ICONS = ["scoutlink-cog.svg", "scoutlink-bolt.svg", "woggle-logs.svg", "woggle-menu.svg", "woggle-badge.svg", "woggle-flag.svg", "woggle-shield.svg"]
 
 
 def files():

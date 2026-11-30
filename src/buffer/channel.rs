@@ -796,7 +796,10 @@ mod nick_list {
             13.0;
         let woggle_tip = config.scoutlink.t("woggle_user");
         let row_for = |user: &'a User, user_display: UserDisplay| -> Element<'a, Message> {
-            let marked = clients.is_woggle(server, user.nickname().as_str());
+            let marked = clients.is_woggle(server, user.nickname().as_str())
+                || (config.scoutlink.show_woggle
+                    && config.scoutlink.applies_to(&server.name)
+                    && our_user.is_some_and(|u| u.nickname() == user.nickname()));
             let element = context_menu::user(
                 user_display.into_element(
                     user,

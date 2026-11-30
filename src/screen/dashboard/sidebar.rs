@@ -65,6 +65,8 @@ pub enum Message {
     SetServerVisibility(Server, SidebarVisibility),
     OpenScoutLinkSettings,
     OpenChatLogs,
+    OpenWoglog,
+    OpenLogsPlain,
     ToggleScoutLinkSection(Server, bool),
 }
 
@@ -484,6 +486,20 @@ impl Sidebar {
                 (Task::none(), Some(Event::OpenScoutLinkSettings))
             }
             Message::OpenChatLogs => (Task::none(), Some(Event::OpenChatLogs)),
+            Message::OpenWoglog => {
+                data::log::set_woglog_view(true);
+                (
+                    Task::none(),
+                    Some(Event::Replace(buffer::Internal::Logs.into())),
+                )
+            }
+            Message::OpenLogsPlain => {
+                data::log::set_woglog_view(false);
+                (
+                    Task::none(),
+                    Some(Event::Replace(buffer::Internal::Logs.into())),
+                )
+            }
             Message::ToggleScoutLinkSection(server, users) => {
                 let key = (server, users);
                 if !self.scoutlink_folded.remove(&key) {
@@ -800,7 +816,7 @@ impl Sidebar {
                             } else {
                                 theme::text::primary
                             }),
-                            Message::Replace(buffer::Internal::Logs.into()),
+                            Message::OpenLogsPlain,
                         ),
                         Menu::ThemeEditor => context_button(
                             text(config.scoutlink.t("m_theme")),
@@ -839,6 +855,12 @@ impl Sidebar {
                             None,
                             icon::logs(),
                             Message::OpenChatLogs,
+                        ),
+                        Menu::Woglog => context_button(
+                            text(config.scoutlink.t("m_woglog")),
+                            None,
+                            icon::logs(),
+                            Message::OpenWoglog,
                         ),
                         Menu::ScoutLinkSettings => context_button(
                             text(config.scoutlink.t("m_settings")),
@@ -1380,6 +1402,7 @@ impl InternalBufferSidebarData {
 enum Menu {
     ScoutLinkSettings,
     ChatLogs,
+    Woglog,
     RefreshConfig,
     ConfigEditor,
     CommandBar,
@@ -1417,6 +1440,7 @@ impl Menu {
             list.push(Self::Highlights);
         }
         list.push(Self::ChatLogs);
+        list.push(Self::Woglog);
         if shown(InternalBuffer::Logs) {
             list.push(Self::Logs);
         }
@@ -2073,11 +2097,22 @@ fn upstream_buffer_button<'a>(
         && config.scoutlink.applies_to(&buffer.as_server().name)
     {
         let size = config.font.size.map_or(theme::TEXT_SIZE, f32::from) - 1.0;
+        let (r, g, b) = data::flags::severity_rgb(3);
+        let color = iced::Color::from_rgb8(r, g, b);
         content = content.push(
             container(
-                text(format!("\u{2691}{}", indicators.flags))
-                    .size(size)
-                    .color(iced::Color::from_rgb8(0xcc, 0x00, 0x66)),
+                row![
+                    crate::icon::flag().width(12).height(12).style(
+                        move |_: &Theme| iced::widget::text::Style {
+                            color: Some(color),
+                        }
+                    ),
+                    text(indicators.flags.to_string())
+                        .size(size)
+                        .color(color),
+                ]
+                .spacing(2)
+                .align_y(iced::Alignment::Center),
             )
             .padding(Padding::default().left(6)),
         );

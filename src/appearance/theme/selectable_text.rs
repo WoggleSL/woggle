@@ -157,6 +157,20 @@ pub fn nickname(
         .buffer
         .nickname
         .color_override(user.nickname().as_str())
+        .or_else(|| {
+            let hex = data::woggle_ctcp::colour_for(user.nickname().as_str())?;
+            let rgb = data::woggle_ctcp::parse_rgb(&hex)?;
+            let bg = theme.styles().buffer.background;
+            let [r, g, b] = data::woggle_ctcp::ensure_contrast(
+                [
+                    f32::from(rgb[0]) / 255.0,
+                    f32::from(rgb[1]) / 255.0,
+                    f32::from(rgb[2]) / 255.0,
+                ],
+                [bg.r, bg.g, bg.b],
+            );
+            Some(Color::from_rgb(r, g, b))
+        })
         .or(metadata_color);
     let color = text::nickname(
         theme,

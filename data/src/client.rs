@@ -25,7 +25,7 @@ use crate::capabilities::{
     multiline_encoded,
 };
 use crate::command::Irc;
-use crate::environment::{SOURCE_WEBSITE, VERSION};
+use crate::environment::SOURCE_WEBSITE;
 use crate::features::{Features, VersionRequest};
 use crate::history::reroute::RerouteRules;
 use crate::history::{self, ReadMarker, storage};
@@ -146,6 +146,8 @@ pub struct Whois {
     pub channels: Vec<String>,
     pub server: String,
     pub server_info: String,
+    /// Config name of the connection this was asked on.
+    pub network: String,
     pub ircop: bool,
     pub idle_secs: Option<u64>,
     pub signon: Option<i64>,
@@ -230,6 +232,13 @@ pub struct Client {
     woggle_nicks: HashSet<String>,
     /// Lowercased nicks whose CTCP VERSION reply named Woggle.
     woggle_version: HashSet<String>,
+    /// (lowercased nick, is VERSION) of automatic CTCP requests in flight.
+    auto_ctcp: HashSet<(String, bool)>,
+    /// Lowercased nicks already sent a CTCP WOGGLE
+    woggle_asked: HashSet<String>,
+    /// Last own-info generation pushed, and nicks still to push to
+    woggle_push_seen: u64,
+    woggle_push_queue: Vec<String>,
     whois_pending: HashMap<String, std::time::Instant>,
     whois_acc: HashMap<String, Whois>,
 }
@@ -297,6 +306,10 @@ impl Client {
             ctcp_origin: HashMap::new(),
             woggle_nicks: HashSet::new(),
             woggle_version: HashSet::new(),
+            auto_ctcp: HashSet::new(),
+            woggle_asked: HashSet::new(),
+            woggle_push_seen: crate::woggle_ctcp::generation(),
+            woggle_push_queue: Vec::new(),
             whois_pending: HashMap::new(),
             whois_acc: HashMap::new(),
             resolved_netid: None,
@@ -1283,6 +1296,7 @@ impl Client {
                         user: arg(2),
                         host: arg(3),
                         realname: arg(5),
+                        network: self.server.name.to_string(),
                         ..Whois::default()
                     },
                 );
@@ -1878,6 +1892,57 @@ impl Client {
                                     .map(|(channel, _)| channel);
 
                                 let nick = user.nickname().to_string();
+                                if let ctcp::Command::Unknown(name) =
+                                    &query.command
+                                    && name.eq_ignore_ascii_case(
+                                        crate::woggle_ctcp::COMMAND,
+                                    )
+                                {
+                                    if let Some(p) = query.params {
+                                        crate::woggle_ctcp::record(&nick, p);
+                                    }
+                                    return Ok(vec![]);
+                                }
+                                // Answers to automatic requests are not shown.
+                                let is_version = matches!(
+                                    query.command,
+                                    ctcp::Command::Version
+                                );
+                                if (is_version
+                                    || matches!(
+                                        query.command,
+                                        ctcp::Command::Time
+                                    ))
+                                    && origin.is_none()
+                                    && self
+                                        .auto_ctcp
+                                        .remove(&(nick.to_lowercase(), is_version))
+                                {
+                                    if let Some(p) = query.params {
+                                        log::info!(
+                                            target: "woggle",
+                                            "Svar fra {nick}: {p}"
+                                        );
+                                        crate::ctcp_cache::record(
+                                            &self.server.name,
+                                            &nick,
+                                            is_version,
+                                            p,
+                                        );
+                                        if is_version
+                                            && p.to_lowercase().contains("woggle")
+                                            && self
+                                                .woggle_version
+                                                .insert(nick.to_lowercase())
+                                        {
+                                            log::info!(
+                                                target: "woggle",
+                                                "Woggle-bruker oppdaget: {nick}"
+                                            );
+                                        }
+                                    }
+                                    return Ok(vec![]);
+                                }
                                 if matches!(
                                     query.command,
                                     ctcp::Command::Version
@@ -2005,7 +2070,8 @@ impl Client {
                                                     &query.command,
                                                     user.nickname().to_string(),
                                                     Some(format!(
-                                                        "Woggle (based on Halloy {VERSION})"
+                                                        "Woggle {} - Moderation IRC client",
+                                                        crate::woggle_update::VERSION
                                                     )),
                                                 )
                                                 .into(),
@@ -2028,6 +2094,35 @@ impl Client {
                                                     &query.command,
                                                     user.nickname().to_string(),
                                                     Some(formatted),
+                                                )
+                                                .into(),
+                                                TokenPriority::High,
+                                            );
+                                        }
+                                    }
+                                    ctcp::Command::Unknown(command)
+                                        if command.eq_ignore_ascii_case(
+                                            crate::woggle_ctcp::COMMAND,
+                                        ) =>
+                                    {
+                                        if config::scoutlink::share_woggle(
+                                            &self.server.name.to_string(),
+                                        ) {
+                                            log::info!(
+                                                target: "woggle",
+                                                "WOGGLE svar til {}",
+                                                user.nickname()
+                                            );
+                                            self.send(
+                                                None,
+                                                ctcp::response_message(
+                                                    &ctcp::Command::Unknown(
+                                                        command,
+                                                    ),
+                                                    user.nickname().to_string(),
+                                                    Some(
+                                                        crate::woggle_ctcp::reply(),
+                                                    ),
                                                 )
                                                 .into(),
                                                 TokenPriority::High,
@@ -2136,6 +2231,21 @@ impl Client {
 
                 let new_nick =
                     Nick::from_str(nick.as_str(), self.casemapping());
+
+                {
+                    let old = old_user.nickname().to_string().to_lowercase();
+                    let new = nick.to_lowercase();
+                    for set in
+                        [&mut self.woggle_nicks, &mut self.woggle_version]
+                    {
+                        if set.remove(&old) {
+                            set.insert(new.clone());
+                        }
+                    }
+                    self.woggle_asked.remove(&old);
+                    self.woggle_asked.remove(&new);
+                    crate::woggle_ctcp::rename(&old, &new);
+                }
 
                 let channels = self.user_channels(old_user.nickname());
 
@@ -4488,9 +4598,41 @@ impl Client {
         if crate::flags::is_exempt(user) {
             return;
         }
-        if crate::flags::check(&message.text()).is_none() {
+        let channel = match &message.target {
+            message::Target::Channel { channel } => {
+                Some(channel.as_normalized_str().to_string())
+            }
+            _ => None,
+        };
+        let Some(found) =
+            crate::flags::check(&message.text(), channel.as_deref())
+        else {
             return;
-        }
+        };
+        log::info!(
+            target: "woggle",
+            "Flagg: {} i {} \u{2013} {}",
+            user.nickname(),
+            channel.as_deref().unwrap_or("query"),
+            found
+                .hits
+                .iter()
+                .map(|h| if h.words.is_empty() {
+                    h.category.to_string()
+                } else {
+                    format!(
+                        "{} ({})",
+                        h.category,
+                        h.words
+                            .iter()
+                            .map(|(w, _)| w.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
         crate::flags::note_unread(&self.server.name, &target);
         // Mark the matched words inside the text.
         if let message::Content::Plain(text) = &message.content {
@@ -4505,15 +4647,13 @@ impl Client {
                     out.push(fragment);
                     continue;
                 };
-                let spans = crate::flags::check(text)
-                    .map(|f| f.spans)
-                    .unwrap_or_default();
+                let spans = crate::flags::spans(text);
                 if spans.is_empty() {
                     out.push(fragment);
                     continue;
                 }
                 let mut at = 0;
-                for span in spans {
+                for (span, severity) in spans {
                     if span.start > at {
                         out.push(message::Fragment::Text(
                             text[at..span.start].to_string(),
@@ -4521,6 +4661,7 @@ impl Client {
                     }
                     out.push(message::Fragment::Flagged(
                         text[span.clone()].to_string(),
+                        severity,
                     ));
                     at = span.end;
                 }
@@ -5336,6 +5477,119 @@ impl Client {
         self.chanmap
             .values_mut()
             .for_each(|channel| prune_expired_typing(&mut channel.typing));
+
+        // One CTCP WOGGLE per second to Woggle users we have not asked yet.
+        {
+            let me = self.nickname().to_string().to_lowercase();
+            crate::woggle_ctcp::set_own_nick(
+                &self.server.name.to_string(),
+                &me,
+            );
+            let casemapping = self.casemapping();
+            let next = self
+                .woggle_nicks
+                .iter()
+                .chain(self.woggle_version.iter())
+                .find(|n| {
+                    **n != me
+                        && !self.woggle_asked.contains(*n)
+                        && !self
+                            .user_channels(&Nick::from_str(n, casemapping))
+                            .is_empty()
+                })
+                .cloned();
+            let generation = crate::woggle_ctcp::generation();
+            if generation != self.woggle_push_seen {
+                self.woggle_push_seen = generation;
+                self.woggle_push_queue = if config::scoutlink::share_woggle(
+                    &self.server.name.to_string(),
+                ) {
+                    self.woggle_nicks
+                        .iter()
+                        .chain(self.woggle_version.iter())
+                        .filter(|n| **n != me)
+                        .cloned()
+                        .collect::<HashSet<_>>()
+                        .into_iter()
+                        .collect()
+                } else {
+                    Vec::new()
+                };
+                if !self.woggle_push_queue.is_empty() {
+                    log::info!(
+                        target: "woggle",
+                        "Ny info sendes til {} Woggle-brukere",
+                        self.woggle_push_queue.len()
+                    );
+                }
+            }
+            if next.is_none()
+                && let Some(nick) = self.woggle_push_queue.pop()
+            {
+                if !self
+                    .user_channels(&Nick::from_str(&nick, casemapping))
+                    .is_empty()
+                {
+                    log::info!(target: "woggle", "WOGGLE \u{2192} {nick} (ny info)");
+                    self.send(
+                        None,
+                        ctcp::response_message(
+                            &ctcp::Command::Unknown(
+                                crate::woggle_ctcp::COMMAND.to_string(),
+                            ),
+                            nick,
+                            Some(crate::woggle_ctcp::reply()),
+                        )
+                        .into(),
+                        TokenPriority::Low,
+                    );
+                }
+            }
+            if let Some(nick) = next {
+                log::info!(target: "woggle", "WOGGLE \u{2192} {nick} (sp\u{f8}r)");
+                self.woggle_asked.insert(nick.clone());
+                self.send(
+                    None,
+                    ctcp::query_message(
+                        &ctcp::Command::Unknown(
+                            crate::woggle_ctcp::COMMAND.to_string(),
+                        ),
+                        nick,
+                        None::<String>,
+                    )
+                    .into(),
+                    TokenPriority::Low,
+                );
+            }
+        }
+
+        // Automatic CTCP VERSION and TIME for nicks shown in the panel.
+        for nick in crate::ctcp_cache::take_queue(&self.server.name) {
+            if nick.eq_ignore_ascii_case(self.nickname().as_str()) {
+                continue;
+            }
+            for command in [ctcp::Command::Version, ctcp::Command::Time] {
+                log::info!(
+                    target: "woggle",
+                    "CTCP {} \u{2192} {nick} (auto)",
+                    if matches!(command, ctcp::Command::Version) {
+                        "VERSION"
+                    } else {
+                        "TIME"
+                    }
+                );
+                self.auto_ctcp.insert((
+                    nick.to_lowercase(),
+                    matches!(command, ctcp::Command::Version),
+                ));
+                self.send(
+                    None,
+                    ctcp::query_message(&command, nick.clone(), None::<String>)
+                        .into(),
+                    TokenPriority::Low,
+                );
+            }
+        }
 
         for (message, priority) in self.who_queue.tick(
             &self.server,

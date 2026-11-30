@@ -141,6 +141,7 @@ fn file_dispatch(
             .level_for("data", file_level_filter)
             .level_for("ipc", file_level_filter)
             .level_for("halloy", file_level_filter)
+            .level_for("woggle", file_level_filter)
     })
 }
 
@@ -169,7 +170,8 @@ fn pane_dispatch(
             )
             .level_for("data", channel_level_filter)
             .level_for("ipc", channel_level_filter)
-            .level_for("halloy", channel_level_filter),
+            .level_for("halloy", channel_level_filter)
+            .level_for("woggle", channel_level_filter),
         receiver,
     )
 }
@@ -188,7 +190,11 @@ fn channel_logger() -> (Box<dyn Log>, ReceiverStream<Vec<Record>>) {
             let _ = self.sender.send(Record {
                 timestamp: Utc::now(),
                 level: record.level().into(),
-                message: format!("{}", record.args()),
+                message: if record.target() == "woggle" {
+                    format!("{}{}", data::log::WOGGLE_PREFIX, record.args())
+                } else {
+                    format!("{}", record.args())
+                },
             });
         }
 

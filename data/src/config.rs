@@ -619,6 +619,7 @@ impl Config {
             &Self::config_dir(),
             scoutlink.flags.enabled,
             &scoutlink.flags.languages,
+            &scoutlink.flags.channels,
         );
 
         let mut context_menu = context_menu;

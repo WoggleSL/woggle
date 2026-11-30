@@ -23,6 +23,7 @@ pub enum Message {
     SplitPane(pane_grid::Axis),
     MaximizePane,
     ToggleShowUserList,
+    OpenChannelModes(pane_grid::Pane),
     ToggleShowTopic,
     Popout,
     Merge,
@@ -90,6 +91,47 @@ impl Pane {
                 };
 
                 let server = &state.server;
+                let can_edit = clients
+                    .nickname(server)
+                    .and_then(|nick| {
+                        clients
+                            .get_channel_users(server, &state.target)?
+                            .get_by_nick(nick)
+                    })
+                    .is_some_and(|user| {
+                        user.highest_access_level()
+                            >= data::user::AccessLevel::HalfOp
+                    });
+                let lang = config.scoutlink.language.as_str();
+                let shield = tooltip(
+                    button(
+                        iced::widget::svg(iced::widget::svg::Handle::from_memory(
+                            include_bytes!("../../../assets/woggle-shield.svg")
+                                .as_slice(),
+                        ))
+                        .width(18)
+                        .height(18)
+                        .opacity(if can_edit { 1.0_f32 } else { 0.35_f32 }),
+                    )
+                    .padding(2)
+                    .style(|theme, status| {
+                        let mut style =
+                            theme::button::secondary(theme, status, false);
+                        if status != iced::widget::button::Status::Hovered {
+                            style.background = None;
+                        }
+                        style
+                    })
+                    .on_press_maybe(
+                        can_edit.then_some(Message::OpenChannelModes(id)),
+                    ),
+                    Some(crate::modal::channel_modes::tr(
+                        lang,
+                        if can_edit { "shield" } else { "need_op" },
+                    )),
+                    iced::widget::tooltip::Position::Bottom,
+                    theme,
+                );
                 row![
                     text(display_channel)
                         .style(theme::text::url)
@@ -113,8 +155,11 @@ impl Pane {
                         text(format!(" @ {server}"))
                             .wrapping(Wrapping::None)
                             .ellipsis(text::Ellipsis::End)
-                    }
+                    },
+                    shield,
                 ]
+                .align_y(iced::Alignment::Center)
+                .spacing(4)
                 .into()
             }
             Buffer::Server(state) => text(state.server.to_string())
