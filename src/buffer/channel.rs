@@ -175,6 +175,7 @@ pub fn view<'a>(
         prefix,
         channel,
         clients.get_registry(server),
+        clients,
         previews.collection(),
         users,
         our_user,
@@ -745,6 +746,7 @@ mod nick_list {
         prefix: &'a [isupport::PrefixMap],
         channel: &'a target::Channel,
         registry: &'a dyn metadata::Registry,
+        clients: &'a data::client::Map,
         previews: &'a data::preview::Collection,
         users: Option<&'a ChannelUsers>,
         our_user: Option<&'a User>,
@@ -789,8 +791,12 @@ mod nick_list {
             }
         };
 
+        let woggle_size =
+            config.font.size.map_or(theme::TEXT_SIZE, f32::from) - 4.0;
+        let woggle_tip = config.scoutlink.t("woggle_user");
         let row_for = |user: &'a User, user_display: UserDisplay| -> Element<'a, Message> {
-            context_menu::user(
+            let marked = clients.is_woggle(server, user.nickname().as_str());
+            let element = context_menu::user(
                 user_display.into_element(
                     user,
                     user.is_away(),
@@ -820,7 +826,23 @@ mod nick_list {
                     .click_username
                     .as_ref()
                     .unwrap_or(&config.actions.buffer.click_username),
-            )
+            );
+            if marked {
+                let mark = crate::widget::tooltip(
+                    text("\u{25c6}")
+                        .size(woggle_size)
+                        .color(iced::Color::from_rgb8(0x9a, 0xd1, 0x2a)),
+                    Some(woggle_tip),
+                    crate::widget::tooltip::Position::Left,
+                    theme,
+                );
+                row![element, mark]
+                    .spacing(2)
+                    .align_y(iced::Alignment::Center)
+                    .into()
+            } else {
+                element
+            }
         };
 
         let grouped = config.scoutlink.nicklist_groups

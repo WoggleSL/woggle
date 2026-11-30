@@ -50,6 +50,7 @@ pub enum Modal {
 pub enum Message {
     Cancel,
     OpenURL(String),
+    Copy(String),
     ConfirmFileUpload,
     // Modal specific messages
     ServerConnect(ServerConnect),
@@ -170,6 +171,9 @@ impl Modal {
                     (Task::none(), None)
                 }
             },
+            Message::Copy(value) => {
+                (iced::clipboard::write(value).discard(), None)
+            }
             Message::OpenURL(raw_url) => {
                 let canonical = url::Url::parse(&raw_url)
                     .map_or(raw_url, |u| u.to_string());

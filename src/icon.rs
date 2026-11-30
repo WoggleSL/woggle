@@ -90,12 +90,6 @@ pub fn refresh<'a>() -> TextColorSvg<'a, Theme> {
     ))
 }
 
-pub fn megaphone<'a>() -> TextColorSvg<'a, Theme> {
-    text_color_svg(svg::Handle::from_memory(
-        include_bytes!("../assets/fontello/entypo-megaphone.svg").as_slice(),
-    ))
-}
-
 pub fn theme_editor<'a>() -> TextColorSvg<'a, Theme> {
     text_color_svg(svg::Handle::from_memory(
         include_bytes!("../assets/fontello/entypo-palette.svg").as_slice(),

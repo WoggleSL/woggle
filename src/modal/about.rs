@@ -220,8 +220,8 @@ impl About {
         let content = column![
             column![
                 logo,
-                text("Halloy (ScoutLink)").size(theme::TEXT_SIZE + 4.0),
-                text("Based on Halloy by the Halloy contributors · GPL-3.0")
+                text("Woggle").size(theme::TEXT_SIZE + 4.0),
+                text("Based on Halloy (github.com/squidowl/halloy) · GPL-3.0")
                     .size(theme::TEXT_SIZE - 1.0)
                     .style(theme::text::secondary),
             ]

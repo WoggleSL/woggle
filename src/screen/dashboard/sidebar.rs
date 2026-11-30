@@ -655,18 +655,18 @@ impl Sidebar {
 
                     match menu {
                         Menu::QuitApplication => context_button(
-                            text("Quit Halloy"),
+                            text(config.scoutlink.t("m_quit")),
                             Some(&keyboard.quit_application),
                             icon::quit(),
                             Message::QuitApplication,
                         ),
                         Menu::ShowMutedBuffers(show_muted_buffers) => {
                             context_button(
-                                text(if show_muted_buffers {
-                                    "Show muted buffers"
+                                text(config.scoutlink.t(if show_muted_buffers {
+                                    "m_show_muted"
                                 } else {
-                                    "Hide muted buffers"
-                                }),
+                                    "m_hide_muted"
+                                })),
                                 Some(if show_muted_buffers {
                                     &keyboard.show_muted_buffers
                                 } else {
@@ -681,19 +681,19 @@ impl Sidebar {
                             )
                         }
                         Menu::RefreshConfig => context_button(
-                            text("Reload config file"),
+                            text(config.scoutlink.t("m_reload")),
                             Some(&keyboard.reload_configuration),
                             icon::refresh(),
                             Message::ReloadConfigFile,
                         ),
                         Menu::CommandBar => context_button(
-                            text("Command Bar"),
+                            text(config.scoutlink.t("m_command_bar")),
                             Some(&keyboard.command_bar),
                             icon::search(),
                             Message::ToggleCommandBar,
                         ),
                         Menu::FileTransfers => context_button(
-                            text("File Transfers")
+                            text(config.scoutlink.t("m_files"))
                                 .style(if file_transfers.is_empty() {
                                     theme::text::primary
                                 } else {
@@ -719,7 +719,7 @@ impl Sidebar {
                             ),
                         ),
                         Menu::Search => context_button(
-                            text("Search"),
+                            text(config.scoutlink.t("m_search")),
                             Some(&keyboard.search),
                             icon::search(),
                             Message::Replace(
@@ -727,7 +727,7 @@ impl Sidebar {
                             ),
                         ),
                         Menu::Highlights => context_button(
-                            text("Highlights"),
+                            text(config.scoutlink.t("m_highlights")),
                             Some(&keyboard.highlights),
                             icon::highlights(),
                             Message::Replace(
@@ -735,7 +735,7 @@ impl Sidebar {
                             ),
                         ),
                         Menu::ChannelDiscovery => context_button(
-                            text("Channel Discovery"),
+                            text(config.scoutlink.t("m_discovery")),
                             None,
                             icon::channel_discovery(),
                             Message::Replace(
@@ -743,7 +743,7 @@ impl Sidebar {
                             ),
                         ),
                         Menu::ChannelMonitor => context_button(
-                            text("Channel Monitor"),
+                            text(config.scoutlink.t("m_monitor")),
                             None,
                             icon::channel_monitor(),
                             Message::Replace(
@@ -751,7 +751,7 @@ impl Sidebar {
                             ),
                         ),
                         Menu::Logs => context_button(
-                            text("Logs")
+                            text(config.scoutlink.t("m_logs"))
                                 .style(if logs_has_unread {
                                     theme::text::tertiary
                                 } else {
@@ -773,7 +773,7 @@ impl Sidebar {
                             Message::Replace(buffer::Internal::Logs.into()),
                         ),
                         Menu::ThemeEditor => context_button(
-                            text("Theme Editor"),
+                            text(config.scoutlink.t("m_theme")),
                             Some(&keyboard.theme_editor),
                             icon::theme_editor(),
                             Message::ToggleThemeEditor,
@@ -784,19 +784,8 @@ impl Sidebar {
                                 .into(),
                             _ => Space::new().width(length).height(1).into(),
                         },
-                        Menu::Update => context_button(
-                            text("New version available")
-                                .style(theme::text::tertiary)
-                                .font_maybe(
-                                    theme::font_style::tertiary(theme)
-                                        .map(font::get),
-                                ),
-                            None,
-                            icon::megaphone().style(theme::text::tertiary),
-                            Message::OpenReleaseWebsite,
-                        ),
                         Menu::Version => context_button(
-                            text("About Halloy"),
+                            text(config.scoutlink.t("m_about")),
                             None,
                             icon::about(),
                             Message::OpenAbout {
@@ -810,13 +799,19 @@ impl Sidebar {
                             },
                         ),
                         Menu::Documentation => context_button(
-                            text("Documentation"),
+                            text(config.scoutlink.t("m_docs")),
                             None,
                             icon::documentation(),
                             Message::OpenDocumentation,
                         ),
+                        Menu::ScoutLinkSettings => context_button(
+                            text(config.scoutlink.t("m_settings")),
+                            None,
+                            icon::config(),
+                            Message::OpenScoutLinkSettings,
+                        ),
                         Menu::ConfigEditor => context_button(
-                            text("Config Editor"),
+                            text(config.scoutlink.t("m_config_editor")),
                             Some(&keyboard.open_config_editor),
                             icon::config(),
                             Message::Replace(
@@ -1349,6 +1344,7 @@ impl InternalBufferSidebarData {
 
 #[derive(Debug, Clone, Copy)]
 enum Menu {
+    ScoutLinkSettings,
     RefreshConfig,
     ConfigEditor,
     CommandBar,
@@ -1360,7 +1356,6 @@ enum Menu {
     Logs,
     FileTransfers,
     Version,
-    Update,
     HorizontalRule,
     Documentation,
     QuitApplication,
@@ -1369,59 +1364,47 @@ enum Menu {
 
 impl Menu {
     fn list(
-        has_new_version: bool,
+        _has_new_version: bool,
         file_transfer_enabled: bool,
         internal_buffers_in_sidebar: &[InternalBuffer],
         show_muted_buffers: bool,
     ) -> Vec<Self> {
-        let mut list = vec![Self::Version];
+        let shown = |buffer: InternalBuffer| !internal_buffers_in_sidebar.contains(&buffer);
 
-        if has_new_version {
-            list.push(Self::Update);
-        }
+        // Grouped: Woggle, finding things, channels, configuration, about, quit.
+        // The upstream "new version" entry is left out: it points at Halloy releases.
+        let mut list = vec![Self::ScoutLinkSettings, Self::CommandBar, Self::HorizontalRule];
 
-        list.extend([
-            Self::HorizontalRule,
-            Self::CommandBar,
-            Self::Documentation,
-        ]);
-
-        if !internal_buffers_in_sidebar.contains(&InternalBuffer::Search) {
+        if shown(InternalBuffer::Search) {
             list.push(Self::Search);
         }
-
-        if file_transfer_enabled
-            && !internal_buffers_in_sidebar
-                .contains(&InternalBuffer::FileTransfers)
-        {
-            list.push(Self::FileTransfers);
-        }
-
-        if !internal_buffers_in_sidebar
-            .contains(&InternalBuffer::ChannelDiscovery)
-        {
-            list.push(Self::ChannelDiscovery);
-        }
-
-        if !internal_buffers_in_sidebar
-            .contains(&InternalBuffer::ChannelMonitor)
-        {
-            list.push(Self::ChannelMonitor);
-        }
-
-        if !internal_buffers_in_sidebar.contains(&InternalBuffer::Highlights) {
+        if shown(InternalBuffer::Highlights) {
             list.push(Self::Highlights);
         }
-
-        if !internal_buffers_in_sidebar.contains(&InternalBuffer::Logs) {
+        if shown(InternalBuffer::Logs) {
             list.push(Self::Logs);
         }
+        if file_transfer_enabled && shown(InternalBuffer::FileTransfers) {
+            list.push(Self::FileTransfers);
+        }
+        list.push(Self::HorizontalRule);
 
+        if shown(InternalBuffer::ChannelDiscovery) {
+            list.push(Self::ChannelDiscovery);
+        }
+        if shown(InternalBuffer::ChannelMonitor) {
+            list.push(Self::ChannelMonitor);
+        }
         list.extend([
+            Self::ShowMutedBuffers(!show_muted_buffers),
+            Self::HorizontalRule,
             Self::ConfigEditor,
             Self::RefreshConfig,
             Self::ThemeEditor,
-            Self::ShowMutedBuffers(!show_muted_buffers),
+            Self::HorizontalRule,
+            Self::Documentation,
+            Self::Version,
+            Self::HorizontalRule,
             Self::QuitApplication,
         ]);
 

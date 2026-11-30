@@ -87,17 +87,53 @@ impl WhoisModal {
                 text(value).size(small).width(Length::Fill),
             ]
             .spacing(8)
+            .align_y(Alignment::Center)
+        };
+
+        // Copyable value, used for manual ban commands.
+        let copyable = |label: &'static str, value: String| {
+            let copy = button(icon::copy().size(11))
+                .padding(3)
+                .style(|theme, status| {
+                    theme::button::tinted(
+                        theme,
+                        status,
+                        theme.styles().text.secondary.color,
+                    )
+                })
+                .on_press(Message::Copy(value.clone()));
+            row![
+                text(label).size(small).style(theme::text::secondary).width(96),
+                text(value).size(small).width(Length::Fill),
+                copy,
+            ]
+            .spacing(8)
+            .align_y(Alignment::Center)
         };
 
         let mut rows = column![].spacing(6);
+        rows = rows.push(copyable(self.t("whois_nick"), info.nick.clone()));
+        if !info.user.is_empty() {
+            rows = rows.push(copyable(self.t("whois_ident"), info.user.clone()));
+        }
+        if !info.host.is_empty() {
+            rows = rows.push(copyable(self.t("whois_hostname"), info.host.clone()));
+            rows = rows.push(copyable(
+                self.t("whois_host"),
+                format!("{}@{}", info.user, info.host),
+            ));
+        }
         if !info.realname.is_empty() {
-            rows = rows.push(field(self.t("whois_name"), info.realname.clone()));
+            rows = rows.push(copyable(self.t("whois_name"), info.realname.clone()));
+        }
+        if let Some(account) = &info.account {
+            rows = rows.push(copyable(self.t("whois_account"), account.clone()));
         }
         if let Some(actual) = &info.actual_host {
-            rows = rows.push(field(self.t("whois_actual"), actual.clone()));
+            rows = rows.push(copyable(self.t("whois_actual"), actual.clone()));
         }
         if !info.server.is_empty() {
-            rows = rows.push(field(self.t("whois_server"), info.server.clone()));
+            rows = rows.push(copyable(self.t("whois_server"), info.server.clone()));
         }
         if let Some(idle) = info.idle_secs {
             rows = rows.push(field(self.t("whois_idle"), human_duration(idle)));
@@ -114,7 +150,7 @@ impl WhoisModal {
             rows = rows.push(field(self.t("whois_away"), away.clone()));
         }
         if let Some(fp) = &info.certfp {
-            rows = rows.push(field(self.t("whois_certfp"), fp.clone()));
+            rows = rows.push(copyable(self.t("whois_certfp"), fp.clone()));
         }
 
         let mut content = column![header].spacing(10);

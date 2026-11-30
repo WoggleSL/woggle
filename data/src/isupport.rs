@@ -1153,9 +1153,9 @@ impl WhoXPollParameters {
     // specification: https://ircv3.net/specs/extensions/whox
     pub fn fields(&self) -> &'static str {
         match self {
-            WhoXPollParameters::Default => "tcnf",
-            WhoXPollParameters::WithAccountName => "tcnfa",
-            WhoXPollParameters::InitialJoin => "tcuhnfa",
+            WhoXPollParameters::Default => "tcnfr",
+            WhoXPollParameters::WithAccountName => "tcnfar",
+            WhoXPollParameters::InitialJoin => "tcuhnfar",
         }
     }
 

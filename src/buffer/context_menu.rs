@@ -643,7 +643,7 @@ impl Entry {
                 Entry::CtcpRequestTime,
                 Context::User(UserContext { server, user, .. }),
             ) => Some((
-                "Local Time (TIME)".to_string(),
+                config.scoutlink.t("ctcp_time_menu").to_string(),
                 Some(Message::CtcpRequest(
                     ctcp::Command::Time,
                     (*server).clone(),
@@ -655,7 +655,7 @@ impl Entry {
                 Entry::CtcpRequestVersion,
                 Context::User(UserContext { server, user, .. }),
             ) => Some((
-                "Client (VERSION)".to_string(),
+                config.scoutlink.t("ctcp_version_menu").to_string(),
                 Some(Message::CtcpRequest(
                     ctcp::Command::Version,
                     (*server).clone(),

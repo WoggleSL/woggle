@@ -1,4 +1,4 @@
-name: ScoutLink build
+name: Woggle build
 
 on:
   push:
@@ -50,23 +50,23 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           mkdir -p dist
-          cp target/release/halloy dist/halloy-scoutlink
-          cp assets/linux/icons/hicolor/256x256/apps/org.squidowl.halloy.png dist/halloy-scoutlink.png
-          tar czf halloy-scoutlink-${{ matrix.name }}.tar.gz -C dist halloy-scoutlink halloy-scoutlink.png
+          cp target/release/halloy dist/woggle
+          cp assets/linux/icons/hicolor/256x256/apps/org.squidowl.halloy.png dist/woggle.png
+          tar czf woggle-${{ matrix.name }}.tar.gz -C dist woggle woggle.png
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/release/halloy.exe dist/halloy-scoutlink.exe
-          Copy-Item assets/windows/halloy.ico dist/halloy-scoutlink.ico
-          Compress-Archive -Path dist/halloy-scoutlink.exe, dist/halloy-scoutlink.ico -DestinationPath halloy-scoutlink-${{ matrix.name }}.zip
+          Copy-Item target/release/halloy.exe dist/woggle.exe
+          Copy-Item assets/windows/halloy.ico dist/woggle.ico
+          Compress-Archive -Path dist/woggle.exe, dist/woggle.ico -DestinationPath woggle-${{ matrix.name }}.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: halloy-scoutlink-${{ matrix.name }}
-          path: halloy-scoutlink-${{ matrix.name }}.*
+          name: woggle-${{ matrix.name }}
+          path: woggle-${{ matrix.name }}.*
 
   release:
     name: Release
@@ -81,7 +81,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" halloy-scoutlink-* \
+          gh release create "${GITHUB_REF_NAME}" woggle-* \
             --repo "${GITHUB_REPOSITORY}" --prerelease \
-            --title "halloy-scoutlink ${GITHUB_REF_NAME}" \
-            --notes "Private test build for ScoutLink."
+            --title "Woggle ${GITHUB_REF_NAME}" \
+            --notes "Private test build of Woggle (based on Halloy) for ScoutLink."

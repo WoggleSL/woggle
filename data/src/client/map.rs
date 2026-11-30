@@ -879,6 +879,14 @@ impl Map {
         Ok(())
     }
 
+    /// Whether the nick is known to use Woggle on this server.
+    pub fn is_woggle(&self, server: &Server, nick: &str) -> bool {
+        match self.0.get(server) {
+            Some(State::Ready(client)) => client.is_woggle(nick),
+            _ => false,
+        }
+    }
+
     pub fn get_registry(&self, server: &Server) -> &dyn metadata::Registry {
         self.0
             .get(server)

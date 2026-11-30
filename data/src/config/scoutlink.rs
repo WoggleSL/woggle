@@ -27,6 +27,7 @@ pub struct ScoutLink {
     pub only_when_op: bool,
     pub nicklist_groups: bool,
     pub sidebar_sections: bool,
+    pub show_woggle: bool,
     pub autoreply: AutoReply,
 }
 
@@ -39,6 +40,7 @@ impl Default for ScoutLink {
             only_when_op: false,
             nicklist_groups: true,
             sidebar_sections: true,
+            show_woggle: true,
             autoreply: AutoReply::default(),
         }
     }
@@ -191,6 +193,42 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "whois_close" => ["Lukk", "Luk", "Stäng", "Close"],
         "channels" => ["Kanaler", "Kanaler", "Kanaler", "Channels"],
         "starters" => ["Hurtigprat", "Hurtig snak", "Snabbchatt", "Quick chat"],
+        "m_settings" => ["Woggle-innstillinger", "Woggle-indstillinger", "Woggle-inställningar", "Woggle settings"],
+        "m_command_bar" => ["Kommandolinje", "Kommandolinje", "Kommandopalett", "Command bar"],
+        "m_search" => ["Søk", "Søg", "Sök", "Search"],
+        "m_highlights" => ["Markeringer", "Fremhævninger", "Markeringar", "Highlights"],
+        "m_logs" => ["Logger", "Logs", "Loggar", "Logs"],
+        "m_files" => ["Filoverføringer", "Filoverførsler", "Filöverföringar", "File transfers"],
+        "m_discovery" => ["Finn kanaler", "Find kanaler", "Hitta kanaler", "Find channels"],
+        "m_monitor" => ["Kanalovervåking", "Kanalovervågning", "Kanalövervakning", "Channel monitor"],
+        "m_show_muted" => ["Vis dempede", "Vis dæmpede", "Visa tystade", "Show muted buffers"],
+        "m_hide_muted" => ["Skjul dempede", "Skjul dæmpede", "Dölj tystade", "Hide muted buffers"],
+        "m_config_editor" => ["Rediger config", "Rediger config", "Redigera config", "Config editor"],
+        "m_reload" => ["Last inn config på nytt", "Genindlæs config", "Läs in config igen", "Reload config file"],
+        "m_theme" => ["Temaredigering", "Temaredigering", "Temaredigerare", "Theme editor"],
+        "m_docs" => ["Halloy-dokumentasjon", "Halloy-dokumentation", "Halloy-dokumentation", "Halloy documentation"],
+        "m_about" => ["Om Woggle", "Om Woggle", "Om Woggle", "About Woggle"],
+        "m_quit" => ["Avslutt Woggle", "Afslut Woggle", "Avsluta Woggle", "Quit Woggle"],
+        "ctcp_version_menu" => ["Hvilken klient? (VERSION)", "Hvilken klient? (VERSION)", "Vilken klient? (VERSION)", "Which client? (VERSION)"],
+        "ctcp_time_menu" => ["Lokal tid (TIME)", "Lokal tid (TIME)", "Lokal tid (TIME)", "Local time (TIME)"],
+        "ctcp_version_reply" => ["bruker", "bruger", "använder", "uses"],
+        "ctcp_time_reply" => ["Klokka hos", "Klokken hos", "Klockan hos", "Time for"],
+        "show_woggle" => [
+            "Vis at jeg bruker Woggle",
+            "Vis at jeg bruger Woggle",
+            "Visa att jag använder Woggle",
+            "Show that I use Woggle",
+        ],
+        "show_woggle_hint" => [
+            "Andre Woggle-brukere ser en liten markering ved nicket ditt (gjelder neste gang du kobler til).",
+            "Andre Woggle-brugere ser en lille markering ved dit nick (gælder næste gang du forbinder).",
+            "Andra Woggle-användare ser en liten markering vid ditt nick (gäller nästa gång du ansluter).",
+            "Other Woggle users see a small marker by your nick (applies next time you connect).",
+        ],
+        "woggle_user" => ["Bruker Woggle", "Bruger Woggle", "Använder Woggle", "Uses Woggle"],
+        "whois_nick" => ["Nick", "Nick", "Nick", "Nick"],
+        "whois_ident" => ["Ident", "Ident", "Ident", "Ident"],
+        "whois_hostname" => ["Vert", "Vært", "Värd", "Host"],
         "this_channel" => ["kanalen", "kanalen", "kanalen", "the channel"],
         "quick_hint" => [
             "Klikk for å sende i kanalen",
@@ -368,6 +406,7 @@ pub fn save(
         a
     };
 
+    set_woggle_share(settings);
     let mut t = Table::new();
     t["language"] = value(settings.language.as_str());
     t["servers"] = value(strings(&settings.servers));
@@ -375,6 +414,7 @@ pub fn save(
     t["only_when_op"] = value(settings.only_when_op);
     t["nicklist_groups"] = value(settings.nicklist_groups);
     t["sidebar_sections"] = value(settings.sidebar_sections);
+    t["show_woggle"] = value(settings.show_woggle);
     let a = &settings.autoreply;
     let mut ar = Table::new();
     ar["enabled"] = value(a.enabled);
@@ -458,4 +498,24 @@ pub fn current_keybind(keyboard: &super::Keyboard, action: &str) -> String {
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// Marker appended to the realname so other Woggle users can spot each other.
+pub const WOGGLE_MARK: &str = "\u{b7}woggle";
+
+static WOGGLE_SHARE: std::sync::Mutex<(bool, Vec<String>)> =
+    std::sync::Mutex::new((false, Vec::new()));
+
+/// Remember the current setting for use when a connection registers.
+pub fn set_woggle_share(settings: &ScoutLink) {
+    if let Ok(mut share) = WOGGLE_SHARE.lock() {
+        *share = (settings.show_woggle, settings.servers.clone());
+    }
+}
+
+/// Whether the realname for this server should carry the marker.
+pub fn share_woggle(server: &str) -> bool {
+    WOGGLE_SHARE
+        .lock()
+        .is_ok_and(|s| s.0 && s.1.iter().any(|n| n == server))
 }

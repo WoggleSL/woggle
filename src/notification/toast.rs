@@ -46,7 +46,7 @@ impl Toast {
             } else {
                 notification.summary(title);
             }
-            notification.appname("Halloy");
+            notification.appname("Woggle");
             notification.icon(data::environment::APPLICATION_ID);
         }
         #[cfg(target_os = "linux")]
@@ -79,7 +79,7 @@ impl Toast {
 
         match notification_action {
             NotificationAction::ActivateApplication => {
-                notification.action("default", "Open Halloy");
+                notification.action("default", "Open Woggle");
                 if has_buffer_context {
                     notification.action("open_buffer", "Open Buffer");
                 }

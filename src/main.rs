@@ -620,7 +620,7 @@ impl Halloy {
     }
 
     fn title(&self, window_id: window::Id) -> String {
-        let default = "Halloy".to_owned();
+        let default = "Woggle".to_owned();
         let s = match &self.screen {
             Screen::Dashboard(dashboard) => {
                 if let Some(buffer_name) =
@@ -637,7 +637,7 @@ impl Halloy {
             Screen::Welcome(_) => "Welcome".to_owned(),
             Screen::Exit { .. } => return default,
         };
-        format!("{s} – Halloy")
+        format!("{s} – Woggle")
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
