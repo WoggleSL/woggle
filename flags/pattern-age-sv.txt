@@ -10,3 +10,5 @@ vilken årskurs går du i # what grade are you in
 är du 15 # are you 15
 är du under 18 # are you under 18
 är du över 18 # are you over 18
+re:\bhur\s+gammal\s+(?:är|ar)\s+du\b # how old are you
+re:\bvad\s+är\s+din\s+ålder\b # what is your age

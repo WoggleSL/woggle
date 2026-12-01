@@ -55,3 +55,4 @@ your birthday # your birthday
 your password # your password
 your snap # your Snapchat
 zip code # postcode
+re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers

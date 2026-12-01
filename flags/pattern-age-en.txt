@@ -12,3 +12,5 @@ what grade are you in # what grade are you in
 what is your age # what is your age
 whats your age # what is your age
 your age # your age
+re:\bhow\s+old\s+(?:are|r)\s+(?:you|u)\b # how old are you
+re:\bwhat(?:'s|s| is)\s+(?:your|ur)\s+age\b # what is your age

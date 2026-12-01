@@ -49,3 +49,4 @@ ta et bilde av deg # take a photo of you
 telefonnummeret ditt # your phone number
 tiktok-brukernavnet # TikTok username
 vipps-nummeret ditt # your Vipps number
+re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers

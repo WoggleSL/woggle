@@ -40,3 +40,4 @@ vilken gata bor du på # which street do you live on
 vilken klass går du i # which grade are you in
 vilken skola går du på # which school do you go to
 vilken stad bor du i # which city do you live in
+re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers
