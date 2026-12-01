@@ -40,3 +40,4 @@ send en selfie # send a selfie
 send et billede af dig # send a photo of you
 snap mig # snap me (Snapchat)
 tiktok-navnet dit # your TikTok name
+re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers

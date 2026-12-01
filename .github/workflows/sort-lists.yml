@@ -19,6 +19,7 @@ jobs:
         run: |
           cd flags
           for f in *.txt; do
+            case "$f" in lang-sample-*) continue;; esac
             head_lines=$(grep '^#' "$f" || true)
             body=$(grep -v '^#' "$f" | sed 's/[[:space:]]*$//' | grep -v '^$' | LC_ALL=C.UTF-8 sort -u || true)
             {

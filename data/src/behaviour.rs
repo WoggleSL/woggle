@@ -225,48 +225,28 @@ fn hit(category: &'static str, detail: String, meaning: String) -> Hit {
 /// Cue lists for the grooming pattern.
 #[derive(Debug, Default, Clone)]
 pub struct Cues {
-    /// Per group: token sequence -> meaning.
-    groups: Vec<HashMap<Vec<String>, String>>,
-    max_len: usize,
+    /// Entry lists with the group index as tag.
+    matcher: flags::Matcher,
 }
 
 impl Cues {
     pub fn from_entries(groups: &[Vec<Entry>]) -> Self {
-        let mut cues = Self::default();
-        for entries in groups {
-            let mut map = HashMap::new();
+        let mut matcher = flags::Matcher::default();
+        for (g, entries) in groups.iter().enumerate() {
             for e in entries {
-                let t = flags::tokens(&e.word);
-                if t.is_empty() {
-                    continue;
-                }
-                cues.max_len = cues.max_len.max(t.len());
-                map.entry(t).or_insert_with(|| e.meaning.clone());
+                matcher.add(g, e, 0);
             }
-            cues.groups.push(map);
         }
-        cues
+        Self { matcher }
     }
 
     /// Matches in a text: (group index, phrase, meaning).
     pub fn find(&self, text: &str) -> Vec<(usize, String, String)> {
-        let words = flags::tokens(text);
-        let mut out = Vec::new();
-        let mut i = 0;
-        while i < words.len() {
-            let mut step = 1;
-            'len: for len in (1..=self.max_len.min(words.len() - i)).rev() {
-                for (g, map) in self.groups.iter().enumerate() {
-                    if let Some(m) = map.get(&words[i..i + len]) {
-                        out.push((g, words[i..i + len].join(" "), m.clone()));
-                        step = len;
-                        break 'len;
-                    }
-                }
-            }
-            i += step;
-        }
-        out
+        self.matcher
+            .find(text, None)
+            .into_iter()
+            .map(|f| (f.tag, f.text, f.meaning))
+            .collect()
     }
 }
 

@@ -42,7 +42,7 @@ use data::rate_limit::TokenPriority;
 use data::target::Target;
 use data::user::Nick;
 use data::version::Version;
-use data::{Notification, Server, Url, User, environment, server, version};
+use data::{Notification, Server, Url, User, environment, server};
 use hashbrown::HashSet;
 use iced::widget::text::LineHeight;
 use iced::widget::{column, container};
@@ -580,12 +580,10 @@ impl Halloy {
             Task::stream(log_stream).map(Message::Logging),
         ];
 
-        if check_for_update_on_launch {
-            commands.push(Task::perform(
-                version::latest_remote_version(proxy_config),
-                Message::Version,
-            ));
-        }
+        // Halloy's own update check compares against upstream Halloy releases,
+        // which would announce Halloy versions in Woggle. Woggle checks for its
+        // own releases from the update window instead.
+        let _ = (check_for_update_on_launch, proxy_config);
 
         if let Some(url) = url_received {
             commands.push(halloy.handle_url(url));

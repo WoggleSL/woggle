@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased
+## v1.1.0
+
+- Flags see through tricks: stretched letters (`faaaen`), letters split by dots or spaces (`f.a.e.n`), leetspeak (`f4en`), lookalike letters from other alphabets and invisible characters; highlights still mark the original text
+- Flag lists support `word*` (starts with), `*word` (ends with) and `re:` regular expressions; phone numbers are flagged as personal info, and more ways of asking someone's age count toward the grooming pattern
+- Wrong-language detection uses letter patterns instead of word counts, so Norwegian, Danish and Swedish are told apart better and shorter lines are checked
+- Flag results are cached, so busy channels scroll smoothly
+- "ass" is no longer flagged (it means "altså" in Scandinavian chat); "asshole" and the like still are
+- The menu opens Woggle's documentation, release links point to Woggle, and the CTCP SOURCE reply names Woggle
+- Halloy's own update check on launch is off; Woggle checks for its releases from the update window
+- Contributing guide: rules for AI tools and human review
+
+## v1.0.0
+
+- Moderator coordination between Woggle users: "Kari is handling Ola", a shared list of timed bans, automatic takeover of overdue unbans, and moderation stats (Moderation window)
+- Timed unbans are saved and survive a restart
+- Behaviour flags: flood, CAPS bursts, nick-change spam, join/part loops, ban evasion and a grooming pattern across messages
+- Old flagged history loads again, and quitting never hangs for more than 5 seconds
+- Documentation, privacy policy and contributing guide written for Woggle
+- First normal (non-test) release
 
 - ntfy notifications, set up in a new settings tab
 - `/slban` uses the same ban mask as the ScoutLink scripts, and an option to use ChanServ for everything

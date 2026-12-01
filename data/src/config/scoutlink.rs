@@ -306,7 +306,7 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "m_config_editor" => ["Rediger config", "Rediger config", "Redigera config", "Config editor"],
         "m_reload" => ["Last inn config på nytt", "Genindlæs config", "Läs in config igen", "Reload config file"],
         "m_theme" => ["Temaredigering", "Temaredigering", "Temaredigerare", "Theme editor"],
-        "m_docs" => ["Halloy-dokumentasjon", "Halloy-dokumentation", "Halloy-dokumentation", "Halloy documentation"],
+        "m_docs" => ["Woggle-dokumentasjon", "Woggle-dokumentation", "Woggle-dokumentation", "Woggle documentation"],
         "m_about" => ["Om Woggle", "Om Woggle", "Om Woggle", "About Woggle"],
         "m_quit" => ["Avslutt Woggle", "Afslut Woggle", "Avsluta Woggle", "Quit Woggle"],
         "ctcp_version_menu" => ["Hvilken klient? (VERSION)", "Hvilken klient? (VERSION)", "Vilken klient? (VERSION)", "Which client? (VERSION)"],

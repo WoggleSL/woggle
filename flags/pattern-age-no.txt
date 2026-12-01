@@ -11,3 +11,5 @@ hvor gamle er du # how old are you
 hvor gammel er du # how old are you
 hvor gammel er du egentlig # how old are you really
 hvor mange år er du # how old are you
+re:\bhvor\s+gammel\s+(?:er|e)\s+du\b # how old are you
+re:\bhva\s+er\s+alderen\s+din\b # what is your age
