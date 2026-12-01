@@ -6,14 +6,20 @@
 //! `<config dir>/flags/allow.txt` adds words that are never flagged.
 //!
 //! List line: `word`, `word # meaning`, optionally ending in ` !N` (severity
-//! 1-3, overriding the category default).
+//! 1-3, overriding the category default). `word*` and `*word` match word
+//! prefixes and suffixes, `re:<regex>` a regex on the normalised message.
+//! Messages are normalised first (stretched letters, leetspeak, lookalike
+//! letters, split-up letters), see `norm`.
+
+mod lang;
+pub(crate) mod norm;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, RwLock};
 
-use unicode_segmentation::UnicodeSegmentation;
+use regex::{Regex, RegexBuilder};
 
 /// Highest priority first.
 pub const CATEGORIES: [&str; 6] =
@@ -46,11 +52,28 @@ const DEFAULTS: &[(&str, &str, &str)] =
         "pattern-private"
     );
 const DEFAULT_ALLOW: &str = include_str!("../../flags/allow.txt");
-const COMMON: [(&str, &str); 4] = [
-    ("no", include_str!("../../flags/common-no.txt")),
-    ("da", include_str!("../../flags/common-da.txt")),
-    ("sv", include_str!("../../flags/common-sv.txt")),
-    ("en", include_str!("../../flags/common-en.txt")),
+/// Language samples: (language, common words, sample text).
+const COMMON: [(&str, &str, &str); 4] = [
+    (
+        "no",
+        include_str!("../../flags/common-no.txt"),
+        include_str!("../../flags/lang-sample-no.txt"),
+    ),
+    (
+        "da",
+        include_str!("../../flags/common-da.txt"),
+        include_str!("../../flags/lang-sample-da.txt"),
+    ),
+    (
+        "sv",
+        include_str!("../../flags/common-sv.txt"),
+        include_str!("../../flags/lang-sample-sv.txt"),
+    ),
+    (
+        "en",
+        include_str!("../../flags/common-en.txt"),
+        include_str!("../../flags/lang-sample-en.txt"),
+    ),
 ];
 
 /// Severity 1 (yellow), 2 (orange) or 3 (magenta) a category has unless an
@@ -94,11 +117,9 @@ pub fn default_channel_languages() -> BTreeMap<String, Vec<String>> {
 #[derive(Default)]
 struct State {
     enabled: bool,
-    /// phrase (space separated tokens) -> (category index, meaning, severity)
-    phrases: HashMap<String, (usize, String, u8)>,
-    max_len: usize,
+    matcher: Matcher,
     allow: HashSet<String>,
-    common: Vec<(&'static str, HashSet<String>)>,
+    lang: lang::Model,
     channels: BTreeMap<String, Vec<String>>,
 }
 
@@ -127,12 +148,12 @@ pub fn parse(text: &str) -> Vec<Entry> {
             };
             match line.split_once(" # ") {
                 Some((w, m)) => Entry {
-                    word: w.trim().to_lowercase(),
+                    word: fold(w.trim()),
                     meaning: m.trim().to_string(),
                     severity,
                 },
                 None => Entry {
-                    word: line.to_lowercase(),
+                    word: fold(line),
                     meaning: String::new(),
                     severity,
                 },
@@ -141,10 +162,20 @@ pub fn parse(text: &str) -> Vec<Entry> {
         .collect()
 }
 
+/// Lowercases an entry, except regexes (`\D` and friends differ in case).
+fn fold(word: &str) -> String {
+    if word.starts_with("re:") {
+        word.to_string()
+    } else {
+        word.to_lowercase()
+    }
+}
+
 pub(crate) fn tokens(text: &str) -> Vec<String> {
-    text.to_lowercase()
-        .unicode_words()
-        .map(ToString::to_string)
+    norm::Norm::new(text, norm::VARIANTS[0])
+        .words()
+        .into_iter()
+        .map(|w| w.0)
         .collect()
 }
 
@@ -184,7 +215,7 @@ pub fn save_list(
     let mut entries: Vec<Entry> = entries
         .iter()
         .map(|e| Entry {
-            word: e.word.trim().to_lowercase(),
+            word: fold(e.word.trim()),
             meaning: e.meaning.trim().to_string(),
             severity: if e.severity == default { 0 } else { e.severity },
         })
@@ -236,20 +267,7 @@ pub fn reload(
             let default = category_severity(category);
             for language in languages {
                 for entry in list(dir, category, language) {
-                    let t = tokens(&entry.word);
-                    if t.is_empty() {
-                        continue;
-                    }
-                    state.max_len = state.max_len.max(t.len());
-                    let severity = if entry.severity == 0 {
-                        default
-                    } else {
-                        entry.severity
-                    };
-                    state
-                        .phrases
-                        .entry(t.join(" "))
-                        .or_insert((index, entry.meaning, severity));
+                    state.matcher.add(index, &entry, default);
                 }
             }
         }
@@ -257,12 +275,7 @@ pub fn reload(
             .map(|t| parse(&t))
             .unwrap_or_else(|_| parse(DEFAULT_ALLOW));
         state.allow = allow.iter().flat_map(|e| tokens(&e.word)).collect();
-        state.common = COMMON
-            .iter()
-            .map(|(l, text)| {
-                (*l, parse(text).iter().flat_map(|e| tokens(&e.word)).collect())
-            })
-            .collect();
+        state.lang = build_lang_model();
     }
     if let Ok(mut guard) = STATE.write() {
         *guard = Some(state);
@@ -294,46 +307,22 @@ impl Flags {
     }
 }
 
-/// Word and phrase matches in a text, whole words only.
+/// Word and phrase matches in a text.
 fn word_hits(state: &State, text: &str) -> Flags {
-    let words: Vec<(usize, usize, String)> = text
-        .unicode_word_indices()
-        .map(|(i, w)| (i, i + w.len(), w.to_lowercase()))
-        .collect();
     let mut by_category: BTreeMap<usize, Hit> = BTreeMap::new();
     let mut spans = Vec::new();
-    let mut start = 0;
-    while start < words.len() {
-        let mut advance = 1;
-        // Longest phrase starting here wins.
-        for len in (1..=state.max_len.min(words.len() - start)).rev() {
-            let phrase = words[start..start + len]
-                .iter()
-                .map(|w| w.2.as_str())
-                .collect::<Vec<_>>()
-                .join(" ");
-            let Some((index, meaning, severity)) = state.phrases.get(&phrase)
-            else {
-                continue;
-            };
-            if len == 1 && state.allow.contains(&phrase) {
-                continue;
-            }
-            spans.push((words[start].0..words[start + len - 1].1, *severity));
-            advance = len;
-            let hit = by_category.entry(*index).or_insert_with(|| Hit {
-                category: CATEGORIES[*index],
-                severity: *severity,
-                words: Vec::new(),
-                language: None,
-            });
-            hit.severity = hit.severity.max(*severity);
-            if !hit.words.iter().any(|(w, _)| *w == phrase) {
-                hit.words.push((phrase, meaning.clone()));
-            }
-            break;
+    for f in state.matcher.find(text, Some(&state.allow)) {
+        spans.push((f.span, f.severity));
+        let hit = by_category.entry(f.tag).or_insert_with(|| Hit {
+            category: CATEGORIES[f.tag],
+            severity: f.severity,
+            words: Vec::new(),
+            language: None,
+        });
+        hit.severity = hit.severity.max(f.severity);
+        if !hit.words.iter().any(|(w, _)| *w == f.text) {
+            hit.words.push((f.text, f.meaning));
         }
-        start += advance;
     }
     Flags {
         hits: by_category.into_values().collect(),
@@ -352,35 +341,34 @@ pub fn spans(text: &str) -> Vec<(Range<usize>, u8)> {
     }
 }
 
-/// Guess a wrong language: the share of words found in each common-word list.
+/// Guess a wrong language from character trigrams.
 fn wrong_language(state: &State, text: &str, channel: &str) -> Option<Hit> {
     let allowed = state.channels.get(&channel.to_lowercase())?;
-    let words = tokens(text);
-    if words.len() < 4 {
-        return None;
-    }
-    let score = |set: &HashSet<String>| {
-        words.iter().filter(|w| set.contains(*w)).count() as f32
-            / words.len() as f32
-    };
-    let scores: Vec<(&'static str, f32)> =
-        state.common.iter().map(|(l, set)| (*l, score(set))).collect();
-    let (best, best_score) =
-        scores.iter().copied().max_by(|a, b| a.1.total_cmp(&b.1))?;
-    if allowed.iter().any(|a| a == best) {
-        return None;
-    }
-    let best_allowed = scores
-        .iter()
-        .filter(|(l, _)| allowed.iter().any(|a| a == l))
-        .map(|(_, s)| *s)
-        .fold(0.0_f32, f32::max);
-    (best_score >= 0.3 && best_score - best_allowed >= 0.15).then(|| Hit {
+    let best = state.lang.wrong(text, allowed)?;
+    Some(Hit {
         category: LANGUAGE,
         severity: category_severity(LANGUAGE),
         words: Vec::new(),
         language: Some((best, allowed.clone())),
     })
+}
+
+fn build_lang_model() -> lang::Model {
+    let sources: Vec<(&'static str, String)> = COMMON
+        .iter()
+        .map(|(l, words, sample)| {
+            (*l, format!("{sample}\n{}", words_text(words)))
+        })
+        .collect();
+    lang::Model::new(&sources)
+}
+
+fn words_text(list: &str) -> String {
+    parse(list)
+        .iter()
+        .map(|e| e.word.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Whether flagging is switched on.
@@ -444,4 +432,360 @@ pub fn is_exempt(user: &crate::User) -> bool {
     user.highest_access_level() >= crate::user::AccessLevel::HalfOp
         || user.is_ircop()
         || user.nickname().as_str().to_lowercase().ends_with("serv")
+}
+
+/// One match found by a `Matcher`.
+#[derive(Debug, Clone)]
+pub(crate) struct Found {
+    pub tag: usize,
+    pub text: String,
+    pub meaning: String,
+    pub severity: u8,
+    /// Byte range in the original text.
+    pub span: Range<usize>,
+}
+
+type Meta = (usize, String, u8);
+
+/// Compiled list entries: exact words and phrases, prefixes, suffixes and
+/// regexes. `tag` tells which list an entry came from; earlier tags win.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Matcher {
+    /// phrase (space separated tokens) -> (tag, meaning, severity)
+    phrases: HashMap<String, Meta>,
+    max_len: usize,
+    prefixes: Vec<(String, Meta)>,
+    suffixes: Vec<(String, Meta)>,
+    regexes: Vec<(Regex, Meta)>,
+}
+
+const MAX_REGEX_LEN: usize = 200;
+
+/// Compiles a list regex, or says why not.
+pub(crate) fn compile_regex(pattern: &str) -> Result<Regex, String> {
+    if pattern.chars().count() > MAX_REGEX_LEN {
+        return Err(format!("longer than {MAX_REGEX_LEN} characters"));
+    }
+    RegexBuilder::new(pattern)
+        .size_limit(1 << 16)
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+impl Matcher {
+    /// Adds an entry. `default` is the severity when the entry has none.
+    pub fn add(&mut self, tag: usize, entry: &Entry, default: u8) {
+        let severity =
+            if entry.severity == 0 { default } else { entry.severity };
+        let meta = (tag, entry.meaning.clone(), severity);
+        let word = entry.word.as_str();
+        if let Some(pattern) = word.strip_prefix("re:") {
+            match compile_regex(pattern) {
+                Ok(re) => self.regexes.push((re, meta)),
+                Err(e) => log::warn!(
+                    target: "woggle",
+                    "flags: ignoring regex {pattern:?}: {e}"
+                ),
+            }
+            return;
+        }
+        let affix = |stem: &str| -> Option<String> {
+            let t = tokens(stem);
+            (t.len() == 1 && t[0].chars().count() >= 3).then(|| t[0].clone())
+        };
+        if let Some(stem) = word.strip_suffix('*') {
+            if let Some(stem) = affix(stem) {
+                self.prefixes.push((stem, meta));
+            }
+        } else if let Some(stem) = word.strip_prefix('*') {
+            if let Some(stem) = affix(stem) {
+                self.suffixes.push((stem, meta));
+            }
+        } else {
+            let t = tokens(word);
+            if t.is_empty() {
+                return;
+            }
+            self.max_len = self.max_len.max(t.len());
+            self.phrases.entry(t.join(" ")).or_insert(meta);
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.phrases.is_empty()
+            && self.prefixes.is_empty()
+            && self.suffixes.is_empty()
+            && self.regexes.is_empty()
+    }
+
+    /// All matches in a text, trying every normalisation. Spans point into
+    /// the original text.
+    pub fn find(
+        &self,
+        text: &str,
+        allow: Option<&HashSet<String>>,
+    ) -> Vec<Found> {
+        let mut found: Vec<Found> = Vec::new();
+        if self.is_empty() {
+            return found;
+        }
+        let mut seen: Vec<String> = Vec::new();
+        for opts in norm::VARIANTS {
+            let n = norm::Norm::new(text, opts);
+            if seen.contains(&n.text) {
+                continue;
+            }
+            seen.push(n.text.clone());
+            self.find_in(&n, allow, &mut found);
+        }
+        found.sort_by_key(|f| f.span.start);
+        found
+    }
+
+    fn find_in(
+        &self,
+        n: &norm::Norm,
+        allow: Option<&HashSet<String>>,
+        found: &mut Vec<Found>,
+    ) {
+        let allowed = |w: &str| allow.is_some_and(|a| a.contains(w));
+        let words = n.words();
+        let push = |found: &mut Vec<Found>, f: Found| {
+            let dup = found.iter().any(|o| {
+                o.tag == f.tag
+                    && o.span.start < f.span.end
+                    && f.span.start < o.span.end
+            });
+            if !dup {
+                found.push(f);
+            }
+        };
+        let mut start = 0;
+        while start < words.len() {
+            let mut advance = 1;
+            let mut hit = None;
+            for len in (1..=self.max_len.min(words.len() - start)).rev() {
+                let phrase = words[start..start + len]
+                    .iter()
+                    .map(|w| w.0.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let Some(meta) = self.phrases.get(&phrase) else {
+                    continue;
+                };
+                if len == 1 && allowed(&phrase) {
+                    continue;
+                }
+                advance = len;
+                hit = Some((phrase, meta, len));
+                break;
+            }
+            if hit.is_none() && !allowed(&words[start].0) {
+                let w = words[start].0.as_str();
+                hit = self
+                    .prefixes
+                    .iter()
+                    .find(|(p, _)| w.starts_with(p.as_str()))
+                    .or_else(|| {
+                        self.suffixes
+                            .iter()
+                            .find(|(p, _)| w.ends_with(p.as_str()))
+                    })
+                    .map(|(_, m)| (w.to_string(), m, 1));
+            }
+            if let Some((phrase, (tag, meaning, severity), len)) = hit {
+                let span = words[start].1.start..words[start + len - 1].1.end;
+                push(
+                    found,
+                    Found {
+                        tag: *tag,
+                        text: phrase,
+                        meaning: meaning.clone(),
+                        severity: *severity,
+                        span,
+                    },
+                );
+            }
+            start += advance;
+        }
+        for (re, (tag, meaning, severity)) in &self.regexes {
+            for m in re.find_iter(&n.text) {
+                if m.as_str().trim().is_empty() {
+                    continue;
+                }
+                let Some(span) = n.original(m.start(), m.end()) else {
+                    continue;
+                };
+                push(
+                    found,
+                    Found {
+                        tag: *tag,
+                        text: m.as_str().trim().to_string(),
+                        meaning: meaning.clone(),
+                        severity: *severity,
+                        span,
+                    },
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn matcher(lines: &str) -> Matcher {
+        let mut m = Matcher::default();
+        for e in parse(lines) {
+            m.add(0, &e, 1);
+        }
+        m
+    }
+
+    fn texts(m: &Matcher, text: &str) -> Vec<String> {
+        m.find(text, None).into_iter().map(|f| f.text).collect()
+    }
+
+    #[test]
+    fn exact_through_tricks() {
+        let m = matcher("faen\nhow old are you\n");
+        assert_eq!(texts(&m, "du er faen"), ["faen"]);
+        assert_eq!(texts(&m, "faaaaen"), ["faen"]);
+        assert_eq!(texts(&m, "f4en"), ["faen"]);
+        assert_eq!(texts(&m, "f.a.e.n"), ["faen"]);
+        assert_eq!(texts(&m, "fаеn"), ["faen"]);
+        assert_eq!(texts(&m, "h0w 0ld are y0u"), ["how old are you"]);
+        assert!(texts(&m, "fan er ikke faens").is_empty());
+        let t = "ja f-a-a-a-e-n";
+        let f = m.find(t, None);
+        assert_eq!(&t[f[0].span.clone()], "f-a-a-a-e-n");
+    }
+
+    #[test]
+    fn doubled_letters_survive() {
+        let m = matcher("kisse\nhell\n");
+        assert_eq!(texts(&m, "hellll"), ["hell"]);
+        assert_eq!(texts(&m, "kisssse"), ["kisse"]);
+        assert_eq!(texts(&m, "hell"), ["hell"]);
+    }
+
+    #[test]
+    fn prefix_and_suffix() {
+        let m = matcher("fuck*\n*hore\nab*\n*xx\n");
+        assert_eq!(texts(&m, "fucking hell"), ["fucking"]);
+        assert_eq!(texts(&m, "en luftfuck"), Vec::<String>::new());
+        assert_eq!(texts(&m, "du er en bigehore"), ["bigehore"]);
+        // fewer than three chars before the star: ignored
+        assert!(texts(&m, "abc about").is_empty());
+        let t = "så fuuuucking dumt";
+        let f = m.find(t, None);
+        assert_eq!(&t[f[0].span.clone()], "fuuuucking");
+    }
+
+    #[test]
+    fn allow_skips_prefix_hits() {
+        let m = matcher("ass*\n");
+        let allow: HashSet<String> = ["assist".to_string()].into();
+        assert!(m.find("assist me", Some(&allow)).is_empty());
+        assert_eq!(m.find("asshole", Some(&allow)).len(), 1);
+    }
+
+    #[test]
+    fn regex_entries() {
+        let m = matcher("re:\\b\\d(?: ?\\d){7,}\\b # phone\nre:how\\s+old\\s+(?:are|r)\\s+(?:you|u)\n");
+        let t = "ring 123 45 678 nå";
+        let f = m.find(t, None);
+        assert_eq!(f.len(), 1);
+        assert_eq!(&t[f[0].span.clone()], "123 45 678");
+        assert_eq!(f[0].meaning, "phone");
+        assert!(texts(&m, "kl 12 34").is_empty());
+        assert_eq!(texts(&m, "HOW   OLD r u").len(), 1);
+    }
+
+    #[test]
+    fn bad_regex_is_rejected() {
+        assert!(compile_regex("(unclosed").is_err());
+        assert!(compile_regex(&"a".repeat(201)).is_err());
+        assert!(compile_regex("(?:a{1000}){1000}").is_err());
+        assert!(compile_regex("fine+").is_ok());
+        let m = matcher("re:(unclosed\nre:ok+\n");
+        assert_eq!(texts(&m, "ok fine"), ["ok"]);
+    }
+
+    #[test]
+    fn entries_keep_regex_case() {
+        let e = parse("re:\\D+x # n\nRE:Foo\nBar\n");
+        assert_eq!(e[0].word, "re:\\D+x");
+        assert_eq!(e[1].word, "re:foo");
+        assert_eq!(e[2].word, "bar");
+    }
+
+    #[test]
+    fn built_in_regexes_compile() {
+        for (c, l, text) in DEFAULTS {
+            for e in parse(text) {
+                if let Some(p) = e.word.strip_prefix("re:") {
+                    assert!(compile_regex(p).is_ok(), "{c}-{l}: {p}");
+                }
+            }
+        }
+    }
+
+    fn model() -> lang::Model {
+        build_lang_model()
+    }
+
+    fn scandi() -> Vec<String> {
+        ["no", "da", "sv"].map(String::from).to_vec()
+    }
+
+    #[test]
+    fn language_detection() {
+        let m = model();
+        let cases = [
+            ("no", "hva gjør du i helgen, skal du på tur?"),
+            ("no", "jeg skjønner ikke hvorfor det ikke fungerer for meg"),
+            ("no", "kan noen hjelpe meg med å komme inn på kanalen?"),
+            ("no", "vi møtes klokken fem ved hytta i morgen"),
+            ("da", "hvad laver du i weekenden, skal du på tur?"),
+            ("da", "jeg forstår ikke hvorfor det ikke virker for mig"),
+            ("da", "kan nogen hjælpe mig med at komme ind på kanalen?"),
+            ("da", "vi mødes klokken fem ved hytten i morgen"),
+            ("sv", "vad gör du i helgen, ska du på tur?"),
+            ("sv", "jag förstår inte varför det inte fungerar för mig"),
+            ("sv", "kan någon hjälpa mig att komma in på kanalen?"),
+            ("sv", "vi ses klockan fem vid stugan i morgon"),
+            ("en", "what are you doing this weekend, are you going on a trip?"),
+            ("en", "i do not understand why it is not working for me"),
+            ("en", "can someone help me get into the channel please?"),
+            ("en", "we are meeting at five o'clock at the cabin tomorrow"),
+        ];
+        for (lang, line) in cases {
+            assert_eq!(
+                m.best(line),
+                Some(lang_static(lang)),
+                "{line}: {:?}",
+                m.scores(line)
+            );
+        }
+    }
+
+    fn lang_static(l: &str) -> &'static str {
+        LANGUAGES.into_iter().find(|x| *x == l).unwrap()
+    }
+
+    #[test]
+    fn wrong_language_rules() {
+        let m = model();
+        let en = "i do not understand why it is not working for me";
+        let da = "jeg forstår ikke hvorfor det ikke virker for mig";
+        assert_eq!(m.wrong(en, &scandi()), Some("en"));
+        assert_eq!(m.wrong(en, &["en".to_string()]), None);
+        assert_eq!(m.wrong(da, &["no".to_string()]), Some("da"));
+        assert_eq!(m.wrong(da, &scandi()), None);
+        // too short
+        assert_eq!(m.wrong("hello there", &scandi()), None);
+        assert_eq!(m.wrong("hva skjer", &["en".to_string()]), None);
+    }
 }
