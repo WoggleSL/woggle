@@ -42,7 +42,7 @@ use data::rate_limit::TokenPriority;
 use data::target::Target;
 use data::user::Nick;
 use data::version::Version;
-use data::{Notification, Server, Url, User, environment, server, version};
+use data::{Notification, Server, Url, User, environment, server};
 use hashbrown::HashSet;
 use iced::widget::text::LineHeight;
 use iced::widget::{column, container};

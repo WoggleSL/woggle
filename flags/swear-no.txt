@@ -1,5 +1,4 @@
 # swear (no) – one entry per line, sorted automatically
-ass # ass (English swear)
 bajs # poop (kids' word)
 bitch # bitch (English swear)
 blærerøv # insult: arsehole-like

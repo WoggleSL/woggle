@@ -2,6 +2,7 @@
 analyse
 analyst
 arsenal
+ass # Norwegian/Danish slang for "altså" (anyway); "asshole" etc. stay flagged
 assassin
 assist
 bass
