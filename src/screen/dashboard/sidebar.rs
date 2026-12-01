@@ -870,7 +870,7 @@ impl Sidebar {
                         Menu::Moderation => context_button(
                             text(config.scoutlink.t("m_mods")),
                             None,
-                            icon::people(),
+                            icon::flag(),
                             Message::OpenModeration,
                         ),
                         Menu::ScoutLinkSettings => context_button(

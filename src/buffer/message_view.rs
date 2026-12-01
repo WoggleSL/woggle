@@ -1682,14 +1682,14 @@ impl<'a> ChannelQueryLayout<'a> {
             return element;
         }
         let channel = self.target.channel().map(|c| c.as_normalized_str());
-        let text = message.inner.text();
+        let message_text = message.inner.text();
         let mut flags =
-            data::flags::check(&text, channel).unwrap_or_default();
+            data::flags::check(&message_text, channel).unwrap_or_default();
         if let Some(channel) = channel {
             flags.hits.extend(data::behaviour::annotation(
                 channel,
                 user.nickname().as_str(),
-                &text,
+                &message_text,
                 message.inner.time.utc.timestamp_millis(),
             ));
         }

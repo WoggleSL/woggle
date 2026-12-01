@@ -5,7 +5,7 @@ An IRC client for ScoutLink chanops.
 
 Woggle is based on [Halloy](https://github.com/squidowl/halloy), but because of the amount of modifications made to it, it was decided to give it its own name. It is licensed under GPL-3.0, like Halloy, and is not an official Halloy release.
 
-> Woggle is a private test version. If you want access to try it, send R3d a message on IRC (ScoutLink, nick `R3d`) or Discord (`akai_shi.`).
+> Woggle is private. If you want access, send R3d a message on IRC (ScoutLink, nick `R3d`) or Discord (`akai_shi.`).
 
 Build with `cargo build --release`. Pushing a `v*` tag publishes Linux and Windows builds.
 
