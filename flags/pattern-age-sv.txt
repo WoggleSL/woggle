@@ -3,6 +3,8 @@ din ålder # your age
 hur gamla är du # how old are you
 hur gammal är du # how old are you
 hur många år är du # how old are you
+re:\bhur\s+gammal\s+(?:är|ar)\s+du\b # how old are you
+re:\bvad\s+är\s+din\s+ålder\b # what is your age
 vad är din ålder # what is your age
 vilken årskurs går du i # what grade are you in
 är du 13 # are you 13
@@ -10,5 +12,3 @@ vilken årskurs går du i # what grade are you in
 är du 15 # are you 15
 är du under 18 # are you under 18
 är du över 18 # are you over 18
-re:\bhur\s+gammal\s+(?:är|ar)\s+du\b # how old are you
-re:\bvad\s+är\s+din\s+ålder\b # what is your age

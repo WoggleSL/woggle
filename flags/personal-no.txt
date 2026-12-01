@@ -40,6 +40,7 @@ når er bursdagen din # when is your birthday
 passord # password
 passordet ditt # your password
 postnummer # postcode
+re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers
 send bilde av deg # send a photo of you
 send en selfie # send a selfie
 send et bilde av deg # send a photo of you
@@ -49,4 +50,3 @@ ta et bilde av deg # take a photo of you
 telefonnummeret ditt # your phone number
 tiktok-brukernavnet # TikTok username
 vipps-nummeret ditt # your Vipps number
-re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers

@@ -17,6 +17,7 @@ password # password
 paypal # PayPal account
 phone number # phone number
 postcode # postcode
+re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers
 school name # school name
 send a pic of you # send a photo of you
 send a selfie # send a selfie
@@ -55,4 +56,3 @@ your birthday # your birthday
 your password # your password
 your snap # your Snapchat
 zip code # postcode
-re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers
