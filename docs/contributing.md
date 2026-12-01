@@ -18,6 +18,16 @@ Build with:
 python3 tools/build.py
 ```
 
+## AI tools
+
+AI tools are fine to use for drafting code, tests, translations, documentation and suggestions for the flag lists. The rules:
+
+- **You are the author.** Only submit what you understand and have checked yourself. "The AI wrote it" is never an excuse for a bug, a wrong translation or a wrong flag meaning.
+- **Human review is required.** Every pull request needs a review and approval from a human maintainer before it is merged. A review done by an AI tool does not count as a review.
+- **Extra care for safety and privacy.** Changes to flags, ban/kick logic, moderator coordination, ntfy or anything in `PRIVACY.md` must be checked line by line by a human, and `PRIVACY.md` must still match what the code does.
+- **Never paste real ScoutLink data into an AI tool.** No chat logs, nicks, hostnames, ban lists or screenshots of real channels. Use the local test server and made-up examples instead.
+- **No AI attribution lines.** Don't add co-author trailers or "generated with" lines for AI tools to commits or pull requests; the human who submits the change is the author and is responsible for it.
+
 ## Flag word lists
 
 Lists live in `flags/<category>-<lang>.txt`. Each entry uses the format
