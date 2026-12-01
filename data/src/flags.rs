@@ -125,6 +125,11 @@ struct State {
 
 static STATE: RwLock<Option<State>> = RwLock::new(None);
 static UNREAD: Mutex<Option<HashMap<String, usize>>> = Mutex::new(None);
+/// Results of `check`, which the message view calls on every redraw.
+/// Cleared when the lists reload.
+static CHECK_CACHE: Mutex<Option<HashMap<(String, Option<String>), Option<Flags>>>> =
+    Mutex::new(None);
+const CHECK_CACHE_MAX: usize = 4096;
 
 /// One list entry. `severity` 0 means the category default.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Default)]
@@ -280,6 +285,9 @@ pub fn reload(
     if let Ok(mut guard) = STATE.write() {
         *guard = Some(state);
     }
+    if let Ok(mut cache) = CHECK_CACHE.lock() {
+        *cache = None;
+    }
     crate::behaviour::reload_patterns(dir, languages);
 }
 
@@ -381,6 +389,24 @@ pub fn enabled() -> bool {
 
 /// All flags on a text. `channel` (normalized) enables the language flag.
 pub fn check(text: &str, channel: Option<&str>) -> Option<Flags> {
+    let key = (text.to_string(), channel.map(str::to_string));
+    if let Ok(mut cache) = CHECK_CACHE.lock()
+        && let Some(hit) = cache.get_or_insert_with(HashMap::new).get(&key)
+    {
+        return hit.clone();
+    }
+    let result = check_uncached(text, channel);
+    if let Ok(mut cache) = CHECK_CACHE.lock() {
+        let map = cache.get_or_insert_with(HashMap::new);
+        if map.len() >= CHECK_CACHE_MAX {
+            map.clear();
+        }
+        map.insert(key, result.clone());
+    }
+    result
+}
+
+fn check_uncached(text: &str, channel: Option<&str>) -> Option<Flags> {
     let guard = STATE.read().ok()?;
     let state = guard.as_ref().filter(|s| s.enabled)?;
     let mut flags = word_hits(state, text);
