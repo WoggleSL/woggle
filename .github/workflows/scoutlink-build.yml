@@ -83,7 +83,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # vX.Y.Z is a normal release; a suffix (vX.Y.Z-rc1) makes a pre-release
+          pre=""
+          case "${GITHUB_REF_NAME}" in *-*) pre="--prerelease" ;; esac
           gh release create "${GITHUB_REF_NAME}" woggle-* \
-            --repo "${GITHUB_REPOSITORY}" --prerelease \
+            --repo "${GITHUB_REPOSITORY}" ${pre} \
             --title "Woggle ${GITHUB_REF_NAME}" \
-            --notes "Private test build of Woggle (based on Halloy) for ScoutLink."
+            --notes "Woggle ${GITHUB_REF_NAME}, the moderation IRC client for ScoutLink. See CHANGELOG.md for what changed."

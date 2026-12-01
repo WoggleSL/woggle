@@ -10,6 +10,12 @@ Woggle connects to the IRC servers you configure. Information needed for IRC (se
 
 - **VERSION and TIME.** When you open the ScoutLink right-click panel or the WHOIS window for a user, Woggle automatically sends that user a CTCP VERSION and a CTCP TIME request (once per nick every ten minutes, never to services whose nick ends in "serv" or to yourself). The answers (client name and the user's local time) are shown in the panel and kept in memory only. Those requests are visible to the other user's client.
 - **WOGGLE.** Woggle clients exchange a custom CTCP message, `WOGGLE`, that carries the Woggle version, the name colour you chose and your interface language. It is sent only on the servers listed in `scoutlink.servers`, only while the "show Woggle" setting is on, and only to users who appear to run Woggle (they answered a VERSION request with "woggle" in it, or sent a WOGGLE message themselves). Woggle also answers WOGGLE requests the same way. Other Woggle users can see this information. Turning the setting off stops Woggle from sending or answering it.
+- **Moderator coordination.** With the same setting on, Woggle sends coordination messages over `WOGGLE` to the other Woggle users who are op or halfop in the channel concerned (at most 12 per message):
+  - `CLAIM`/`RELEASE` with the channel and the nick you are handling, so others see "Kari is handling Ola";
+  - `BAN`/`UNBAN`/`TAKEOVER` with a ban id, the channel, the ban mask (for example `*!ident@host`), the expiry time and the nick of the op who set it, so a timed ban can be lifted by another op if yours is not;
+  - `STATS` with your counts of warnings, kicks, bans and flags and the date counting started, only when another Woggle op asks. No message text or nicks are included in stats.
+
+  Woggle only acts on these messages from users who are op or halfop in that channel. Your own timed bans and counts are stored locally in `woggle_bans.json` and `woggle_stats.json` in the data directory.
 
 ## ntfy notifications
 
