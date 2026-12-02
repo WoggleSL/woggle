@@ -1131,13 +1131,18 @@ impl State {
                     );
 
                     self.on_completion(buffer, storage, actions, true)
-                } else if let Some(lines) = slban_lines(
+                } else if let Some((lines, nick_only)) = slban_lines(
                     self.input_content.text().trim(),
                     buffer,
                     clients,
                     config,
                 ) {
                     self.input_content = text_editor::Content::new();
+                    if nick_only {
+                        self.notice = Some(Notice::Warning(
+                            config.scoutlink.t("slban_nick_only").to_string(),
+                        ));
+                    }
                     (Task::none(), Some(Event::RunCommands(lines)))
                 // IRCv3 draft/multiline forbids messages consisting
                 // entirely of blank lines, so we will take that as an
@@ -3706,6 +3711,9 @@ mod tests {
     }
 }
 
+/// Longest timed `/slban`, one year.
+const MAX_BAN_MINUTES: u64 = 525_600;
+
 /// `/slban <nick> <minutes|perm> [reason]` in a channel: the same steps as the
 /// official ScoutLink scripts' timed ban: `+b *!ident@host`, ChanServ KICK,
 /// then `-b` after the given minutes (`perm` keeps the ban).
@@ -3714,14 +3722,14 @@ fn slban_lines(
     buffer: &Upstream,
     clients: &client::Map,
     config: &Config,
-) -> Option<Vec<String>> {
+) -> Option<(Vec<String>, bool)> {
     let rest = text.strip_prefix("/slban ")?;
     let channel = buffer.as_channel()?;
     let mut parts = rest.trim().splitn(3, ' ');
     let nick = parts.next().filter(|n| !n.is_empty())?;
     let minutes: u64 = match parts.next()?.to_lowercase().as_str() {
         "perm" | "permanent" | "0" => 0,
-        value => value.parse().ok().filter(|m| *m > 0)?,
+        value => value.parse::<u64>().ok().filter(|m| *m > 0)?.min(MAX_BAN_MINUTES),
     };
     let rules = match config.scoutlink.language.as_str() {
         "da" => "( Læs vores regler på www.scoutlink.net/rules )",
@@ -3740,10 +3748,10 @@ fn slban_lines(
                 .iter()
                 .find(|u| u.nickname().to_string().eq_ignore_ascii_case(nick))
         });
-    let mask = match user.map(|u| (u.username(), u.hostname())) {
-        Some((Some(ident), Some(host))) => format!("*!{ident}@{host}"),
-        Some((None, Some(host))) => format!("*!*@{host}"),
-        _ => format!("{nick}!*@*"),
+    let (mask, nick_only) = match user.map(|u| (u.username(), u.hostname())) {
+        Some((Some(ident), Some(host))) => (format!("*!{ident}@{host}"), false),
+        Some((None, Some(host))) => (format!("*!*@{host}"), false),
+        _ => (format!("{nick}!*@*"), true),
     };
     let mut lines = vec![
         format!("/mode {channel} +b {mask}"),
@@ -3754,5 +3762,5 @@ fn slban_lines(
         lines.push(format!("/mode {channel} -b {mask}"));
     }
     log::info!(target: "woggle", "slban: {nick} i {channel}, {mask}, {minutes} min");
-    Some(lines)
+    Some((lines, nick_only))
 }

@@ -530,6 +530,24 @@ pub fn text(language: &str, key: &str) -> &'static str {
             "Ogiltig väntetid för autosvar (sekunder)",
             "Invalid autoreply cooldown (seconds)",
         ],
+        "panel_disconnected" => [
+            "Ikke koblet til serveren, panelkommandoene ble ikke sendt",
+            "Ikke forbundet til serveren, panelkommandoerne blev ikke sendt",
+            "Inte ansluten till servern, panelkommandona skickades inte",
+            "Not connected to the server, the panel commands were not sent",
+        ],
+        "panel_line_failed" => [
+            "Panelkommando kunne ikke kjøres, ingen ban er registrert",
+            "Panelkommando kunne ikke køres, ingen ban er registreret",
+            "Panelkommando kunde inte köras, ingen ban är registrerad",
+            "Panel command could not be run, no ban was recorded",
+        ],
+        "slban_nick_only" => [
+            "Brukeren er ikke i kanalen, så banen gjelder bare nicket og kan omgås med nytt nick",
+            "Brugeren er ikke i kanalen, så banen gælder kun nicket og kan omgås med nyt nick",
+            "Användaren finns inte i kanalen, så bannen gäller bara nicket och kan kringgås med nytt nick",
+            "The user is not in the channel, so the ban only matches the nick and a nick change avoids it",
+        ],
         "invalid_key" => [
             "Ugyldig tast",
             "Ugyldig tast",
