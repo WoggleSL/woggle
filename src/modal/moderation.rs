@@ -45,6 +45,12 @@ fn tr(lang: &str, key: &str) -> &'static str {
         ],
         "unban_now" => ["Opphev nå", "Ophæv nu", "Häv nu", "Unban now"],
         "overdue" => ["forfalt", "forfaldet", "förfallen", "overdue"],
+        "unban_failed" => [
+            "ikke opphevet",
+            "ikke ophævet",
+            "inte hävd",
+            "unban failed",
+        ],
         "owner" => ["eier", "ejer", "ägare", "owner"],
         "refresh" => ["Oppdater", "Opdater", "Uppdatera", "Refresh"],
         "close" => ["Lukk", "Luk", "Stäng", "Close"],
@@ -109,7 +115,9 @@ impl Moderation {
             bans = bans.push(secondary(self.t("no_bans").to_string()));
         }
         for ban in list {
-            let left = if ban.expires > now {
+            let left = if ban.failed {
+                self.t("unban_failed").to_string()
+            } else if ban.expires > now {
                 let s = ban.expires - now;
                 format!("{}:{:02}", s / 60, s % 60)
             } else {

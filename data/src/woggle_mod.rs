@@ -22,6 +22,8 @@ const MAX_CLAIMS: usize = 500;
 const MAX_PEERS: usize = 500;
 const MAX_AHEAD: u64 = 30 * 24 * 3600;
 const RETRY_SECS: u64 = 20;
+/// How many times an unban is sent before it is reported as failed
+const MAX_TRIES: u32 = 3;
 /// A shared ban must expire at least this far ahead when it arrives
 const MIN_AHEAD: u64 = 30;
 /// How long an observed `MODE +b` can vouch for a shared ban
@@ -79,8 +81,13 @@ pub struct Ban {
     pub manual: bool,
     #[serde(skip)]
     pub attempt: u64,
+    #[serde(skip)]
+    pub tries: u32,
+    /// The unban was sent `MAX_TRIES` times without the `-b` being seen
+    #[serde(skip)]
+    pub failed: bool,
     /// Another moderator's ban that this client saw being set in the channel
-    /// (by the owner or ChanServ). Only verified bans are ever taken over.
+    /// by its owner. Only verified bans are ever taken over.
     #[serde(skip)]
     pub verified: bool,
 }
@@ -267,8 +274,7 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
     if !s.loaded {
         s.loaded = true;
         if !cfg!(test)
-            && let Ok(text) = std::fs::read_to_string(bans_path())
-            && let Ok(mut list) = serde_json::from_str::<Vec<Ban>>(&text)
+            && let Some(mut list) = read_json::<Vec<Ban>>(&bans_path())
         {
             for b in &mut list {
                 b.mine = true;
@@ -276,10 +282,7 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
             s.bans = list;
         }
         if !cfg!(test) {
-            s.stats = std::fs::read_to_string(stats_path())
-                .ok()
-                .and_then(|t| serde_json::from_str(&t).ok())
-                .unwrap_or_default();
+            s.stats = read_json(&stats_path()).unwrap_or_default();
         }
         if s.stats.since.is_empty() {
             s.stats.since = today();
@@ -288,14 +291,58 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
     f(s)
 }
 
+fn read_json<T: serde::de::DeserializeOwned>(
+    path: &std::path::Path,
+) -> Option<T> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(e) => {
+            log::error!(
+                target: "woggle",
+                "Kunne ikke lese {}: {e}",
+                path.display()
+            );
+            return None;
+        }
+    };
+    match serde_json::from_str(&text) {
+        Ok(v) => Some(v),
+        Err(e) => {
+            log::error!(
+                target: "woggle",
+                "Ugyldig JSON i {}: {e}",
+                path.display()
+            );
+            // keep the broken file instead of overwriting it on the next save
+            let _ = std::fs::rename(path, path.with_extension("json.bad"));
+            None
+        }
+    }
+}
+
 fn write_json(path: std::path::PathBuf, text: String) {
     if cfg!(test) {
         return;
     }
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
+    if let Err(e) = write_atomic(&path, &text) {
+        log::error!(
+            target: "woggle",
+            "Kunne ikke skrive {}: {e}",
+            path.display()
+        );
     }
-    let _ = std::fs::write(path, text);
+}
+
+fn write_atomic(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, text)?;
+    std::fs::rename(&tmp, path).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
 }
 
 fn save_bans(s: &State) {
@@ -422,6 +469,8 @@ pub fn register_ban(
             done: false,
             manual: false,
             attempt: 0,
+            tries: 0,
+            failed: false,
             verified: true,
         });
         save_bans(s);
@@ -468,7 +517,11 @@ pub fn due(
         let me_lc = me.to_lowercase();
         let mut out = Vec::new();
         let mut broadcasts = Vec::new();
-        for b in s.bans.iter_mut().filter(|b| b.server == server && !b.done) {
+        for b in s
+            .bans
+            .iter_mut()
+            .filter(|b| b.server == server && !b.done && !b.failed)
+        {
             if t < b.attempt + RETRY_SECS {
                 continue;
             }
@@ -497,8 +550,17 @@ pub fn due(
                     _ => continue,
                 }
             };
+            if b.tries >= MAX_TRIES {
+                b.failed = true;
+                log::warn!(
+                    target: "woggle",
+                    "Ban {} i {} ble ikke opphevet etter {} forsøk",
+                    b.mask, b.channel, b.tries
+                );
+                continue;
+            }
             b.attempt = t;
-            b.done = true;
+            b.tries += 1;
             if verb == "TAKEOVER" {
                 log::info!(
                     target: "woggle",
@@ -523,10 +585,6 @@ pub fn due(
         }
         for (channel, params) in broadcasts {
             push_out(s, server, &channel, params);
-        }
-        if !out.is_empty() {
-            save_bans(s);
-            s.bans.retain(|b| !b.done);
         }
         out
     })
@@ -622,6 +680,8 @@ pub fn handle(
                 done: false,
                 manual: false,
                 attempt: 0,
+                tries: 0,
+                failed: false,
                 verified,
             });
         }
@@ -674,7 +734,7 @@ fn seen_key(server: &str, channel: &str, mask: &str) -> (String, String, String)
     (server.to_string(), channel.to_lowercase(), mask.to_lowercase())
 }
 
-/// Whether `mask` was seen set in `channel` recently by `owner` or ChanServ
+/// Whether `mask` was seen set in `channel` recently by `owner`
 fn seen_by(
     s: &State,
     server: &str,
@@ -686,7 +746,7 @@ fn seen_by(
     s.seen
         .get(&seen_key(server, channel, mask))
         .is_some_and(|(setter, at)| {
-            t < at + SEEN_TTL && (setter == owner_lc || setter == "chanserv")
+            t < at + SEEN_TTL && setter == owner_lc
         })
 }
 
@@ -718,7 +778,7 @@ pub fn observe_mode(
                     && seen_key(&b.server, &b.channel, &b.mask) == key
             }) {
                 let owner = b.owner.to_lowercase();
-                b.verified = setter == owner || setter == "chanserv";
+                b.verified = setter == owner;
             }
             s.seen.insert(key, (setter, t));
         } else {
@@ -1034,10 +1094,11 @@ mod tests {
     }
 
     #[test]
-    fn chanserv_bans_verify_and_earlier_sightings_count() {
+    fn only_the_owner_verifies_and_earlier_sightings_count() {
         let server = "testnet-seen";
         let t = now();
-        observe_mode(server, "#s", Some("ChanServ"), true, "*!a@b");
+        observe_mode(server, "#s", Some("Kari"), true, "*!a@b");
+        observe_mode(server, "#s2", Some("ChanServ"), true, "*!a@b");
         handle(
             server,
             "Kari",
@@ -1047,6 +1108,53 @@ mod tests {
             |_| true,
         );
         assert!(active_bans().iter().any(|b| b.id == "zz4" && b.verified));
+        // a ban set by ChanServ is not the owner's: never verified
+        handle(
+            server,
+            "Kari",
+            &format!("BAN zz5 #s2 *!a@b {} Kari", t + 60),
+            Via::Query,
+            true,
+            |_| true,
+        );
+        assert!(active_bans().iter().any(|b| b.id == "zz5" && !b.verified));
+    }
+
+    #[test]
+    fn unban_stays_until_the_minus_b_is_seen() {
+        let server = "testnet-retry";
+        let t = now();
+        register_ban(server, "#r", "*!r@r", t + 5, "Me");
+        let elig = |_: &str| v(&["Me"]);
+        let ban = || active_bans().into_iter().find(|b| b.server == server);
+        let late = t + 10;
+        assert_eq!(due(server, "Me", late, elig).len(), 1);
+        // still listed, and not resent before the retry time
+        assert!(ban().is_some());
+        assert!(due(server, "Me", late + 1, elig).is_empty());
+        // retried until the limit, then reported as failed
+        assert_eq!(due(server, "Me", late + RETRY_SECS, elig).len(), 1);
+        assert_eq!(due(server, "Me", late + 2 * RETRY_SECS, elig).len(), 1);
+        assert!(due(server, "Me", late + 3 * RETRY_SECS, elig).is_empty());
+        assert!(ban().is_some_and(|b| b.failed));
+        // the seen -b removes it
+        observe_mode(server, "#r", Some("Me"), false, "*!r@r");
+        assert!(ban().is_none());
+    }
+
+    #[test]
+    fn json_is_written_through_a_temp_file() {
+        let dir = std::env::temp_dir().join(format!("woggle-json-{}", now()));
+        let path = dir.join("bans.json");
+        write_atomic(&path, "[1]").unwrap();
+        write_atomic(&path, "[2]").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "[2]");
+        assert!(!path.with_extension("json.tmp").exists());
+        assert_eq!(read_json::<Vec<u8>>(&path), Some(vec![2]));
+        std::fs::write(&path, "{broken").unwrap();
+        assert_eq!(read_json::<Vec<u8>>(&path), None);
+        assert!(path.with_extension("json.bad").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
