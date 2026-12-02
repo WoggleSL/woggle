@@ -1,0 +1,27 @@
+name: Refresh website
+
+# Rebuilds wogglesl.github.io when issues or pull requests change here, so the
+# project boards and issue lists on the site stay current.
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled, assigned, unassigned, milestoned, demilestoned]
+  pull_request_target:
+    types: [opened, closed, reopened, edited, labeled, unlabeled]
+
+permissions: {}
+
+concurrency:
+  group: site-refresh
+  cancel-in-progress: true
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for related changes to settle
+        run: sleep 60
+      - name: Ask the site to rebuild
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+        run: gh api repos/WoggleSL/wogglesl.github.io/dispatches -f event_type=board-changed
