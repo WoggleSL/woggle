@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/WoggleSL/woggle/security/advisories/new
+    about: Report it privately, not as a public issue.
+  - name: Wiki and documentation
+    url: https://wogglesl.github.io/wiki/
+    about: Installation, configuration and how things work.
