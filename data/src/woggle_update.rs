@@ -7,14 +7,46 @@ pub const VERSION: &str = match option_env!("WOGGLE_VERSION") {
     Some(version) => version,
     None => "dev",
 };
+/// Set on the copy started after an update so it waits for the old lock
+pub const RESTART_ENV: &str = "WOGGLE_RESTARTED";
 pub const REPO: &str = "WoggleSL/woggle";
 pub const RELEASES_URL: &str = "https://github.com/WoggleSL/woggle/releases";
 pub const DOCS_URL: &str = "https://wogglesl.github.io/wiki/";
 
+/// Release file for this platform. macOS ships a disk image the updater
+/// cannot install, so it only offers the release page there.
 #[cfg(windows)]
-const ASSET: &str = "woggle-windows-x86_64.zip";
-#[cfg(not(windows))]
-const ASSET: &str = "woggle-linux-x86_64.tar.gz";
+const ASSET: Option<&str> = Some("woggle-windows-x86_64.zip");
+#[cfg(all(not(windows), not(target_os = "macos")))]
+const ASSET: Option<&str> = Some("woggle-linux-x86_64.tar.gz");
+#[cfg(target_os = "macos")]
+const ASSET: Option<&str> = None;
+
+/// Whether this build can install an update by itself
+pub fn can_install() -> bool {
+    ASSET.is_some()
+}
+
+static INSTALLING: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+struct InstallGuard;
+
+impl InstallGuard {
+    fn acquire() -> Option<Self> {
+        use std::sync::atomic::Ordering;
+        INSTALLING
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .ok()
+            .map(|_| Self)
+    }
+}
+
+impl Drop for InstallGuard {
+    fn drop(&mut self) {
+        INSTALLING.store(false, std::sync::atomic::Ordering::Release);
+    }
+}
 #[cfg(windows)]
 const BINARY: &str = "woggle.exe";
 #[cfg(not(windows))]
@@ -204,6 +236,11 @@ fn tar_path() -> PathBuf {
 }
 
 pub async fn install(tag: String) -> Result<PathBuf, String> {
+    let asset = ASSET.ok_or_else(|| {
+        "updating in place is not available on this system".to_string()
+    })?;
+    let _guard = InstallGuard::acquire()
+        .ok_or_else(|| "an update is already being installed".to_string())?;
     if tag.is_empty()
         || !tag
             .chars()
@@ -214,8 +251,8 @@ pub async fn install(tag: String) -> Result<PathBuf, String> {
     let target = target_exe()?;
     let client = client()?;
     let release = get_json(&client, &format!("{API}/tags/{tag}")).await?;
-    let archive_url = asset_url(&release, ASSET)
-        .ok_or_else(|| format!("{ASSET} is not part of {tag}"))?;
+    let archive_url = asset_url(&release, asset)
+        .ok_or_else(|| format!("{asset} is not part of {tag}"))?;
     let sums_url = asset_url(&release, SUMS_ASSET).ok_or_else(|| {
         format!("{SUMS_ASSET} is missing from {tag}, not installing")
     })?;
@@ -223,16 +260,20 @@ pub async fn install(tag: String) -> Result<PathBuf, String> {
     let archive = download(&client, &archive_url).await?;
     let sums = String::from_utf8_lossy(&download(&client, &sums_url).await?)
         .into_owned();
-    verify(&archive, &sums, ASSET)?;
+    verify(&archive, &sums, asset)?;
 
-    tokio::task::spawn_blocking(move || install_archive(&archive, &target))
+    tokio::task::spawn_blocking(move || install_archive(&archive, asset, &target))
         .await
         .unwrap_or_else(|e| Err(e.to_string()))
 }
 
-fn install_archive(archive: &[u8], target: &Path) -> Result<PathBuf, String> {
+fn install_archive(
+    archive: &[u8],
+    asset: &str,
+    target: &Path,
+) -> Result<PathBuf, String> {
     let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
-    let archive_path = dir.path().join(ASSET);
+    let archive_path = dir.path().join(asset);
     std::fs::write(&archive_path, archive).map_err(|e| e.to_string())?;
     let out = dir.path().join("out");
     std::fs::create_dir(&out).map_err(|e| e.to_string())?;
@@ -252,12 +293,21 @@ fn install_archive(archive: &[u8], target: &Path) -> Result<PathBuf, String> {
         .ok_or_else(|| format!("{BINARY} not found in the download"))?;
 
     let staged = target.with_extension("new");
-    std::fs::copy(&new, &staged).map_err(|e| e.to_string())?;
+    if let Err(error) = swap_in(&new, &staged, target) {
+        let _ = std::fs::remove_file(&staged);
+        return Err(error);
+    }
+
+    Ok(target.to_path_buf())
+}
+
+fn swap_in(new: &Path, staged: &Path, target: &Path) -> Result<(), String> {
+    std::fs::copy(new, staged).map_err(|e| e.to_string())?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(
-            &staged,
+            staged,
             std::fs::Permissions::from_mode(0o755),
         );
     }
@@ -267,15 +317,28 @@ fn install_archive(archive: &[u8], target: &Path) -> Result<PathBuf, String> {
         let old = target.with_extension("old");
         let _ = std::fs::remove_file(&old);
         std::fs::rename(target, &old).map_err(|e| e.to_string())?;
-        if let Err(e) = std::fs::rename(&staged, target) {
-            let _ = std::fs::rename(&old, target);
-            return Err(e.to_string());
+        if let Err(e) = std::fs::rename(staged, target) {
+            return match std::fs::rename(&old, target) {
+                Ok(()) => Err(e.to_string()),
+                Err(restore) => Err(format!(
+                    "{e}; could not put the old version back ({restore}), it is saved as {}",
+                    old.display()
+                )),
+            };
         }
     }
     #[cfg(not(windows))]
-    std::fs::rename(&staged, target).map_err(|e| e.to_string())?;
+    std::fs::rename(staged, target).map_err(|e| e.to_string())?;
 
-    Ok(target.to_path_buf())
+    Ok(())
+}
+
+/// Remove the previous exe that Windows keeps after an update
+pub fn cleanup_old() {
+    #[cfg(windows)]
+    if let Ok(target) = target_exe() {
+        let _ = std::fs::remove_file(target.with_extension("old"));
+    }
 }
 
 #[cfg(test)]
@@ -302,6 +365,19 @@ mod tests {
         assert!(verify(b"abc", &sums, "other.zip").is_err());
         assert!(verify(b"abc", "", NAME).is_err());
     }
+
+    #[test]
+    fn asset_is_one_the_workflow_uploads() {
+        let workflow =
+            include_str!("../../.github/workflows/scoutlink-build.yml");
+        if let Some(asset) = ASSET {
+            let stem = asset
+                .trim_end_matches(".tar.gz")
+                .trim_end_matches(".zip")
+                .trim_start_matches("woggle-");
+            assert!(workflow.contains(&format!("name: {stem}")), "{asset}");
+        }
+    }
 }
 
 /// Start a fresh copy of Woggle (the caller exits afterwards)
@@ -312,6 +388,7 @@ pub fn relaunch(exe: &Path) -> Result<(), String> {
         .to_string();
     Command::new(exe)
         .args(std::env::args().skip(1))
+        .env(RESTART_ENV, "1")
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())
