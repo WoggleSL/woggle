@@ -88,11 +88,24 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
         .truncate(false)
         .write(true)
         .open(environment::data_dir().join("history.lock"))?;
-    instance_lock.try_lock().map_err(|error| {
+    let restarted = std::env::var_os(data::woggle_update::RESTART_ENV).is_some();
+    let mut tries = 0;
+    let locked = loop {
+        match instance_lock.try_lock() {
+            Err(_) if restarted && tries < 50 => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(200));
+            }
+            result => break result,
+        }
+    };
+    locked.map_err(|error| {
         format!(
             "Cannot start Woggle; another instance may be using the same data directory: {error}"
         )
     })?;
+
+    data::woggle_update::cleanup_old();
 
     // Prepare crypto provider before any TLS config is built.
     irc::connection::prepare();

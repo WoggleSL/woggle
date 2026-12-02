@@ -25,7 +25,7 @@ enum State {
     CheckFailed(String),
     Ready(Release),
     Installing(Release),
-    Installed(PathBuf),
+    Installed(PathBuf, Option<String>),
     Failed(Release, String),
 }
 
@@ -83,7 +83,7 @@ impl Update {
                     _ => None,
                 };
                 self.state = match (result, release) {
-                    (Ok(path), _) => State::Installed(path),
+                    (Ok(path), _) => State::Installed(path, None),
                     (Err(error), Some(release)) => {
                         State::Failed(release, error)
                     }
@@ -94,10 +94,13 @@ impl Update {
                 let _ = crate::open_url::open(wu::RELEASES_URL);
             }
             Action::Restart => {
-                if let State::Installed(path) = &self.state {
+                if let State::Installed(path, _) = &self.state {
                     match wu::relaunch(path) {
                         Ok(()) => return (Task::none(), Some(Event::Quit)),
-                        Err(error) => self.state = State::CheckFailed(error),
+                        Err(error) => {
+                            self.state =
+                                State::Installed(path.clone(), Some(error));
+                        }
                     }
                 }
             }
@@ -172,11 +175,12 @@ impl Update {
                             .style(theme::text::error),
                     );
                 }
+                let can_update = release.is_newer() && wu::can_install();
                 buttons = buttons
                     .push(btn(
                         self.t("update_now"),
-                        release.is_newer(),
-                        Some(Message::Update(Action::Install)),
+                        can_update,
+                        can_update.then_some(Message::Update(Action::Install)),
                     ))
                     .push(btn(
                         self.t("open_release"),
@@ -187,8 +191,15 @@ impl Update {
             State::Installing(_) => {
                 body = body.push(secondary(self.t("downloading")));
             }
-            State::Installed(_) => {
+            State::Installed(_, error) => {
                 body = body.push(text(self.t("installed")).size(small));
+                if let Some(error) = error {
+                    body = body.push(
+                        text(format!("{}: {error}", self.t("error")))
+                            .size(small)
+                            .style(theme::text::error),
+                    );
+                }
                 buttons = buttons.push(btn(
                     self.t("restart"),
                     true,
