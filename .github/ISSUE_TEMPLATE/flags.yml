@@ -1,0 +1,67 @@
+name: "Flag list change"
+description: "A word or phrase to add, remove or stop flagging"
+labels: [flags]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Flag lists are public. Write the word or phrase, but leave out the nick and the rest of the conversation.
+  - type: dropdown
+    id: list
+    attributes:
+      label: "Which list"
+      description: "The kind of message it is about."
+      options:
+        - "Swearing (swear)"
+        - "Sexual content (sexual)"
+        - "Slurs (slur)"
+        - "Dating (dating)"
+        - "Grooming (grooming)"
+        - "Personal info (personal)"
+        - "Age questions (pattern-age)"
+        - "Other apps (pattern-apps)"
+        - "Moving to private (pattern-private)"
+        - "General (common)"
+        - "Wrong-language detection (lang-sample)"
+        - "Allowed phrases, never flag (allow)"
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: "Language"
+      description: ""
+      options:
+        - "Norwegian"
+        - "Danish"
+        - "Swedish"
+        - "English"
+        - "All languages"
+    validations:
+      required: true
+  - type: dropdown
+    id: change
+    attributes:
+      label: "Change"
+      description: ""
+      options:
+        - "Add: should be flagged"
+        - "Remove: is flagged but shouldn't be"
+        - "Move to another list"
+    validations:
+      required: true
+  - type: textarea
+    id: words
+    attributes:
+      label: "Words or phrases"
+      description: "One per line."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Why"
+      description: "Example of how it is used (made up, not a real message), or why it is a false positive."
+    validations:
+      required: false

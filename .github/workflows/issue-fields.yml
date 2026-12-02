@@ -1,0 +1,81 @@
+name: Issue fields
+
+# Reads the "Part of Woggle" (or flag list) answer from an issue form and fills in
+# Component and Files on the org project board. Uses .github/issue-areas.json.
+# Needs the PROJECTS_TOKEN secret: a fine-grained token, resource owner WoggleSL,
+# Organization permission "Projects: read and write". Without it, nothing happens.
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  fields:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/issue-areas.json
+          sparse-checkout-cone-mode: false
+      - name: Set project fields
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "PROJECTS_TOKEN is not set, skipping"; exit 0; fi
+          python3 - <<'PY'
+          import json, os, re, subprocess
+
+          body = os.environ.get("ISSUE_BODY") or ""
+          answers = {}
+          for m in re.finditer(r"^### (.+?)\n\n(.*?)(?=\n### |\Z)", body, re.S | re.M):
+              answers[m.group(1).strip()] = m.group(2).strip()
+          areas = json.load(open(".github/issue-areas.json"))
+
+          plan = []  # (project number, {field: value})
+          if "Part of Woggle" in answers:
+              a = areas["areas"].get(answers["Part of Woggle"])
+              if a:
+                  plan.append((1, {"Component": a["component"], "Files": a["files"]}))
+          elif "Which list" in answers:
+              kind = areas["flag_types"].get(answers["Which list"], "")
+              lang_name = answers.get("Language", "")
+              lang = areas["languages"].get(lang_name, "*")
+              files = "flags/allow.txt" if kind == "allow" else f"flags/{kind}-{lang}.txt"
+              fields = {"Component": "Flag lists", "Files": files}
+              if lang_name in ("Norwegian", "Danish", "Swedish", "English"):
+                  fields["Language"] = lang_name
+              plan.append((2, fields))
+          elif "Where" in answers and "Language" in answers:
+              plan.append((2, {"Component": "Translations", "Language": answers["Language"]}))
+
+          def gh(*a):
+              r = subprocess.run(["gh", *a], capture_output=True, text=True)
+              if r.returncode:
+                  print("gh failed:", r.stderr.strip()[:300])
+              return r.stdout
+
+          for number, values in plan:
+              n = str(number)
+              item = json.loads(gh("project", "item-add", n, "--owner", "WoggleSL", "--url", os.environ["ISSUE_URL"], "--format", "json"))["id"]
+              pid = json.loads(gh("project", "view", n, "--owner", "WoggleSL", "--format", "json"))["id"]
+              fields = {f["name"]: f for f in json.loads(gh("project", "field-list", n, "--owner", "WoggleSL", "--format", "json", "--limit", "50"))["fields"]}
+              for name, value in values.items():
+                  f = fields.get(name)
+                  if not f or not value:
+                      continue
+                  if f.get("options"):
+                      opt = {o["name"]: o["id"] for o in f["options"]}.get(value)
+                      if opt:
+                          gh("project", "item-edit", "--id", item, "--project-id", pid, "--field-id", f["id"], "--single-select-option-id", opt)
+                  else:
+                      gh("project", "item-edit", "--id", item, "--project-id", pid, "--field-id", f["id"], "--text", value)
+              print(f"project {n}: {values}")
+          if not plan:
+              print("no form answers to map")
+          PY
