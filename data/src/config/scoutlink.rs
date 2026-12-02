@@ -273,6 +273,7 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "whois_server" => ["Server", "Server", "Server", "Server"],
         "whois_channels" => ["Kanaler", "Kanaler", "Kanaler", "Channels"],
         "whois_idle" => ["Inaktiv", "Inaktiv", "Inaktiv", "Idle"],
+        "hour_abbr" => ["t", "t", "tim", "h"],
         "whois_signon" => ["Pålogget", "Logget ind", "Inloggad", "Signed on"],
         "whois_ago" => ["siden", "siden", "sedan", "ago"],
         "whois_secure" => ["Kryptert (TLS)", "Krypteret (TLS)", "Krypterad (TLS)", "Secure (TLS)"],
