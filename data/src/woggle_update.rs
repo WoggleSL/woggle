@@ -1,4 +1,5 @@
-//! Self-update for Woggle through the GitHub CLI (`gh`).
+//! Self-update for Woggle: public GitHub release API over HTTPS, checked
+//! against the release's `SHA256SUMS`.
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -36,10 +37,7 @@ pub struct Release {
 
 #[derive(Debug, Clone)]
 pub enum CheckError {
-    /// `gh` is not installed
-    GhMissing,
-    /// `gh` failed, most likely not logged in
-    GhFailed(String),
+    Failed(String),
 }
 
 impl Release {
@@ -54,65 +52,51 @@ impl Release {
     }
 }
 
-fn gh(args: &[&str], dir: Option<&Path>) -> Result<String, CheckError> {
-    let mut command = Command::new("gh");
-    command.args(args);
-    if let Some(dir) = dir {
-        command.current_dir(dir);
-    }
-    let output = command.output().map_err(|e| {
-        if e.kind() == std::io::ErrorKind::NotFound {
-            CheckError::GhMissing
-        } else {
-            CheckError::GhFailed(e.to_string())
-        }
-    })?;
-    if output.status.success() {
-        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-    } else {
-        Err(CheckError::GhFailed(
-            String::from_utf8_lossy(&output.stderr).trim().to_string(),
-        ))
-    }
+const API: &str = "https://api.github.com/repos/WoggleSL/woggle/releases";
+const SUMS_ASSET: &str = "SHA256SUMS";
+const MAX_DOWNLOAD: u64 = 300 * 1024 * 1024;
+
+fn client() -> Result<reqwest::Client, String> {
+    crate::config::proxy::build_client(None, None).map_err(|e| e.to_string())
 }
 
-pub fn check_blocking() -> Result<Release, CheckError> {
-    let out = gh(
-        &[
-            "release",
-            "list",
-            "-R",
-            REPO,
-            "--exclude-drafts",
-            "--limit",
-            "1",
-            "--json",
-            "tagName,publishedAt",
-        ],
-        None,
-    )?;
-    let json: serde_json::Value = serde_json::from_str(&out)
-        .map_err(|e| CheckError::GhFailed(e.to_string()))?;
-    let first = json
-        .get(0)
-        .ok_or_else(|| CheckError::GhFailed("no releases found".into()))?;
-    let field = |name: &str| {
-        first
-            .get(name)
-            .and_then(|v| v.as_str())
-            .unwrap_or_default()
-            .to_string()
-    };
-    Ok(Release {
-        tag: field("tagName"),
-        published: field("publishedAt").chars().take(10).collect(),
-    })
+async fn get_json(
+    client: &reqwest::Client,
+    url: &str,
+) -> Result<serde_json::Value, String> {
+    client
+        .get(url)
+        .header(reqwest::header::USER_AGENT, "woggle")
+        .header(reqwest::header::ACCEPT, "application/vnd.github+json")
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())
 }
 
 pub async fn check() -> Result<Release, CheckError> {
-    let result = tokio::task::spawn_blocking(check_blocking)
-        .await
-        .unwrap_or_else(|e| Err(CheckError::GhFailed(e.to_string())));
+    let result = async {
+        let json = get_json(&client()?, &format!("{API}/latest")).await?;
+        let field = |name: &str| {
+            json.get(name)
+                .and_then(|v| v.as_str())
+                .unwrap_or_default()
+                .to_string()
+        };
+        let tag = field("tag_name");
+        if tag.is_empty() {
+            return Err("no releases found".to_string());
+        }
+        Ok(Release {
+            tag,
+            published: field("published_at").chars().take(10).collect(),
+        })
+    }
+    .await
+    .map_err(CheckError::Failed);
     match &result {
         Ok(release) => log::info!(
             target: "woggle",
@@ -122,12 +106,6 @@ pub async fn check() -> Result<Release, CheckError> {
         Err(_) => log::info!(target: "woggle", "Oppdateringssjekk: feilet"),
     }
     result
-}
-
-pub async fn install(tag: String) -> Result<PathBuf, String> {
-    tokio::task::spawn_blocking(move || install_blocking(&tag))
-        .await
-        .unwrap_or_else(|e| Err(e.to_string()))
 }
 
 fn find_binary(dir: &Path) -> Option<PathBuf> {
@@ -152,74 +130,178 @@ pub fn target_exe() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|e| e.to_string())
 }
 
-fn install_blocking(tag: &str) -> Result<PathBuf, String> {
+fn asset_url(release: &serde_json::Value, name: &str) -> Option<String> {
+    release
+        .get("assets")?
+        .as_array()?
+        .iter()
+        .find(|a| a.get("name").and_then(|n| n.as_str()) == Some(name))?
+        .get("browser_download_url")?
+        .as_str()
+        .filter(|u| u.starts_with("https://"))
+        .map(str::to_string)
+}
+
+async fn download(
+    client: &reqwest::Client,
+    url: &str,
+) -> Result<Vec<u8>, String> {
+    let mut response = client
+        .get(url)
+        .header(reqwest::header::USER_AGENT, "woggle")
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())?
+    {
+        if bytes.len() as u64 + chunk.len() as u64 > MAX_DOWNLOAD {
+            return Err("the download is too large".to_string());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
+}
+
+/// The hash listed for `name` in a `sha256sum` style file.
+fn expected_hash(sums: &str, name: &str) -> Option<String> {
+    sums.lines().find_map(|line| {
+        let (hash, file) = line.split_once(char::is_whitespace)?;
+        let file = file.trim().trim_start_matches('*');
+        (file == name).then(|| hash.to_ascii_lowercase())
+    })
+}
+
+fn verify(archive: &[u8], sums: &str, name: &str) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    let expected = expected_hash(sums, name)
+        .ok_or_else(|| format!("{SUMS_ASSET} has no entry for {name}"))?;
+    let actual = hex::encode(Sha256::digest(archive));
+    if actual == expected {
+        Ok(())
+    } else {
+        Err("checksum mismatch, the download was not installed".to_string())
+    }
+}
+
+fn tar_path() -> PathBuf {
+    #[cfg(windows)]
+    {
+        let root = std::env::var_os("SystemRoot")
+            .unwrap_or_else(|| "C:\\Windows".into());
+        PathBuf::from(root).join("System32").join("tar.exe")
+    }
+    #[cfg(not(windows))]
+    {
+        let usr = PathBuf::from("/usr/bin/tar");
+        if usr.exists() {
+            usr
+        } else {
+            PathBuf::from("/bin/tar")
+        }
+    }
+}
+
+pub async fn install(tag: String) -> Result<PathBuf, String> {
+    if tag.is_empty()
+        || !tag
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+    {
+        return Err("invalid release tag".to_string());
+    }
     let target = target_exe()?;
-    let dir = std::env::temp_dir()
-        .join(format!("woggle-update-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let client = client()?;
+    let release = get_json(&client, &format!("{API}/tags/{tag}")).await?;
+    let archive_url = asset_url(&release, ASSET)
+        .ok_or_else(|| format!("{ASSET} is not part of {tag}"))?;
+    let sums_url = asset_url(&release, SUMS_ASSET).ok_or_else(|| {
+        format!("{SUMS_ASSET} is missing from {tag}, not installing")
+    })?;
 
-    let result = (|| {
-        gh(
-            &[
-                "release",
-                "download",
-                tag,
-                "-R",
-                REPO,
-                "--pattern",
-                ASSET,
-                "--clobber",
-            ],
-            Some(&dir),
-        )
-        .map_err(|e| match e {
-            CheckError::GhMissing => "gh is not installed".to_string(),
-            CheckError::GhFailed(s) => s,
-        })?;
+    let archive = download(&client, &archive_url).await?;
+    let sums = String::from_utf8_lossy(&download(&client, &sums_url).await?)
+        .into_owned();
+    verify(&archive, &sums, ASSET)?;
 
-        let status = Command::new("tar")
-            .arg(if cfg!(windows) { "-xf" } else { "-xzf" })
-            .arg(ASSET)
-            .current_dir(&dir)
-            .status()
-            .map_err(|e| format!("tar: {e}"))?;
-        if !status.success() {
-            return Err("could not extract the download".to_string());
+    tokio::task::spawn_blocking(move || install_archive(&archive, &target))
+        .await
+        .unwrap_or_else(|e| Err(e.to_string()))
+}
+
+fn install_archive(archive: &[u8], target: &Path) -> Result<PathBuf, String> {
+    let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let archive_path = dir.path().join(ASSET);
+    std::fs::write(&archive_path, archive).map_err(|e| e.to_string())?;
+    let out = dir.path().join("out");
+    std::fs::create_dir(&out).map_err(|e| e.to_string())?;
+
+    let status = Command::new(tar_path())
+        .arg(if cfg!(windows) { "-xf" } else { "-xzf" })
+        .arg(&archive_path)
+        .arg("-C")
+        .arg(&out)
+        .status()
+        .map_err(|e| format!("tar: {e}"))?;
+    if !status.success() {
+        return Err("could not extract the download".to_string());
+    }
+
+    let new = find_binary(&out)
+        .ok_or_else(|| format!("{BINARY} not found in the download"))?;
+
+    let staged = target.with_extension("new");
+    std::fs::copy(&new, &staged).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(
+            &staged,
+            std::fs::Permissions::from_mode(0o755),
+        );
+    }
+
+    #[cfg(windows)]
+    {
+        let old = target.with_extension("old");
+        let _ = std::fs::remove_file(&old);
+        std::fs::rename(target, &old).map_err(|e| e.to_string())?;
+        if let Err(e) = std::fs::rename(&staged, target) {
+            let _ = std::fs::rename(&old, target);
+            return Err(e.to_string());
         }
+    }
+    #[cfg(not(windows))]
+    std::fs::rename(&staged, target).map_err(|e| e.to_string())?;
 
-        let new = find_binary(&dir)
-            .ok_or_else(|| format!("{BINARY} not found in the download"))?;
+    Ok(target.to_path_buf())
+}
 
-        let staged = target.with_extension("new");
-        std::fs::copy(&new, &staged).map_err(|e| e.to_string())?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(
-                &staged,
-                std::fs::Permissions::from_mode(0o755),
-            );
-        }
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-        #[cfg(windows)]
-        {
-            let old = target.with_extension("old");
-            let _ = std::fs::remove_file(&old);
-            std::fs::rename(&target, &old).map_err(|e| e.to_string())?;
-            if let Err(e) = std::fs::rename(&staged, &target) {
-                let _ = std::fs::rename(&old, &target);
-                return Err(e.to_string());
-            }
-        }
-        #[cfg(not(windows))]
-        std::fs::rename(&staged, &target).map_err(|e| e.to_string())?;
+    const NAME: &str = "woggle-linux-x86_64.tar.gz";
+    // sha256("abc")
+    const ABC: &str =
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
-        Ok(target.clone())
-    })();
+    #[test]
+    fn accepts_matching_hash() {
+        let sums = format!("{ABC}  {NAME}\n");
+        assert!(verify(b"abc", &sums, NAME).is_ok());
+        let sums = format!("{}  *{NAME}\n", ABC.to_uppercase());
+        assert!(verify(b"abc", &sums, NAME).is_ok());
+    }
 
-    let _ = std::fs::remove_dir_all(&dir);
-    result
+    #[test]
+    fn refuses_mismatch_and_missing_entry() {
+        let sums = format!("{ABC}  {NAME}\n");
+        assert!(verify(b"abd", &sums, NAME).is_err());
+        assert!(verify(b"abc", &sums, "other.zip").is_err());
+        assert!(verify(b"abc", "", NAME).is_err());
+    }
 }
 
 /// Start a fresh copy of Woggle (the caller exits afterwards)
@@ -257,8 +339,6 @@ pub fn tr(lang: &str, key: &str) -> &'static str {
         "downloading" => ["Laster ned og installerer…", "Downloader og installerer…", "Laddar ner och installerar…", "Downloading and installing…"],
         "installed" => ["Oppdateringen er installert.", "Opdateringen er installeret.", "Uppdateringen är installerad.", "The update is installed."],
         "restart" => ["Start Woggle på nytt", "Genstart Woggle", "Starta om Woggle", "Restart Woggle"],
-        "gh_missing" => ["Installer GitHub CLI (gh) og logg inn:", "Installer GitHub CLI (gh) og log ind:", "Installera GitHub CLI (gh) och logga in:", "Install the GitHub CLI (gh) and log in:"],
-        "gh_login" => ["Logg inn på gh med:", "Log ind på gh med:", "Logga in på gh med:", "Log in to gh with:"],
         "error" => ["Feil", "Fejl", "Fel", "Error"],
         "settings" => ["Woggle: Innstillinger", "Woggle: Indstillinger", "Woggle: Inställningar", "Woggle: Settings"],
         "mods" => ["Woggle: Moderasjon", "Woggle: Moderation", "Woggle: Moderering", "Woggle: Moderation"],
