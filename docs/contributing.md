@@ -10,13 +10,60 @@ If the bug also happens in plain Halloy, it belongs upstream at [squidowl/halloy
 
 ## Pull requests
 
-Work on a branch and open a pull request. Never push straight to `main`.
+Every change goes through a pull request, including R3d's own. GitHub enforces this on `main`:
+
+- Direct pushes, force pushes and deleting `main` are blocked. Nobody has a bypass, admins included.
+- A pull request can only be merged when the Linux and Windows builds pass.
+- Every review comment thread must be resolved before merging.
+- Pull requests are squash-merged, so `main` stays one commit per change.
+
+The only exception is the two maintenance workflows (sorting flag lists and updating `stats.md`), which commit to `main` themselves after a merge.
+
+How to work:
+
+1. Branch from the latest `main` and give the branch a short name that says what it does (`fix-ban-timer`, `flags-sv-dating`).
+2. Keep one change per pull request. Refactors, new features and flag list updates go in separate pull requests.
+3. Build and test locally before opening it (see below), then fill in the checklist in the pull request template.
+4. Merging is done by R3d after review. Releases are tagged separately (`vX.Y.Z`) and never as part of a pull request.
 
 Build with:
 
 ```sh
 python3 tools/build.py
 ```
+
+Test only against the local test server, never against the real ScoutLink network. Don't join real channels, send panel or quick-chat messages, or trigger bans and kicks there to try something out.
+
+## Code review
+
+The reviewer reads the whole diff, not only the description. A pull request is ready to merge when all of this holds:
+
+**Correctness**
+- The change does what the description says, and nothing else is changed along the way.
+- Edge cases are handled: users who left the channel, nick changes, lost connections, empty or very long input, servers without ChanServ.
+- Nothing blocks the interface or makes exit hang. Network and disk work stays off the UI thread, and quitting still finishes within 5 seconds.
+- New logic that can be tested without a window has unit tests (flags, behaviour, moderator coordination, config parsing).
+
+**Moderation and safety**
+- Bans, kicks and unbans use the same masks and order as the official ScoutLink scripts. Every timed ban still gets its unban, also after a restart.
+- Only ops, half-ops and IRCops can steer other clients through `CTCP WOGGLE`, and every incoming field is validated.
+- New flag entries have an English meaning and the right severity, and are checked against ordinary words so they don't cause false positives (add to `allow.txt` when needed).
+- Flags stay hints: nothing is hidden, kicked or banned automatically.
+
+**Privacy**
+- `PRIVACY.md` still matches exactly what the code sends and stores. If the code changes what leaves the computer (ntfy, `CTCP WOGGLE`, the realname marker, update checks) or what is logged, `PRIVACY.md` is updated in the same pull request.
+- No real ScoutLink data in code, tests, screenshots or commits: no chat logs, nicks, hostnames or ban lists.
+
+**Interface and text**
+- Every new piece of interface text exists in Norwegian, Danish, Swedish and English.
+- Generated files (`scoutlink/panel-*.toml`, `scoutlink/quick.toml`, `stats.md`) are regenerated, not edited by hand.
+- Screenshots in `docs/images/` are updated when a window changes visibly.
+
+**Code and history**
+- The code follows the style of the files around it, and `cargo clippy` adds no new warnings.
+- Comments explain why something is done, not what the next line does. No decorative banners, leftover debug output or duplicated doc comments.
+- IPv6 stays enabled; the IPv4 fallback is the fix for broken IPv6 networks.
+- Commits are authored by the person submitting them, with no AI co-author or "generated with" lines (see below).
 
 ## AI tools
 
