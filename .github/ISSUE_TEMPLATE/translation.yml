@@ -1,0 +1,45 @@
+name: "Translation"
+description: "Wording in Woggle or the wiki in Norwegian, Danish or Swedish"
+labels: [wiki]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: "Language"
+      description: ""
+      options:
+        - "Norwegian"
+        - "Danish"
+        - "Swedish"
+        - "English"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where"
+      description: ""
+      options:
+        - "Woggle: ScoutLink panel"
+        - "Woggle: settings window"
+        - "Woggle: quick chat messages"
+        - "Woggle: other text in the app"
+        - "Wiki page"
+        - "Website"
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: "Page or place"
+      description: "Wiki page name, or where in the app."
+      placeholder: "no-Features"
+    validations:
+      required: false
+  - type: textarea
+    id: fix
+    attributes:
+      label: "What should change"
+      description: "Current text and better text."
+    validations:
+      required: true
