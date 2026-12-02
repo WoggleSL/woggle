@@ -2194,10 +2194,13 @@ fn upstream_buffer_button<'a>(
                 if let Some((window, pane)) = open_as_window_pane {
                     Message::Focus(window, pane)
                 } else {
-                    let action = config
-                        .actions
-                        .sidebar
-                        .get_buffer_action(BufferRef::Upstream(buffer));
+                    let action = replace_internal(
+                        panes,
+                        config
+                            .actions
+                            .sidebar
+                            .get_buffer_action(BufferRef::Upstream(buffer)),
+                    );
 
                     match action {
                         BufferAction::NewPane => {
@@ -2636,10 +2639,12 @@ fn internal_buffer_button<'a>(
                     if let Some((window, pane)) = open_as_window_pane {
                         Message::Focus(window, pane)
                     } else {
-                        let action = config
-                            .actions
-                            .sidebar
-                            .get_buffer_action(BufferRef::Internal(&buffer));
+                        let action = replace_internal(
+                            panes,
+                            config.actions.sidebar.get_buffer_action(
+                                BufferRef::Internal(&buffer),
+                            ),
+                        );
 
                         match action {
                             BufferAction::NewPane => {
@@ -2979,4 +2984,19 @@ impl Dimensions {
 enum ConnectionStatus {
     Connected { registration_complete: bool },
     Disconnected { autoconnect: bool, connecting: bool },
+}
+
+/// An internal pane (logs, moderation, ...) is replaced by the clicked
+/// buffer instead of being split, so repeated clicks do not fill the window.
+fn replace_internal(panes: &Panes, action: BufferAction) -> BufferAction {
+    match action {
+        BufferAction::NewPane
+            if panes.get_focused().is_some_and(|(_, _, state)| {
+                state.buffer.internal().is_some()
+            }) =>
+        {
+            BufferAction::ReplacePane
+        }
+        action => action,
+    }
 }
