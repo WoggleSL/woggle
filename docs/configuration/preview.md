@@ -395,7 +395,7 @@ Settings to control how the image cache is managed. The cache is stored in:
 
 - Windows: `%AppData%\Roaming\Local\halloy\previews\images\`
 - macOS: `~/Library/Caches/halloy/previews/images/` or `$HOME/.cache/halloy/previews/images/`
-- Linux: `$XDG_CACHE_HOME/halloy/previews/images/`, `$HOME/.cache/halloy/previews/images/`, or `$HOME/.var/app/io.github.R3disme.Woggle/cache/halloy/previews/images/` (Flatpak)
+- Linux: `$XDG_CACHE_HOME/halloy/previews/images/`, `$HOME/.cache/halloy/previews/images/`, or `$HOME/.var/app/io.github.WoggleSL.Woggle/cache/halloy/previews/images/` (Flatpak)
 
 ### `max_size`
 

@@ -25,12 +25,12 @@
 
   cargo install --locked --force --path "$git_root_dir" --root "$prefix"
 
-  desktop-file-install --dir="$prefix/share/applications" "$git_root_dir/assets/linux/io.github.R3disme.Woggle.desktop"
+  desktop-file-install --dir="$prefix/share/applications" "$git_root_dir/assets/linux/io.github.WoggleSL.Woggle.desktop"
 
   cp -r "$git_root_dir/assets/linux/icons" "$prefix/share/"
 
   mkdir -p "$prefix/share/metainfo"
-  cp "$git_root_dir/assets/linux/io.github.R3disme.Woggle.metainfo.xml" "$prefix/share/metainfo/"
+  cp "$git_root_dir/assets/linux/io.github.WoggleSL.Woggle.metainfo.xml" "$prefix/share/metainfo/"
 
   update-desktop-database "$prefix/share/applications"
   gtk-update-icon-cache -t "$prefix/share/icons/hicolor/"

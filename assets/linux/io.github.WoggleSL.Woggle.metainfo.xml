@@ -3,7 +3,7 @@
     <content_rating type="oars-1.1">
         <content_attribute id="social-chat">moderate</content_attribute>
     </content_rating>
-    <id>io.github.R3disme.Woggle</id>
+    <id>io.github.WoggleSL.Woggle</id>
     <metadata_license>MIT</metadata_license>
     <project_license>GPL-3.0-or-later</project_license>
     <name>Woggle</name>
@@ -15,12 +15,12 @@
             and a ScoutLink-specific setup in Norwegian, Danish, Swedish and English.
         </p>
     </description>
-    <launchable type="desktop-id">io.github.R3disme.Woggle.desktop</launchable>
-    <url type="homepage">https://github.com/R3disme/woggle</url>
-    <url type="vcs-browser">https://github.com/R3disme/woggle</url>
-    <url type="bugtracker">https://github.com/R3disme/woggle/issues</url>
-    <url type="contribute">https://github.com/R3disme/woggle/blob/main/docs/contributing.md</url>
-    <developer id="io.github.r3disme">
+    <launchable type="desktop-id">io.github.WoggleSL.Woggle.desktop</launchable>
+    <url type="homepage">https://github.com/WoggleSL/woggle</url>
+    <url type="vcs-browser">https://github.com/WoggleSL/woggle</url>
+    <url type="bugtracker">https://github.com/WoggleSL/woggle/issues</url>
+    <url type="contribute">https://github.com/WoggleSL/woggle/blob/main/docs/contributing.md</url>
+    <developer id="io.github.wogglesl">
         <name>R3d</name>
     </developer>
     <releases>

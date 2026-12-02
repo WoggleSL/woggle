@@ -693,7 +693,7 @@ Flatpak users need to grant host command access.
 Run the following in terminal:
 
 ```sh
-flatpak override io.github.R3disme.Woggle --talk-name=org.freedesktop.Flatpak
+flatpak override io.github.WoggleSL.Woggle --talk-name=org.freedesktop.Flatpak
 ```
 
 Then set `password_command` to `flatpak-spawn --host <password_command>`
@@ -1319,7 +1319,7 @@ Logs of **all** IRC messages received from and sent to and the server (logged me
 
 * Windows: `%AppData%\Roaming\halloy\irc_protocol_logs\<name>\`
 * macOS: `~/Library/Application Support/halloy/irc_protocol_logs/<name>/` or `$HOME/.local/share/halloy/irc_protocol_logs/<name>/`
-* Linux: `$XDG_DATA_HOME/halloy/irc_protocol_logs/<name>/`, `$HOME/.local/share/halloy/irc_protocol_logs/<name>/`, or `$HOME/.var/app/io.github.R3disme.Woggle/data/halloy/irc_protocol_logs/<name>/` (Flatpak)
+* Linux: `$XDG_DATA_HOME/halloy/irc_protocol_logs/<name>/`, `$HOME/.local/share/halloy/irc_protocol_logs/<name>/`, or `$HOME/.var/app/io.github.WoggleSL.Woggle/data/halloy/irc_protocol_logs/<name>/` (Flatpak)
 
 ::: info
 In case the server is connected via a bouncer the server logs directory will be nested under the bouncer name.

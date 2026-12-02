@@ -10,12 +10,12 @@ with some desktop environments.
 There is a workaround that might work, but first test this:
 
 ```sh
-flatpak run --nosocket=wayland io.github.R3disme.Woggle
+flatpak run --nosocket=wayland io.github.WoggleSL.Woggle
 ```
 
 If this works, you can set the override permanently:
 ```sh
-flatpak override --user --nosocket=wayland io.github.R3disme.Woggle
+flatpak override --user --nosocket=wayland io.github.WoggleSL.Woggle
 ```
 
 Your mileage may vary, but turning off Wayland like this may cause UI issues.
@@ -29,7 +29,7 @@ Halloy access to the system keyring. You can do this by running:
 
 
 ```bash
-flatpak override --user --talk-name=org.freedesktop.secrets io.github.R3disme.Woggle
+flatpak override --user --talk-name=org.freedesktop.secrets io.github.WoggleSL.Woggle
 ```
 
 ## Filesystem access for file transfers
@@ -39,12 +39,12 @@ need to grant Flatpak access to the folder:
 
 
 ```bash
-flatpak override --user --filesystem=~/Downloads io.github.R3disme.Woggle
+flatpak override --user --filesystem=~/Downloads io.github.WoggleSL.Woggle
 ```
 
 ## Configuration in `$HOME` paths
 
-When using Flatpak, the location of your Halloy data is `~/.var/app/io.github.R3disme.Woggle`.
+When using Flatpak, the location of your Halloy data is `~/.var/app/io.github.WoggleSL.Woggle`.
 
 If you want to access your configuration data via the `$HOME` paths, this
 section will help you do so.
@@ -56,14 +56,14 @@ existing configuration located in your `$HOME` paths, then skip to the
 ### Existing Flatpak installation and usage
 
 If you've been running and using Flatpak, then your data folders
-(`~/.var/app/io.github.R3disme.Woggle`) needs to be symlinked to your `$HOME`
+(`~/.var/app/io.github.WoggleSL.Woggle`) needs to be symlinked to your `$HOME`
 folders.
 
 ```sh
 # rename your existing Flatpak config & data
-mv ~/.var/app/io.github.R3disme.Woggle/cache/halloy ~/.var/app/io.github.R3disme.Woggle/cache/halloy.bak
-mv ~/.var/app/io.github.R3disme.Woggle/config/halloy ~/.var/app/io.github.R3disme.Woggle/config/halloy.bak
-mv ~/.var/app/io.github.R3disme.Woggle/data/halloy ~/.var/app/io.github.R3disme.Woggle/data/halloy.bak
+mv ~/.var/app/io.github.WoggleSL.Woggle/cache/halloy ~/.var/app/io.github.WoggleSL.Woggle/cache/halloy.bak
+mv ~/.var/app/io.github.WoggleSL.Woggle/config/halloy ~/.var/app/io.github.WoggleSL.Woggle/config/halloy.bak
+mv ~/.var/app/io.github.WoggleSL.Woggle/data/halloy ~/.var/app/io.github.WoggleSL.Woggle/data/halloy.bak
 
 # renaming any existing data to prevent being overwritten
 mv ~/.cache/halloy ~/.cache/halloy.bak
@@ -71,9 +71,9 @@ mv ~/.config/halloy ~/.config/halloy.bak
 mv ~/.local/share/halloy ~/.local/share/halloy.bak
 
 # restore your data from the Flatpak to the $HOME paths
-cp -R ~/.var/app/io.github.R3disme.Woggle/cache/halloy.bak ~/.cache/halloy
-cp -R ~/.var/app/io.github.R3disme.Woggle/config/halloy.bak ~/.config/halloy
-cp -R ~/.var/app/io.github.R3disme.Woggle/data/halloy.bak ~/.local/share/halloy
+cp -R ~/.var/app/io.github.WoggleSL.Woggle/cache/halloy.bak ~/.cache/halloy
+cp -R ~/.var/app/io.github.WoggleSL.Woggle/config/halloy.bak ~/.config/halloy
+cp -R ~/.var/app/io.github.WoggleSL.Woggle/data/halloy.bak ~/.local/share/halloy
 ```
 
 ### Sharing data with `$HOME` paths
@@ -86,11 +86,11 @@ flatpak override --user \
   --filesystem=~/.cache/halloy:create \
   --filesystem=~/.config/halloy:create \
   --filesystem=~/.local/share/halloy:create \
-  io.github.R3disme.Woggle
+  io.github.WoggleSL.Woggle
 
-ln -s ~/.cache/halloy ~/.var/app/io.github.R3disme.Woggle/cache/halloy
-ln -s ~/.config/halloy ~/.var/app/io.github.R3disme.Woggle/config/halloy
-ln -s ~/.local/share/halloy ~/.var/app/io.github.R3disme.Woggle/data/halloy
+ln -s ~/.cache/halloy ~/.var/app/io.github.WoggleSL.Woggle/cache/halloy
+ln -s ~/.config/halloy ~/.var/app/io.github.WoggleSL.Woggle/config/halloy
+ln -s ~/.local/share/halloy ~/.var/app/io.github.WoggleSL.Woggle/data/halloy
 ```
 
 Your configuration data will now be shared with the `$HOME` paths.
