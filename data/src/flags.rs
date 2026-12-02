@@ -119,6 +119,10 @@ struct State {
     enabled: bool,
     matcher: Matcher,
     allow: HashSet<String>,
+    /// Allowed phrases: a flag that lies entirely inside one is dropped, so
+    /// "fan of" or Swedish "klockan sex" stay clean while the words alone
+    /// are still flagged.
+    allow_phrases: Matcher,
     lang: lang::Model,
     channels: BTreeMap<String, Vec<String>>,
 }
@@ -279,7 +283,13 @@ pub fn reload(
         let allow = std::fs::read_to_string(dir.join("flags").join("allow.txt"))
             .map(|t| parse(&t))
             .unwrap_or_else(|_| parse(DEFAULT_ALLOW));
-        state.allow = allow.iter().flat_map(|e| tokens(&e.word)).collect();
+        for entry in &allow {
+            if tokens(&entry.word).len() > 1 {
+                state.allow_phrases.add(0, entry, 1);
+            } else {
+                state.allow.extend(tokens(&entry.word));
+            }
+        }
         state.lang = build_lang_model();
     }
     if let Ok(mut guard) = STATE.write() {
@@ -319,7 +329,22 @@ impl Flags {
 fn word_hits(state: &State, text: &str) -> Flags {
     let mut by_category: BTreeMap<usize, Hit> = BTreeMap::new();
     let mut spans = Vec::new();
-    for f in state.matcher.find(text, Some(&state.allow)) {
+    let allowed: Vec<Range<usize>> = state
+        .allow_phrases
+        .find(text, None)
+        .into_iter()
+        .map(|f| f.span)
+        .collect();
+    for f in state
+        .matcher
+        .find(text, Some(&state.allow))
+        .into_iter()
+        .filter(|f| {
+            !allowed
+                .iter()
+                .any(|a| a.start <= f.span.start && f.span.end <= a.end)
+        })
+    {
         spans.push((f.span, f.severity));
         let hit = by_category.entry(f.tag).or_insert_with(|| Hit {
             category: CATEGORIES[f.tag],
@@ -715,6 +740,29 @@ mod tests {
         let allow: HashSet<String> = ["assist".to_string()].into();
         assert!(m.find("assist me", Some(&allow)).is_empty());
         assert_eq!(m.find("asshole", Some(&allow)).len(), 1);
+    }
+
+    #[test]
+    fn allowed_phrases_clear_only_their_own_words() {
+        let mut state = State {
+            enabled: true,
+            ..State::default()
+        };
+        for line in ["fan # damn", "sex # sex", "date # date"] {
+            for e in parse(line) {
+                state.matcher.add(0, &e, 1);
+            }
+        }
+        for e in parse("fan of\nklockan sex\nthe date") {
+            state.allow_phrases.add(0, &e, 1);
+        }
+        let hits = |s: &str| word_hits(&state, s).spans.len();
+        assert_eq!(hits("I'm a big fan of the scouts"), 0);
+        assert_eq!(hits("vi ses klockan sex"), 0);
+        assert_eq!(hits("what's the date today"), 0);
+        assert_eq!(hits("fan, det regnar"), 1);
+        assert_eq!(hits("want to have sex"), 1);
+        assert_eq!(hits("fan of sex"), 1);
     }
 
     #[test]

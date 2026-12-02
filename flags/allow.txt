@@ -1,4 +1,5 @@
 # allow (all languages) – one entry per line, sorted automatically
+a fan
 analyse
 analyst
 arsenal
@@ -6,24 +7,49 @@ ass # Norwegian/Danish slang for "altså" (anyway); "asshole" etc. stay flagged
 assassin
 assist
 bass
+big fan
 class
 classic
 cocktail
 cumberland
 dickens
+due date
 essex
+fan art
+fan club
+fan fiction
+fan of
+fem sex
 glass
 grass
 gress
 hancock
+huge fan
+kl sex
 klassisk
+klockan sex
 mass
 middlesex
+out of date
 pass
 penistone
+save the date
 scunthorpe
+sex dagar
+sex minuter
+sex personer
+sex sju
+sex stycken
+sex timmar
+sex veckor
+sex år
 slutt
 sluttet
 sussex
+the date
 therapist
 titanic
+up to date
+vi är sex
+what date
+which date

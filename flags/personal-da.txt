@@ -15,6 +15,7 @@ dit snapchat # your Snapchat
 dit telefonnummer # your phone number
 giv mig dit nummer # give me your number
 hvad er din adresse # what's your address
+hvad er dit discord # what's your discord name
 hvad er dit efternavn # what's your surname
 hvad er dit instagram # what's your Instagram
 hvad er dit nummer # what's your number
@@ -23,16 +24,23 @@ hvad er dit telefonnummer # what's your phone number
 hvad er dit tiktok # what's your TikTok
 hvad hedder din skole # what's your school called
 hvad hedder du # what's your name
+hvad hedder du rigtigt # what's your real name
 hvad laver dine forældre # what do your parents do
 hvilken by bor du i # which city do you live in
 hvilken gade bor du på # which street do you live on
 hvilken skole går du på # which school do you go to
 hvilket klassetrin # which grade
+hvilket område bor du i # which area do you live in
 hvor bor du # where do you live
+hvor bor du egentlig # where do you really live
 hvor gammel er du # how old are you
+hvor gammel er du egentlig # how old are you really
+hvordan ser du ud # what do you look like
 hvornår har du fødselsdag # when is your birthday
+insta # instagram (slang)
 instagram # Instagram
 kodeordet dit # your password
+kontonummer # account number
 log ind her # log in here
 mobilnummer # mobile number
 postnummer # postcode
@@ -40,4 +48,5 @@ re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers
 send en selfie # send a selfie
 send et billede af dig # send a photo of you
 snap mig # snap me (Snapchat)
+tag et billede af dig # take a photo of you
 tiktok-navnet dit # your TikTok name
