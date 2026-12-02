@@ -155,7 +155,9 @@ jobs:
           # vX.Y.Z is a normal release; a suffix (vX.Y.Z-rc1) makes a pre-release
           pre=""
           case "${GITHUB_REF_NAME}" in *-*) pre="--prerelease" ;; esac
-          gh release create "${GITHUB_REF_NAME}" woggle-* \
+          # Checksums for the updater and for anyone checking a download by hand
+          sha256sum woggle-* > SHA256SUMS
+          gh release create "${GITHUB_REF_NAME}" woggle-* SHA256SUMS \
             --repo "${GITHUB_REPOSITORY}" ${pre} \
             --title "Woggle ${GITHUB_REF_NAME}" \
             --notes "Woggle ${GITHUB_REF_NAME}, the moderation IRC client for ScoutLink. See CHANGELOG.md for what changed."
