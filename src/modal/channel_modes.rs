@@ -36,6 +36,26 @@ pub struct ChannelModes {
     key: Option<Param>,
     limit: Option<Param>,
     mode_limit: Option<u16>,
+    target: data::target::Channel,
+    /// Waiting for the server to tell us the current modes
+    loading: bool,
+    /// The cached mode string the rows were last built from
+    seen: Option<String>,
+}
+
+/// The modes that are set in a string like `+nt-s`
+fn active_modes(current: Option<&str>) -> String {
+    let mut active = String::new();
+    let mut adding = true;
+    for c in current.unwrap_or_default().chars() {
+        match c {
+            '+' => adding = true,
+            '-' => adding = false,
+            c if adding => active.push(c),
+            _ => {}
+        }
+    }
+    active
 }
 
 pub fn tr(lang: &str, key: &str) -> &'static str {
@@ -47,6 +67,12 @@ pub fn tr(lang: &str, key: &str) -> &'static str {
     };
     let row: [&'static str; 4] = match key {
         "title" => ["Kanalmodus", "Kanaltilstand", "Kanalläge", "Channel modes"],
+        "loading" => [
+            "Henter kanalmodus fra serveren ...",
+            "Henter kanaltilstand fra serveren ...",
+            "Hämtar kanalläge från servern ...",
+            "Waiting for the channel modes from the server ...",
+        ],
         "apply" => ["Bruk", "Anvend", "Tillämpa", "Apply"],
         "cancel" => ["Avbryt", "Annuller", "Avbryt", "Cancel"],
         "need_op" => [
@@ -82,22 +108,13 @@ impl ChannelModes {
     pub fn new(
         lang: &str,
         server: Server,
-        channel: String,
+        channel: data::target::Channel,
         current: Option<&str>,
         advertised: Option<&str>,
         mode_limit: Option<u16>,
     ) -> Self {
         let supports = |c: char| advertised.is_none_or(|all| all.contains(c));
-        let mut active = String::new();
-        let mut adding = true;
-        for c in current.unwrap_or_default().chars() {
-            match c {
-                '+' => adding = true,
-                '-' => adding = false,
-                c if adding => active.push(c),
-                _ => {}
-            }
-        }
+        let active = active_modes(current);
         let was = |c: char| active.contains(c);
         let param = |c: char| {
             supports(c).then(|| Param {
@@ -110,7 +127,10 @@ impl ChannelModes {
         Self {
             lang: lang.to_string(),
             server,
-            channel,
+            channel: channel.to_string(),
+            target: channel,
+            loading: current.is_none(),
+            seen: current.map(str::to_string),
             rows: MODES
                 .iter()
                 .filter(|c| supports(**c))
@@ -124,6 +144,44 @@ impl ChannelModes {
 
     fn t(&self, key: &str) -> &'static str {
         tr(&self.lang, key)
+    }
+
+    pub fn server(&self) -> &Server {
+        &self.server
+    }
+
+    pub fn target(&self) -> &data::target::Channel {
+        &self.target
+    }
+
+    /// Follow the cached channel modes. Rows the user has not touched are
+    /// refreshed, rows they changed keep their choice.
+    pub fn sync(&mut self, current: Option<&str>) {
+        if self.seen.as_deref() == current {
+            return;
+        }
+        self.seen = current.map(str::to_string);
+        let Some(current) = current else {
+            return;
+        };
+        self.loading = false;
+        let active = active_modes(Some(current));
+        let is_set = |c: char| active.contains(c);
+        for (c, on, was) in &mut self.rows {
+            let now = is_set(*c);
+            if *on == *was {
+                *on = now;
+            }
+            *was = now;
+        }
+        for (c, param) in [('k', &mut self.key), ('l', &mut self.limit)] {
+            let Some(p) = param else { continue };
+            let now = is_set(c);
+            if p.on == p.was_on {
+                p.on = now;
+            }
+            p.was_on = now;
+        }
     }
 
     /// (sign, mode, argument) changes
@@ -172,6 +230,9 @@ impl ChannelModes {
     }
 
     pub fn update(&mut self, action: Action) -> (Task<Message>, Option<Event>) {
+        if self.loading {
+            return (Task::none(), None);
+        }
         match action {
             Action::Toggle('k', on) => {
                 if let Some(p) = &mut self.key {
@@ -223,6 +284,7 @@ impl ChannelModes {
         let lime = Color::from_rgb8(0x8b, 0xd1, 0x0f);
         let act = |a: Action| Message::ChannelModes(a);
 
+        let loading = self.loading;
         let switch = move |on: bool, message: Message| {
             let knob = container(space::horizontal())
                 .width(14)
@@ -255,7 +317,7 @@ impl ChannelModes {
                     border: border::rounded(9),
                     ..Default::default()
                 })
-                .on_press(message)
+                .on_press_maybe((!loading).then_some(message))
         };
 
         let letter = |c: char| {
@@ -310,7 +372,10 @@ impl ChannelModes {
         }
 
         let accent = colors.warning.color.unwrap_or(colors.primary.color);
-        let btn = move |label: &'static str, primary: bool, m: Message| {
+        let btn = move |label: &'static str,
+                        primary: bool,
+                        m: Message,
+                        enabled: bool| {
             button(text(label).size(small))
                 .padding([4, 12])
                 .style(move |theme, status| {
@@ -324,17 +389,20 @@ impl ChannelModes {
                         )
                     }
                 })
-                .on_press(m)
+                .on_press_maybe(enabled.then_some(m))
         };
 
         let body = column![
             text(format!("{} {}", self.t("title"), self.channel))
                 .size(theme::TEXT_SIZE + 3.0),
+            text(if loading { self.t("loading") } else { "" })
+                .size(small)
+                .style(theme::text::secondary),
             scrollable(list).height(Length::Shrink),
             row![
                 space::horizontal(),
-                btn(self.t("apply"), true, act(Action::Apply)),
-                btn(self.t("cancel"), false, Message::Cancel),
+                btn(self.t("apply"), true, act(Action::Apply), !loading),
+                btn(self.t("cancel"), false, Message::Cancel, true),
             ]
             .spacing(6),
         ]

@@ -856,7 +856,7 @@ impl Halloy {
                                 modal::channel_modes::ChannelModes::new(
                                     &self.config.scoutlink.language,
                                     server,
-                                    channel.to_string(),
+                                    channel,
                                     current.as_deref(),
                                     advertised.as_deref(),
                                     limit,
@@ -1295,6 +1295,14 @@ impl Halloy {
                 }
 
                 self.storage.tick(now, &self.config);
+
+                if let Some(Modal::ChannelModes(modes)) = &mut self.modal {
+                    let current = self
+                        .clients
+                        .get_channel_mode(modes.server(), modes.target())
+                        .cloned();
+                    modes.sync(current.as_deref());
+                }
 
                 let dashboard_tasks =
                     if let Screen::Dashboard(dashboard) = &mut self.screen {
