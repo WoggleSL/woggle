@@ -511,6 +511,24 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "save" => ["Lagre", "Gem", "Spara", "Save"],
         "cancel" => ["Avbryt", "Annuller", "Avbryt", "Cancel"],
         "saved" => ["Lagret", "Gemt", "Sparat", "Saved"],
+        "invalid_timestamp" => [
+            "Ugyldig tidsformat",
+            "Ugyldigt tidsformat",
+            "Ogiltigt tidsformat",
+            "Invalid timestamp format",
+        ],
+        "invalid_font_size" => [
+            "Skriftstørrelsen må være mellom 6 og 72",
+            "Skriftstørrelsen skal være mellem 6 og 72",
+            "Teckenstorleken måste vara mellan 6 och 72",
+            "Font size must be between 6 and 72",
+        ],
+        "invalid_cooldown" => [
+            "Ugyldig ventetid for autosvar (sekunder)",
+            "Ugyldig ventetid for autosvar (sekunder)",
+            "Ogiltig väntetid för autosvar (sekunder)",
+            "Invalid autoreply cooldown (seconds)",
+        ],
         "invalid_key" => [
             "Ugyldig tast",
             "Ugyldig tast",
@@ -660,9 +678,21 @@ pub fn save(
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let mut doc: DocumentMut = text.parse().map_err(|e| format!("{e}"))?;
 
-    // The built-in panel replaces an old hand-written one.
+    // A leftover copy of a built-in panel is dropped. A panel written by
+    // hand stays, and keeps taking priority over the built-in one.
     if let Some(cm) = doc.get_mut("context_menu").and_then(Item::as_table_mut) {
-        cm.remove("panel");
+        let builtin = cm
+            .get("panel")
+            .and_then(|p| p.get("title"))
+            .and_then(Item::as_str)
+            .is_some_and(|title| {
+                ["no", "da", "sv", "en"].iter().any(|l| {
+                    ScoutLink::panel_in(l).is_some_and(|p| p.title == title)
+                })
+            });
+        if builtin {
+            cm.remove("panel");
+        }
     }
 
     let strings = |v: &[String]| {
@@ -673,7 +703,6 @@ pub fn save(
         a
     };
 
-    set_woggle_share(settings);
     let mut t = Table::new();
     t["language"] = value(settings.language.as_str());
     t["servers"] = value(strings(&settings.servers));
@@ -711,7 +740,6 @@ pub fn save(
     }
     fl["channels"] = Item::Table(chans);
     fl["behaviour"] = value(strings(&settings.flags.behaviour));
-    crate::behaviour::configure(&settings.flags.behaviour);
     t["flags"] = Item::Table(fl);
     let n = &settings.ntfy;
     let filter = |f: &ChannelFilter| {
@@ -734,16 +762,15 @@ pub fn save(
     nt["flag_filter"] = filter(&n.flag_filter);
     nt["mention_filter"] = filter(&n.mention_filter);
     t["ntfy"] = Item::Table(nt);
-    crate::ntfy::configure(n);
-    if let Some(dir) = path.parent() {
-        crate::flags::reload(
-            dir,
-            settings.flags.enabled,
-            &settings.flags.languages,
-            &settings.flags.channels,
-        );
+    match doc.get_mut("scoutlink").and_then(Item::as_table_mut) {
+        Some(existing) => {
+            merge_table(existing, t);
+            if settings.nick_colours.is_empty() {
+                existing.remove("nick_colours");
+            }
+        }
+        None => doc["scoutlink"] = Item::Table(t),
     }
-    doc["scoutlink"] = Item::Table(t);
 
     extra.apply(original, &mut doc)?;
 
@@ -776,7 +803,51 @@ pub fn save(
         }
     }
 
-    std::fs::write(path, doc.to_string()).map_err(|e| e.to_string())
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    let tmp = std::path::PathBuf::from(tmp);
+    std::fs::write(&tmp, doc.to_string())
+        .and_then(|()| std::fs::rename(&tmp, path))
+        .map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            e.to_string()
+        })?;
+
+    set_woggle_share(settings);
+    crate::behaviour::configure(&settings.flags.behaviour);
+    crate::ntfy::configure(&settings.ntfy);
+    if let Some(dir) = path.parent() {
+        crate::flags::reload(
+            dir,
+            settings.flags.enabled,
+            &settings.flags.languages,
+            &settings.flags.channels,
+        );
+    }
+    Ok(())
+}
+
+/// Copies `src` into `dst` key by key, so comments and keys we don't know
+/// about survive. Tables that are plain maps are replaced as a whole.
+fn merge_table(dst: &mut toml_edit::Table, src: toml_edit::Table) {
+    use toml_edit::Item;
+    for (key, item) in src {
+        let whole = matches!(key.as_str(), "nick_colours" | "channels");
+        match (dst.get_mut(&key).and_then(Item::as_table_mut), item) {
+            (Some(d), Item::Table(s)) if !whole => merge_table(d, s),
+            (_, item) => dst[key.as_str()] = item,
+        }
+    }
+}
+
+/// Whether `format` is a strftime string config.toml will accept.
+pub fn valid_timestamp(format: &str) -> bool {
+    chrono::format::StrftimeItems::new(format).parse().is_ok()
+}
+
+/// Font size the settings window accepts.
+pub fn parse_font_size(size: &str) -> Option<i64> {
+    size.trim().parse::<i64>().ok().filter(|n| (6..=72).contains(n))
 }
 
 /// Current binding of a keyboard action, as config text.
@@ -1078,15 +1149,16 @@ impl Extra {
         }
 
         if self.font_size != original.font_size {
-            if let Ok(n) = self.font_size.trim().parse::<i64>() {
-                if (6..=72).contains(&n) {
-                    ensure(doc, "font");
-                    doc["font"]["size"] = value(n);
-                }
+            if let Some(n) = parse_font_size(&self.font_size) {
+                ensure(doc, "font");
+                doc["font"]["size"] = value(n);
             }
         }
 
         if self.timestamp != original.timestamp && !self.timestamp.trim().is_empty() {
+            if !valid_timestamp(self.timestamp.trim()) {
+                return Err(format!("invalid timestamp format: {}", self.timestamp.trim()));
+            }
             ensure(doc, "buffer");
             if doc["buffer"].get("timestamp").is_none() {
                 doc["buffer"]["timestamp"] = Item::Table(Table::new());
@@ -1204,5 +1276,46 @@ mod chanserv_tests {
                 "/raw PRIVMSG ChanServ :VOICE #norge Kari".into(),
             ]
         );
+    }
+}
+
+#[cfg(test)]
+mod save_tests {
+    use super::*;
+
+    fn run(text: &str) -> String {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        std::fs::write(&path, text).unwrap();
+        let extra = Extra::default();
+        save(&path, &ScoutLink::default(), &[], &extra, &extra).unwrap();
+        assert!(!dir.path().join("config.toml.tmp").exists());
+        std::fs::read_to_string(&path).unwrap()
+    }
+
+    #[test]
+    fn keeps_custom_panel_and_unknown_keys() {
+        let out = run(
+            "[context_menu.panel]\ntitle = \"Mine\"\n\n[scoutlink]\n# keep me\nextra_key = 1\n",
+        );
+        assert!(out.contains("title = \"Mine\""));
+        assert!(out.contains("# keep me"));
+        assert!(out.contains("extra_key = 1"));
+        assert!(out.contains("language"));
+    }
+
+    #[test]
+    fn drops_builtin_panel_copy() {
+        let title = ScoutLink::panel_in("en").unwrap().title.clone();
+        let out = run(&format!("[context_menu.panel]\ntitle = {title:?}\n"));
+        assert!(!out.contains("context_menu"));
+    }
+
+    #[test]
+    fn validates_inputs() {
+        assert!(!valid_timestamp("%Q"));
+        assert!(valid_timestamp("%H:%M"));
+        assert_eq!(parse_font_size("5"), None);
+        assert_eq!(parse_font_size("14"), Some(14));
     }
 }
