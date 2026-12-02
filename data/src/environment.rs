@@ -26,7 +26,8 @@ pub const DIR_NAME: &str = "woggle";
 const LEGACY_DIR_NAME: &str = "halloy";
 /// Written into a Woggle folder once the old folder was copied (or there was
 /// nothing to copy), so the copy only ever happens once.
-const MIGRATED_MARKER: &str = ".migrated-from-halloy";
+/// Marker written by earlier versions, one per destination folder
+const LEGACY_MIGRATED_MARKER: &str = ".migrated-from-halloy";
 
 pub fn config_dir() -> PathBuf {
     portable_dir().unwrap_or_else(|| platform_specific_config_dir(DIR_NAME))
@@ -159,12 +160,38 @@ pub fn migrate_legacy_dirs() -> Vec<String> {
 
     pairs
         .iter()
-        .filter_map(|(old, new)| migrate_dir(old, new))
+        .filter_map(|(old, new)| {
+            migrate_dir(old, new).or_else(|| {
+                Some(format!(
+                    "skipped {old:?}: already migrated into {new:?}"
+                ))
+            })
+        })
         .collect()
 }
 
+/// One marker per source folder, so two sources sharing a destination (config
+/// and data on macOS) are each migrated.
+fn marker_name(old: &Path) -> String {
+    let source: String = old
+        .to_string_lossy()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    format!(".migrated-from-{source}")
+}
+
+fn already_migrated(old: &Path, new: &Path) -> bool {
+    if new.join(marker_name(old)).exists() {
+        return true;
+    }
+    // Earlier versions wrote a single marker holding the source path
+    fs::read_to_string(new.join(LEGACY_MIGRATED_MARKER))
+        .is_ok_and(|from| Path::new(from.trim()) == old)
+}
+
 fn migrate_dir(old: &Path, new: &Path) -> Option<String> {
-    if old == new || new.join(MIGRATED_MARKER).exists() {
+    if old == new || already_migrated(old, new) {
         return None;
     }
 
@@ -183,7 +210,7 @@ fn migrate_dir(old: &Path, new: &Path) -> Option<String> {
     };
 
     let _ = fs::create_dir_all(new);
-    let _ = fs::write(new.join(MIGRATED_MARKER), format!("{}\n", old.display()));
+    let _ = fs::write(new.join(marker_name(old)), format!("{}\n", old.display()));
 
     Some(report)
 }
@@ -264,5 +291,48 @@ mod tests {
         fs::write(old.join("config.toml"), "halloy").unwrap();
         assert_eq!(migrate_dir(&old, &new), None);
         assert!(!new.join("config.toml").exists());
+    }
+
+    #[test]
+    fn sources_sharing_one_destination_are_both_migrated() {
+        let root = tempfile::tempdir().unwrap();
+        let old_config = root.path().join("config").join("halloy");
+        let old_data = root.path().join("support").join("halloy");
+        let new = root.path().join("support").join("woggle");
+
+        fs::create_dir_all(&old_config).unwrap();
+        fs::write(old_config.join("config.toml"), "config").unwrap();
+        fs::create_dir_all(old_data.join("history")).unwrap();
+        fs::write(old_data.join("history").join("a.json"), "{}").unwrap();
+
+        assert!(migrate_dir(&old_config, &new).unwrap().starts_with("copied 1"));
+        assert!(migrate_dir(&old_data, &new).unwrap().starts_with("copied 1"));
+        assert!(new.join("config.toml").is_file());
+        assert!(new.join("history").join("a.json").is_file());
+
+        assert_eq!(migrate_dir(&old_config, &new), None);
+        assert_eq!(migrate_dir(&old_data, &new), None);
+    }
+
+    #[test]
+    fn marker_from_an_earlier_version_still_counts_for_its_source() {
+        let root = tempfile::tempdir().unwrap();
+        let old_config = root.path().join("config").join("halloy");
+        let old_data = root.path().join("support").join("halloy");
+        let new = root.path().join("support").join("woggle");
+
+        fs::create_dir_all(&new).unwrap();
+        fs::write(
+            new.join(LEGACY_MIGRATED_MARKER),
+            format!("{}\n", old_config.display()),
+        )
+        .unwrap();
+        fs::create_dir_all(&old_config).unwrap();
+        fs::write(old_config.join("config.toml"), "config").unwrap();
+        fs::create_dir_all(&old_data).unwrap();
+        fs::write(old_data.join("data.json"), "{}").unwrap();
+
+        assert_eq!(migrate_dir(&old_config, &new), None);
+        assert!(migrate_dir(&old_data, &new).unwrap().starts_with("copied 1"));
     }
 }
