@@ -22,7 +22,10 @@ mod proxy;
 /// Connect to every resolved address, preferring the first one (usually
 /// IPv6) but starting the next one after a short delay so a network with
 /// broken IPv6 still connects quickly over IPv4 (RFC 8305, simplified).
-async fn connect_happy_eyeballs(server: &str, port: u16) -> io::Result<TcpStream> {
+async fn connect_happy_eyeballs(
+    server: &str,
+    port: u16,
+) -> io::Result<TcpStream> {
     use futures::stream::FuturesUnordered;
 
     let addrs: Vec<std::net::SocketAddr> =
@@ -31,7 +34,8 @@ async fn connect_happy_eyeballs(server: &str, port: u16) -> io::Result<TcpStream
         return Err(io::Error::new(io::ErrorKind::NotFound, "no addresses"));
     }
     // Interleave families: v6, v4, v6, v4 ...
-    let (v6, v4): (Vec<_>, Vec<_>) = addrs.into_iter().partition(|a| a.is_ipv6());
+    let (v6, v4): (Vec<_>, Vec<_>) =
+        addrs.into_iter().partition(std::net::SocketAddr::is_ipv6);
     let mut ordered = Vec::new();
     let (mut a, mut b) = (v6.into_iter(), v4.into_iter());
     loop {
@@ -42,10 +46,14 @@ async fn connect_happy_eyeballs(server: &str, port: u16) -> io::Result<TcpStream
     }
 
     let mut pending = FuturesUnordered::new();
-    let mut last_err = io::Error::new(io::ErrorKind::TimedOut, "connect timed out");
+    let mut last_err =
+        io::Error::new(io::ErrorKind::TimedOut, "connect timed out");
     let mut queue = ordered.into_iter();
     if let Some(addr) = queue.next() {
-        pending.push(tokio::time::timeout(Duration::from_secs(20), TcpStream::connect(addr)));
+        pending.push(tokio::time::timeout(
+            Duration::from_secs(20),
+            TcpStream::connect(addr),
+        ));
     }
     loop {
         let next_start = tokio::time::sleep(Duration::from_millis(250));
