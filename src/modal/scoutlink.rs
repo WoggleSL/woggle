@@ -514,10 +514,30 @@ impl Settings {
                         .map(ToString::to_string)
                         .collect::<Vec<_>>()
                 };
+                let size = self.extra.font_size.trim();
+                if self.extra.font_size != self.original_extra.font_size
+                    && !size.is_empty()
+                    && scoutlink::parse_font_size(size).is_none()
+                {
+                    self.error = Some(self.t("invalid_font_size").to_string());
+                    return (Task::none(), None);
+                }
+                let format = self.extra.timestamp.trim();
+                if self.extra.timestamp != self.original_extra.timestamp
+                    && !format.is_empty()
+                    && !scoutlink::valid_timestamp(format)
+                {
+                    self.error =
+                        Some(format!("{}: {format}", self.t("invalid_timestamp")));
+                    return (Task::none(), None);
+                }
+                let Ok(cooldown) = self.cooldown.trim().parse::<u64>() else {
+                    self.error = Some(self.t("invalid_cooldown").to_string());
+                    return (Task::none(), None);
+                };
                 self.draft.servers = split(&self.servers);
                 self.draft.autoreply.exempt = split(&self.exempt);
-                self.draft.autoreply.cooldown =
-                    self.cooldown.parse().unwrap_or(600);
+                self.draft.autoreply.cooldown = cooldown;
                 self.draft.autoreply.lines.retain(|l| !l.trim().is_empty());
 
                 let changed: Vec<(String, String)> = self
