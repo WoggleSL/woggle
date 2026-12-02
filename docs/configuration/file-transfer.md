@@ -33,7 +33,7 @@ save_directory = "/Users/halloy/Downloads"
 Flatpak users will need to grant access to the specified `save_directory` path:
 
 ```bash
-flatpak override --user --filesystem=~/Downloads org.squidowl.halloy
+flatpak override --user --filesystem=~/Downloads io.github.WoggleSL.Woggle
 ```
 
 For more Flatpak tips, see this [guide](../guides/flatpak-tips#filesystem-access-for-file-transfers).

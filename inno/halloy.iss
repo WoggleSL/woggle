@@ -1,7 +1,7 @@
-#define AppName "Halloy"
-#define AppPublisher "Squidowl"
+#define AppName "Woggle"
+#define AppPublisher "R3d"
 #define AppExeName "halloy.exe"
-#define AppId "{{3ED18662-FB43-4803-A4F9-89BBBC0B6D01}"
+#define AppId "{{06DFF384-8B2C-4663-9878-C80507099D69}"
 #define AppVersion GetEnv("HALLOY_VERSION")
 #define SourceDir GetEnv("HALLOY_SOURCE_DIR")
 #define OutputDir GetEnv("HALLOY_OUTPUT_DIR")
@@ -49,8 +49,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\target\packaging\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "org.squidowl.halloy"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon; AppUserModelID: "org.squidowl.halloy"
+Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "io.github.WoggleSL.Woggle"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon; AppUserModelID: "io.github.WoggleSL.Woggle"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Halloy\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Halloy - IRC client"; Flags: uninsdeletekey
@@ -102,13 +102,13 @@ begin
   if not RegQueryStringValue(Root, UninstallKey + '\' + Subkey, 'DisplayName', DisplayName) then
     Exit;
 
-  if CompareText(DisplayName, 'Halloy') <> 0 then
+  if CompareText(DisplayName, 'Woggle') <> 0 then
     Exit;
 
   RegQueryStringValue(Root, UninstallKey + '\' + Subkey, 'Publisher', Publisher);
   RegQueryDWordValue(Root, UninstallKey + '\' + Subkey, 'WindowsInstaller', WindowsInstaller);
 
-  Result := (CompareText(Publisher, 'Squidowl') = 0) and (WindowsInstaller = 1);
+  Result := (CompareText(Publisher, 'R3d') = 0) and (WindowsInstaller = 1);
 end;
 
 function FindHalloyMsiInstall(Root: Integer; var ProductCode: String): Boolean;

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Woggle
+GenericName=IRC client
+Comment=IRC client for ScoutLink chanops
+Type=Application
+Keywords=IRC;IM;Chat;ScoutLink;
+Categories=Network;IRCClient;
+Exec=halloy %U
+Icon=io.github.WoggleSL.Woggle
+StartupWMClass=io.github.WoggleSL.Woggle
+MimeType=x-scheme-handler/irc;x-scheme-handler/ircs;
+Terminal=false

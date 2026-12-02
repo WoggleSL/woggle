@@ -2,7 +2,7 @@
 
 # Input image
 INPUT="../assets/logo.png"
-IMAGE_NAME="org.squidowl.halloy.png"
+IMAGE_NAME="io.github.WoggleSL.Woggle.png"
 
 # Sizes to generate
 SIZES=(16 24 32 48 64 96 128 256 512)

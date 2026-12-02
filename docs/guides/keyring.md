@@ -46,7 +46,7 @@ Halloy access to the system keyring. You can do this by running:
 
 
 ```bash
-flatpak override --user --talk-name=org.freedesktop.secrets org.squidowl.halloy
+flatpak override --user --talk-name=org.freedesktop.secrets io.github.WoggleSL.Woggle
 ```
 :::
 

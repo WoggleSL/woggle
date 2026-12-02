@@ -60,7 +60,7 @@ Every release has two requirements:
 
 1. The `generated-sources.json` file must be up to date. You can generate it
    from the latest release tag via the commands above.
-2. The flatpak manifest file (`org.squidowl.halloy.json`) must be updated to
+2. The flatpak manifest file (`io.github.WoggleSL.Woggle.json`) must be updated to
    point to the latest release tag of Halloy.
 
 The caveat for #2: the version you're wanting to release must be tagged first.
