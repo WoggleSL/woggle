@@ -2850,7 +2850,7 @@ impl Client {
                                 matches!(op, mode::Operation::Add),
                             );
                             crate::woggle_mod::observe_mode(
-                                &self.server.name.to_string(),
+                                self.server.name.as_ref(),
                                 target_channel.as_normalized_str(),
                                 setter.as_deref(),
                                 matches!(op, mode::Operation::Add),
