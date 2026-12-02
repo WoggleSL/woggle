@@ -1,0 +1,94 @@
+name: "Bug"
+description: "Something in Woggle doesn't work as it should"
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Test on a local or test server if you can, never by kicking or banning real users to reproduce a bug.
+        Leave out real nicks, chat logs and screenshots of real users.
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Part of Woggle"
+      description: "Pick the closest one. It fills in the Component and Files fields on the project board."
+      options:
+        - "Chatting → Messages and the input box"
+        - "Chatting → Channels, topics and joining"
+        - "Chatting → Nicknames and mentions"
+        - "Chatting → Multiple servers and connecting"
+        - "Chatting → Themes, fonts and colours"
+        - "Moderation sidebar → ScoutLink panel (warn, kick, ban)"
+        - "Moderation sidebar → Ban times and active bans"
+        - "Moderation sidebar → Wrong channel and language buttons"
+        - "Moderation sidebar → WHOIS card"
+        - "Flagged messages → A message was flagged that shouldn't be"
+        - "Flagged messages → A message wasn't flagged that should be"
+        - "Flagged messages → Flag settings per channel"
+        - "Quick chat → Messages and categories"
+        - "Moderator coordination → CTCP WOGGLE and who handles what"
+        - "Moderator coordination → Woglog"
+        - "PM autoreply → Away text and exemptions"
+        - "Nick list → Groups and the Woggle badge"
+        - "Notifications → Desktop notifications"
+        - "Notifications → ntfy"
+        - "Chat logs → Saving, export and the log list"
+        - "Chat logs → Size warnings and cleanup"
+        - "Settings and config → Settings window"
+        - "Settings and config → config.toml"
+        - "Settings and config → Folders and moving from Halloy"
+        - "Keyboard and panes → Shortcuts"
+        - "Keyboard and panes → Panes and splits"
+        - "Keyboard and panes → Escape, dialogs and menus"
+        - "Updates and install → Update check"
+        - "Updates and install → Linux"
+        - "Updates and install → Windows"
+        - "Updates and install → macOS"
+        - "Updates and install → Flatpak"
+        - "Security → Something that could hurt users"
+        - "Something else → Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened"
+      description: "What did you do, and what went wrong?"
+      placeholder: "1. Right-click a nick\n2. Choose Ban 10m\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What you expected"
+      description: ""
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: "Woggle version"
+      description: "Shown in About (burger menu)."
+      placeholder: "v1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: "System"
+      description: ""
+      options:
+        - "Linux"
+        - "Linux (Flatpak)"
+        - "Windows"
+        - "macOS"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Log"
+      description: "Optional. Logs are in the woggle folder, see the wiki page Logs. Remove nicks and messages of real users."
+      render: text
+    validations:
+      required: false
