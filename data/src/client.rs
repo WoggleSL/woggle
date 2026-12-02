@@ -54,6 +54,7 @@ const CHATHISTORY_REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 const MODE_REQUEST_DELAY: Duration = Duration::from_millis(600);
 const MODE_REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 const TYPING_TIMEOUT: Duration = Duration::from_secs(6);
+const WOGGLE_REPLY_INTERVAL: Duration = Duration::from_secs(30);
 // Upper bound on concurrently open IRCv3 batches. A server opens a batch with
 // `BATCH +<ref>` and must close it with `BATCH -<ref>`; without a ceiling a
 // malicious or buggy server could open batches without ever closing them and
@@ -236,6 +237,8 @@ pub struct Client {
     auto_ctcp: HashSet<(String, bool)>,
     /// Lowercased nicks already sent a CTCP WOGGLE
     woggle_asked: HashSet<String>,
+    /// Last WOGGLE reply sent per lowercased nick
+    woggle_replied: HashMap<String, std::time::Instant>,
     /// Last own-info generation pushed, and nicks still to push to
     woggle_push_seen: u64,
     woggle_push_queue: Vec<String>,
@@ -315,6 +318,7 @@ impl Client {
             woggle_version: HashSet::new(),
             auto_ctcp: HashSet::new(),
             woggle_asked: HashSet::new(),
+            woggle_replied: HashMap::new(),
             woggle_push_seen: crate::woggle_ctcp::generation(),
             woggle_push_queue: Vec::new(),
             whois_pending: HashMap::new(),
@@ -1914,8 +1918,15 @@ impl Client {
                                                 self.op_somewhere(user.nickname()),
                                                 |_| false,
                                             );
-                                        } else {
-                                            crate::woggle_ctcp::record(&nick, p);
+                                        } else if self
+                                            .woggle_asked
+                                            .contains(&nick.to_lowercase())
+                                        {
+                                            crate::woggle_ctcp::record(
+                                                &self.server.name.to_string(),
+                                                &nick,
+                                                p,
+                                            );
                                         }
                                     }
                                     return Ok(vec![]);
@@ -2165,9 +2176,28 @@ impl Client {
                                             }
                                             return Ok(vec![]);
                                         }
+                                        let replied_key =
+                                            user.nickname().to_string().to_lowercase();
+                                        let recently_replied = self
+                                            .woggle_replied
+                                            .get(&replied_key)
+                                            .is_some_and(|at| {
+                                                at.elapsed() < WOGGLE_REPLY_INTERVAL
+                                            });
                                         if config::scoutlink::share_woggle(
                                             &self.server.name.to_string(),
-                                        ) {
+                                        ) && !recently_replied
+                                            && !self
+                                                .user_channels(user.nickname())
+                                                .is_empty()
+                                        {
+                                            self.woggle_replied.retain(|_, at| {
+                                                at.elapsed() < WOGGLE_REPLY_INTERVAL
+                                            });
+                                            self.woggle_replied.insert(
+                                                replied_key,
+                                                std::time::Instant::now(),
+                                            );
                                             log::info!(
                                                 target: "woggle",
                                                 "WOGGLE svar til {}",
@@ -2304,7 +2334,11 @@ impl Client {
                     }
                     self.woggle_asked.remove(&old);
                     self.woggle_asked.remove(&new);
-                    crate::woggle_ctcp::rename(&old, &new);
+                    crate::woggle_ctcp::rename(
+                        &self.server.name.to_string(),
+                        &old,
+                        &new,
+                    );
                 }
 
                 let channels = self.user_channels(old_user.nickname());

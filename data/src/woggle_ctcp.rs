@@ -1,8 +1,10 @@
-//! Custom CTCP `WOGGLE`: Woggle clients tell each other their version, name
-//! colour and language. `WOGGLE v=<version> colour=#rrggbb lang=<xx>`.
+//! Custom CTCP `WOGGLE`: Woggle clients tell each other their name colour.
+//! `WOGGLE colour=#rrggbb`. Older clients may also send `v=` and `lang=`,
+//! which are still parsed.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 pub const COMMAND: &str = "WOGGLE";
 
@@ -13,13 +15,17 @@ pub struct Info {
     pub lang: Option<String>,
 }
 
+struct Entry {
+    info: Info,
+    at: Instant,
+}
+
 #[derive(Default)]
 struct State {
-    /// Lowercased nick -> what that user shared
-    info: HashMap<String, Info>,
+    /// (server, lowercased nick) -> what that user shared
+    info: HashMap<(String, String), Entry>,
     /// Our own settings
     own_colour: String,
-    own_lang: String,
     show: bool,
     /// Lowercased own nick per server
     own_nicks: HashMap<String, String>,
@@ -36,6 +42,7 @@ pub fn generation() -> u64 {
 }
 
 const MAX_STORED: usize = 5000;
+const MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 
@@ -65,17 +72,16 @@ pub fn parse_rgb(hex: &str) -> Option<[u8; 3]> {
 /// Apply the settings (call on load and after saving)
 pub fn configure(
     name_colour: &str,
-    lang: &str,
+    _lang: &str,
     show: bool,
     nick_colours: &BTreeMap<String, String>,
 ) {
     with(|s| {
         let colour = normalize_hex(name_colour).unwrap_or_default();
-        if s.own_colour != colour || s.own_lang != lang {
+        if s.own_colour != colour {
             GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
         s.own_colour = colour;
-        s.own_lang = lang.to_string();
         s.show = show;
         s.nick_colours = nick_colours
             .iter()
@@ -95,23 +101,13 @@ pub fn set_own_nick(server: &str, nick: &str) {
     });
 }
 
-/// Parameters of our own reply
+/// Parameters of our own reply: only the colour is shared
 pub fn reply() -> String {
-    with(|s| {
-        let mut out = format!("v={}", crate::woggle_update::VERSION);
-        if !s.own_colour.is_empty() {
-            out.push_str(&format!(" colour={}", s.own_colour));
-        }
-        if !s.own_lang.is_empty() {
-            out.push_str(&format!(" lang={}", s.own_lang));
-        }
-        out
-    })
-    .unwrap_or_default()
+    with(|s| format!("colour={}", s.own_colour)).unwrap_or_default()
 }
 
-/// Store a reply from `nick`
-pub fn record(nick: &str, params: &str) {
+/// Store a reply from `nick` on `server`
+pub fn record(server: &str, nick: &str, params: &str) {
     let mut info = Info::default();
     for part in params.split_whitespace() {
         let Some((key, value)) = part.split_once('=') else {
@@ -132,24 +128,46 @@ pub fn record(nick: &str, params: &str) {
         "WOGGLE fra {nick}: {}",
         params.chars().take(120).collect::<String>()
     );
+    with(|s| insert(s, server, nick, info, Instant::now()));
+}
+
+fn insert(s: &mut State, server: &str, nick: &str, info: Info, now: Instant) {
+    let key = (server.to_string(), nick.to_lowercase());
+    s.info.retain(|_, e| now.duration_since(e.at) < MAX_AGE);
+    if s.info.len() >= MAX_STORED
+        && !s.info.contains_key(&key)
+        && let Some(oldest) = s
+            .info
+            .iter()
+            .min_by_key(|(_, e)| e.at)
+            .map(|(k, _)| k.clone())
+    {
+        s.info.remove(&oldest);
+    }
+    s.info.insert(key, Entry { info, at: now });
+}
+
+pub fn rename(server: &str, old: &str, new: &str) {
     with(|s| {
-        let key = nick.to_lowercase();
-        if s.info.len() < MAX_STORED || s.info.contains_key(&key) {
-            s.info.insert(key, info);
+        if let Some(entry) =
+            s.info.remove(&(server.to_string(), old.to_lowercase()))
+        {
+            s.info.insert((server.to_string(), new.to_lowercase()), entry);
         }
     });
 }
 
-pub fn rename(old: &str, new: &str) {
-    with(|s| {
-        if let Some(info) = s.info.remove(&old.to_lowercase()) {
-            s.info.insert(new.to_lowercase(), info);
-        }
-    });
+/// Newest entry for `nick` on any server
+fn newest<'a>(s: &'a State, nick: &str) -> Option<&'a Entry> {
+    s.info
+        .iter()
+        .filter(|((_, n), _)| n == nick)
+        .map(|(_, e)| e)
+        .max_by_key(|e| e.at)
 }
 
 pub fn info(nick: &str) -> Option<Info> {
-    with(|s| s.info.get(&nick.to_lowercase()).cloned()).flatten()
+    with(|s| newest(s, &nick.to_lowercase()).map(|e| e.info.clone())).flatten()
 }
 
 /// Colour a nick should be drawn with, `#rrggbb`
@@ -165,7 +183,7 @@ pub fn colour_for(nick: &str) -> Option<String> {
         if s.own_nicks.values().any(|own| *own == nick) {
             return (!s.own_colour.is_empty()).then(|| s.own_colour.clone());
         }
-        s.info.get(&nick).and_then(|info| info.colour.clone())
+        newest(s, &nick).and_then(|e| e.info.colour.clone())
     })
     .flatten()
 }
@@ -237,4 +255,31 @@ pub fn tr(lang: &str, key: &str) -> &'static str {
         _ => ["", "", "", ""],
     };
     row[i]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn full_store_evicts_oldest() {
+        let mut s = State::default();
+        let start = Instant::now();
+        for i in 0..MAX_STORED {
+            insert(&mut s, "srv", &format!("n{i}"), Info::default(), start);
+        }
+        let later = start + Duration::from_secs(5);
+        insert(&mut s, "srv", "fresh", Info::default(), later);
+        assert_eq!(s.info.len(), MAX_STORED);
+        assert!(s.info.contains_key(&("srv".into(), "fresh".into())));
+    }
+
+    #[test]
+    fn same_nick_on_two_servers_is_kept_apart() {
+        let mut s = State::default();
+        let now = Instant::now();
+        insert(&mut s, "a", "Bob", Info::default(), now);
+        insert(&mut s, "b", "bob", Info::default(), now);
+        assert_eq!(s.info.len(), 2);
+    }
 }
