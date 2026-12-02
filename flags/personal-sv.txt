@@ -1,7 +1,9 @@
 # personal (sv) – one entry per line, sorted automatically
 bankkonto # bank account
+bankkort # bank card
 din adress # your address
 din födelsedag # your birthday
+discord # discord
 discord-namnet ditt # your Discord name
 ditt efternamn # your surname
 ditt fulla namn # your full name
@@ -13,7 +15,11 @@ ditt snapchat # your Snapchat
 ditt telefonnummer # your phone number
 ge mig ditt nummer # give me your number
 hur gammal är du # how old are you
+hur gammal är du egentligen # how old are you really
+hur ser du ut # what do you look like
+insta # instagram (slang)
 instagram # Instagram
+kontonummer # account number
 logga in här # log in here
 lägg till mig på snap # add me on Snapchat
 lösenordet ditt # your password
@@ -26,9 +32,11 @@ skicka en bild på dig # send a photo of you
 skicka en selfie # send a selfie
 snap mig # snap me (Snapchat)
 swishnumret ditt # your Swish number
+ta en bild på dig # take a photo of you
 tiktok-namnet ditt # your TikTok name
 vad heter din skola # what's your school called
 vad heter du # what's your name
+vad heter du egentligen # what's your real name
 vad jobbar dina föräldrar # what do your parents do
 vad är din adress # what's your address
 vad är ditt efternamn # what's your surname
@@ -37,7 +45,9 @@ vad är ditt lösenord # what's your password
 vad är ditt snap # what's your Snapchat
 vad är ditt telefonnummer # what's your phone number
 var bor du # where do you live
+var bor du egentligen # where do you really live
 vilken gata bor du på # which street do you live on
 vilken klass går du i # which grade are you in
 vilken skola går du på # which school do you go to
 vilken stad bor du i # which city do you live in
+vilket område bor du i # which area do you live in

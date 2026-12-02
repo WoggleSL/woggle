@@ -15,8 +15,8 @@ forhold # relationship
 har du kæreste # do you have a boyfriend/girlfriend
 hot # hot
 jeg elsker dig # I love you
-kose # cuddle
 kys # kiss
+kys mig # kiss me
 kysse # to kiss
 kæreste # boyfriend/girlfriend
 kæresten # the boyfriend/girlfriend
@@ -28,5 +28,6 @@ smuk # beautiful
 sød # cute
 tinder # dating app
 valentine # valentine
+vil du date # do you want to date
 vil du date mig # do you want to date me
 vil du være min # do you want to be mine

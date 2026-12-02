@@ -7,6 +7,7 @@ Word and phrase lists used by Woggle to flag messages in ScoutLink chat.
 - Lists are kept sorted and without duplicates by a GitHub Action on push to `main`.
 - Woggle also reads `<config dir>/flags/<same file name>` on your own machine and adds those entries on top of the shared lists.
 - `allow.txt` holds innocent words that contain a listed substring (for example `scunthorpe`, `assist`, `grass`). Words in it are never flagged.
+  A line with several words is an allowed phrase: a flag that falls entirely inside it is dropped, while the same word elsewhere is still flagged. Every list applies to every message, so this is how words that are innocent in another language are kept clean, for example `fan of` (English) or `klockan sex` (Swedish "six o'clock").
 
 Entries may end with ` # meaning`, a short English gloss for moderators.
 Append ` !N` at the end of an entry to set its severity (1 default for swear, 2 or 3 for stronger ones; sexual/dating/personal default 2, slur/grooming 3).
