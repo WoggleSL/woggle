@@ -13,7 +13,11 @@ jobs:
   sort:
     runs-on: ubuntu-latest
     steps:
+      # Pushes to main with the maintenance deploy key, the only bypass of
+      # the main ruleset. GITHUB_TOKEN cannot push to main.
       - uses: actions/checkout@v4
+        with:
+          ssh-key: ${{ secrets.MAINTENANCE_DEPLOY_KEY }}
 
       - name: Sort each list
         run: |

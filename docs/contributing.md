@@ -17,7 +17,7 @@ Every change goes through a pull request, including R3d's own. GitHub enforces t
 - Every review comment thread must be resolved before merging.
 - Pull requests are squash-merged, so `main` stays one commit per change.
 
-The only exception is the two maintenance workflows (sorting flag lists and updating `stats.md`), which commit to `main` themselves after a merge.
+The only exception is the two maintenance workflows (sorting flag lists and updating `stats.md`), which commit to `main` themselves after a merge. They push with a deploy key that only exists as a repository secret; it is the ruleset's single bypass.
 
 How to work:
 
