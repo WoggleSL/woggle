@@ -6,9 +6,9 @@ pub const VERSION: &str = match option_env!("WOGGLE_VERSION") {
     Some(version) => version,
     None => "dev",
 };
-pub const REPO: &str = "R3disme/woggle";
-pub const RELEASES_URL: &str = "https://github.com/R3disme/woggle/releases";
-pub const DOCS_URL: &str = "https://github.com/R3disme/woggle";
+pub const REPO: &str = "WoggleSL/woggle";
+pub const RELEASES_URL: &str = "https://github.com/WoggleSL/woggle/releases";
+pub const DOCS_URL: &str = "https://wogglesl.github.io/wiki/";
 
 #[cfg(windows)]
 const ASSET: &str = "woggle-windows-x86_64.zip";

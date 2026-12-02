@@ -28,7 +28,7 @@ Nothing is sent from private messages or from secret/private (+s/+p) channels, a
 
 ## Update checks
 
-When you open the update window, Woggle runs the GitHub CLI (`gh release list -R R3disme/woggle`) to read the latest release tag and date from GitHub. It does not check by itself in the background. This needs `gh` to be installed, and the request is made by `gh` with your GitHub login, so GitHub's own privacy policy applies. Installing an update downloads the release through `gh` as well.
+When you open the update window, Woggle runs the GitHub CLI (`gh release list -R WoggleSL/woggle`) to read the latest release tag and date from GitHub. It does not check by itself in the background. This needs `gh` to be installed, and the request is made by `gh` with your GitHub login, so GitHub's own privacy policy applies. Installing an update downloads the release through `gh` as well.
 
 ## Local data
 

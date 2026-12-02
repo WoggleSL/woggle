@@ -19,7 +19,7 @@
     <url type="homepage">https://github.com/WoggleSL/woggle</url>
     <url type="vcs-browser">https://github.com/WoggleSL/woggle</url>
     <url type="bugtracker">https://github.com/WoggleSL/woggle/issues</url>
-    <url type="contribute">https://github.com/WoggleSL/woggle/blob/main/docs/contributing.md</url>
+    <url type="contribute">https://github.com/WoggleSL/woggle/blob/main/CONTRIBUTING.md</url>
     <developer id="io.github.wogglesl">
         <name>R3d</name>
     </developer>
