@@ -274,15 +274,51 @@ pub fn format_line(time: DateTime<Utc>, source: &Source, text: &str) -> Option<S
     Some(format!("[{}] {body}", time.format("%Y-%m-%d %H:%M:%S")))
 }
 
+/// What an export wrote and where.
+#[derive(Debug, Clone)]
+pub struct Exported {
+    pub lines: usize,
+    /// Rows that could not be read and are missing from the file.
+    pub skipped: usize,
+    pub path: PathBuf,
+}
+
+/// Opens `out` for writing without replacing an existing file: if the name
+/// is taken, `-2`, `-3` and so on is added before the extension.
+fn create_unique(out: &Path) -> std::io::Result<(fs::File, PathBuf)> {
+    let stem = out
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let extension = out
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    let mut path = out.to_path_buf();
+    for n in 2..1000 {
+        match fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(file) => return Ok((file, path)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                path = out.with_file_name(format!("{stem}-{n}{extension}"));
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "too many exports with the same name",
+    ))
+}
+
 /// Writes the messages of one buffer between `from` and `to` to `out` as
-/// plain text. Returns the number of lines written.
+/// plain text, never replacing an existing file.
 pub fn export(
     path: &Path,
     buffer: &Buffer,
     from: Option<DateTime<Utc>>,
     to: Option<DateTime<Utc>>,
     out: &Path,
-) -> Result<usize, Error> {
+) -> Result<Exported, Error> {
     let connection = open(path, false)?;
     let mut statement = connection.prepare(
         "SELECT time, content FROM message
@@ -296,7 +332,8 @@ pub fn export(
     if let Some(parent) = out.parent() {
         fs::create_dir_all(parent)?;
     }
-    let mut file = std::io::BufWriter::new(fs::File::create(out)?);
+    let (file, out) = create_unique(out)?;
+    let mut file = std::io::BufWriter::new(file);
     writeln!(
         file,
         "# Woggle log · {} · {} · exported {}",
@@ -305,14 +342,18 @@ pub fn export(
         Local::now().format("%Y-%m-%d %H:%M")
     )?;
     let mut lines = 0;
+    let mut skipped = 0;
     while let Some(row) = rows.next()? {
         let Some(time) = micros(Some(row.get(0)?)) else {
+            skipped += 1;
             continue;
         };
         let Ok(blob) = row.get_ref(1)?.as_blob() else {
+            skipped += 1;
             continue;
         };
         let Ok(stored) = serde_json::from_slice::<Stored>(blob) else {
+            skipped += 1;
             continue;
         };
         if let Some(line) =
@@ -323,7 +364,11 @@ pub fn export(
         }
     }
     file.flush()?;
-    Ok(lines)
+    Ok(Exported {
+        lines,
+        skipped,
+        path: out,
+    })
 }
 
 /// File name for an export, safe on every platform.
@@ -338,7 +383,7 @@ pub fn export_name(buffer: &Buffer, label: &str) -> String {
         clean(&buffer.server),
         clean(buffer.target.trim_start_matches('#')),
         clean(label),
-        Local::now().format("%Y%m%d-%H%M")
+        Local::now().format("%Y%m%d-%H%M%S")
     )
 }
 
@@ -367,6 +412,16 @@ mod tests {
         assert_eq!(human_size(512), "512 B");
         assert_eq!(human_size(1536), "1.5 KB");
         assert_eq!(human_size(5 * 1024 * 1024), "5.0 MB");
+    }
+
+    #[test]
+    fn exports_never_overwrite() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("log.txt");
+        let (_, first) = create_unique(&out).unwrap();
+        let (_, second) = create_unique(&out).unwrap();
+        assert_eq!(first, out);
+        assert_eq!(second, dir.path().join("log-2.txt"));
     }
 
     #[test]
