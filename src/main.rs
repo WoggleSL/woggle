@@ -814,11 +814,11 @@ impl Halloy {
                         Task::none()
                     }
                     Some(dashboard::Event::OpenChatLogs) => {
-                        self.modal = Some(Modal::ChatLogs(
-                            modal::chat_logs::ChatLogs::new(&self.config),
-                        ));
+                        let (logs, task) =
+                            modal::chat_logs::ChatLogs::new(&self.config);
+                        self.modal = Some(Modal::ChatLogs(logs));
 
-                        Task::none()
+                        task.map(Message::Modal)
                     }
                     Some(dashboard::Event::OpenChannelModes(server, channel)) => {
                         let current = self

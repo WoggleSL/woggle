@@ -32,6 +32,18 @@ pub enum Action {
     Delete(Pending),
     WarnMb(u64),
     OpenExports,
+    Loaded(Result<(u64, Vec<Buffer>), String>),
+    Exported(Result<chatlog::Exported, String>),
+    Deleted(Result<usize, String>),
+}
+
+/// Runs blocking database work off the UI thread.
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[derive(Debug)]
@@ -44,6 +56,7 @@ pub struct ChatLogs {
     range: Range,
     armed: Option<Pending>,
     status: Option<String>,
+    busy: bool,
 }
 
 const WARN_CHOICES: [u64; 5] = [250, 500, 1024, 2048, 0];
@@ -92,6 +105,12 @@ fn tr(lang: usize, key: &str) -> &'static str {
             "(fully visible after a restart)",
         ],
         "error" => ["Feil", "Fejl", "Fel", "Error"],
+        "skipped" => [
+            "rader kunne ikke leses og mangler",
+            "rækker kunne ikke læses og mangler",
+            "rader kunde inte läsas och saknas",
+            "rows could not be read and are missing",
+        ],
         _ => ["?", "?", "?", "?"],
     };
     all[lang.min(3)]
@@ -105,7 +124,7 @@ pub fn export_dir() -> PathBuf {
 }
 
 impl ChatLogs {
-    pub fn new(config: &crate::Config) -> Self {
+    pub fn new(config: &crate::Config) -> (Self, Task<Message>) {
         let lang = match config.scoutlink.language.as_str() {
             "da" => 1,
             "sv" => 2,
@@ -121,27 +140,31 @@ impl ChatLogs {
             range: Range::Session,
             armed: None,
             status: None,
+            busy: true,
         };
-        state.reload();
-        state
+        let task = state.reload();
+        (state, task)
     }
 
     fn t(&self, key: &str) -> &'static str {
         tr(self.lang, key)
     }
 
-    fn reload(&mut self) {
-        chatlog::refresh_cached_bytes();
-        self.total = chatlog::database_bytes(
-            self.db.parent().unwrap_or(std::path::Path::new(".")),
-        );
-        match chatlog::buffers(&self.db) {
-            Ok(buffers) => self.buffers = buffers,
-            Err(error) => {
-                self.buffers.clear();
-                self.status = Some(format!("{}: {error}", self.t("error")));
-            }
-        }
+    fn reload(&mut self) -> Task<Message> {
+        self.busy = true;
+        let db = self.db.clone();
+        Task::perform(
+            blocking(move || {
+                chatlog::refresh_cached_bytes();
+                let total = chatlog::database_bytes(
+                    db.parent().unwrap_or(std::path::Path::new(".")),
+                );
+                let buffers =
+                    chatlog::buffers(&db).map_err(|e| e.to_string())?;
+                Ok((total, buffers))
+            }),
+            |result| Message::ChatLogs(Action::Loaded(result)),
+        )
     }
 
     fn range_bounds(&self) -> (Option<DateTime<Utc>>, &'static str) {
@@ -174,44 +197,51 @@ impl ChatLogs {
             }
             Action::OpenExports => {
                 let dir = export_dir();
-                let _ = std::fs::create_dir_all(&dir);
-                let _ = open::that_detached(dir);
+                if let Err(error) = std::fs::create_dir_all(&dir)
+                    .and_then(|()| open::that_detached(&dir))
+                {
+                    self.status =
+                        Some(format!("{}: {error}", self.t("error")));
+                }
             }
-            Action::Export(history) => {
-                self.armed = None;
-                if let Some(buffer) = self.buffers.iter().find(|b| b.history == history) {
-                    let (from, label) = self.range_bounds();
-                    let out = export_dir().join(chatlog::export_name(buffer, label));
-                    self.status = Some(match chatlog::export(&self.db, buffer, from, None, &out) {
-                        Ok(lines) => format!(
-                            "{} {lines} {} {}",
+            Action::Loaded(result) => {
+                self.busy = false;
+                match result {
+                    Ok((total, buffers)) => {
+                        self.total = total;
+                        self.buffers = buffers;
+                    }
+                    Err(error) => {
+                        self.buffers.clear();
+                        self.status =
+                            Some(format!("{}: {error}", self.t("error")));
+                    }
+                }
+            }
+            Action::Exported(result) => {
+                self.busy = false;
+                self.status = Some(match result {
+                    Ok(done) => {
+                        let mut text = format!(
+                            "{} {} {} {}",
                             self.t("exported"),
+                            done.lines,
                             self.t("lines"),
-                            out.display()
-                        ),
-                        Err(error) => format!("{}: {error}", self.t("error")),
-                    });
-                }
+                            done.path.display()
+                        );
+                        if done.skipped > 0 {
+                            text.push_str(&format!(
+                                " ({} {})",
+                                done.skipped,
+                                self.t("skipped")
+                            ));
+                        }
+                        text
+                    }
+                    Err(error) => format!("{}: {error}", self.t("error")),
+                });
             }
-            Action::Delete(pending) => {
-                if self.armed != Some(pending) {
-                    // First click only arms the button.
-                    self.armed = Some(pending);
-                    return (Task::none(), None);
-                }
-                self.armed = None;
-                let result = match pending {
-                    Pending::Older(days) => chatlog::delete_before(
-                        &self.db,
-                        None,
-                        Utc::now() - Duration::days(i64::try_from(days).unwrap_or(0)),
-                    ),
-                    Pending::Buffer(history) => chatlog::delete_before(
-                        &self.db,
-                        Some(history),
-                        Utc::now() + Duration::days(1),
-                    ),
-                };
+            Action::Deleted(result) => {
                 self.status = Some(match result {
                     Ok(count) => format!(
                         "{} {count} {} {}",
@@ -221,7 +251,68 @@ impl ChatLogs {
                     ),
                     Err(error) => format!("{}: {error}", self.t("error")),
                 });
-                self.reload();
+                return (self.reload(), None);
+            }
+            Action::Export(history) => {
+                self.armed = None;
+                if self.busy {
+                    return (Task::none(), None);
+                }
+                if let Some(buffer) = self
+                    .buffers
+                    .iter()
+                    .find(|b| b.history == history)
+                    .cloned()
+                {
+                    let (from, label) = self.range_bounds();
+                    let out =
+                        export_dir().join(chatlog::export_name(&buffer, label));
+                    let db = self.db.clone();
+                    self.busy = true;
+                    return (
+                        Task::perform(
+                            blocking(move || {
+                                chatlog::export(&db, &buffer, from, None, &out)
+                                    .map_err(|e| e.to_string())
+                            }),
+                            |result| Message::ChatLogs(Action::Exported(result)),
+                        ),
+                        None,
+                    );
+                }
+            }
+            Action::Delete(pending) => {
+                if self.busy {
+                    return (Task::none(), None);
+                }
+                if self.armed != Some(pending) {
+                    // First click only arms the button.
+                    self.armed = Some(pending);
+                    return (Task::none(), None);
+                }
+                self.armed = None;
+                let db = self.db.clone();
+                let (history, before) = match pending {
+                    Pending::Older(days) => (
+                        None,
+                        Utc::now()
+                            - Duration::days(i64::try_from(days).unwrap_or(0)),
+                    ),
+                    Pending::Buffer(history) => {
+                        (Some(history), Utc::now() + Duration::days(1))
+                    }
+                };
+                self.busy = true;
+                return (
+                    Task::perform(
+                        blocking(move || {
+                            chatlog::delete_before(&db, history, before)
+                                .map_err(|e| e.to_string())
+                        }),
+                        |result| Message::ChatLogs(Action::Deleted(result)),
+                    ),
+                    None,
+                );
             }
         }
         (Task::none(), None)
