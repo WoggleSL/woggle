@@ -1,4 +1,4 @@
-//! Update window: checks GitHub through `gh`, installs a new Woggle build.
+//! Update window: checks GitHub over HTTPS, installs a new Woggle build.
 
 use std::path::PathBuf;
 
@@ -22,8 +22,7 @@ pub enum Action {
 #[derive(Debug, Clone)]
 enum State {
     Checking,
-    GhMissing,
-    GhFailed(String),
+    CheckFailed(String),
     Ready(Release),
     Installing(Release),
     Installed(PathBuf),
@@ -58,8 +57,9 @@ impl Update {
             Action::Checked(result) => {
                 self.state = match result {
                     Ok(release) => State::Ready(release),
-                    Err(CheckError::GhMissing) => State::GhMissing,
-                    Err(CheckError::GhFailed(error)) => State::GhFailed(error),
+                    Err(CheckError::Failed(error)) => {
+                        State::CheckFailed(error)
+                    }
                 };
             }
             Action::Install => {
@@ -87,7 +87,7 @@ impl Update {
                     (Err(error), Some(release)) => {
                         State::Failed(release, error)
                     }
-                    (Err(error), None) => State::GhFailed(error),
+                    (Err(error), None) => State::CheckFailed(error),
                 };
             }
             Action::OpenRelease => {
@@ -97,7 +97,7 @@ impl Update {
                 if let State::Installed(path) = &self.state {
                     match wu::relaunch(path) {
                         Ok(()) => return (Task::none(), Some(Event::Quit)),
-                        Err(error) => self.state = State::GhFailed(error),
+                        Err(error) => self.state = State::CheckFailed(error),
                     }
                 }
             }
@@ -126,11 +126,6 @@ impl Update {
         let secondary = |label: &'a str| {
             text(label).size(small).style(theme::text::secondary)
         };
-        let command = |cmd: &'static str| {
-            container(text(cmd).size(small))
-                .padding([4, 8])
-                .style(theme::container::section)
-        };
 
         let mut body = column![
             text(self.t("title")).size(theme::TEXT_SIZE + 3.0),
@@ -148,17 +143,10 @@ impl Update {
             State::Checking => {
                 body = body.push(secondary(self.t("checking")));
             }
-            State::GhMissing => {
-                body = body
-                    .push(secondary(self.t("gh_missing")))
-                    .push(command("gh auth login"));
-            }
-            State::GhFailed(error) => {
+            State::CheckFailed(error) => {
                 body = body
                     .push(text(self.t("error")).size(small))
-                    .push(secondary(error.as_str()))
-                    .push(secondary(self.t("gh_login")))
-                    .push(command("gh auth login"));
+                    .push(secondary(error.as_str()));
             }
             State::Ready(release) | State::Failed(release, _) => {
                 body = body
