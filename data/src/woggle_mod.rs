@@ -22,6 +22,13 @@ const MAX_CLAIMS: usize = 500;
 const MAX_PEERS: usize = 500;
 const MAX_AHEAD: u64 = 30 * 24 * 3600;
 const RETRY_SECS: u64 = 20;
+/// A shared ban must expire at least this far ahead when it arrives
+const MIN_AHEAD: u64 = 30;
+/// How long an observed `MODE +b` can vouch for a shared ban
+const SEEN_TTL: u64 = 600;
+const MAX_SEEN: usize = 1000;
+/// Stats replies are only accepted this long after we asked
+const STATS_REPLY_WINDOW: u64 = 120;
 const OUTBOX_MAX: usize = 100;
 
 pub fn now() -> u64 {
@@ -72,6 +79,19 @@ pub struct Ban {
     pub manual: bool,
     #[serde(skip)]
     pub attempt: u64,
+    /// Another moderator's ban that this client saw being set in the channel
+    /// (by the owner or ChanServ). Only verified bans are ever taken over.
+    #[serde(skip)]
+    pub verified: bool,
+}
+
+/// How a `CTCP WOGGLE` message arrived
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Via {
+    /// A CTCP request (PRIVMSG)
+    Query,
+    /// A CTCP reply (NOTICE)
+    Reply,
 }
 
 fn ok_nick(s: &str) -> bool {
@@ -222,6 +242,9 @@ struct State {
     stats_wanted: Vec<String>,
     stats_asked: u64,
     counter: u64,
+    /// Bans seen set in channels: (server, channel, mask) lowercased ->
+    /// (setter lowercased, unix seconds)
+    seen: HashMap<(String, String, String), (String, u64)>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -399,6 +422,7 @@ pub fn register_ban(
             done: false,
             manual: false,
             attempt: 0,
+            verified: true,
         });
         save_bans(s);
         push_out(
@@ -452,7 +476,10 @@ pub fn due(
             if !b.manual && ours && t < b.expires {
                 continue;
             }
-            if !b.manual && !ours && t < b.expires + TAKEOVER_BASE {
+            if !b.manual
+                && !ours
+                && (!b.verified || t < b.expires + TAKEOVER_BASE)
+            {
                 continue;
             }
             let elig = eligible(&b.channel);
@@ -508,11 +535,20 @@ pub fn due(
 // Incoming commands
 
 /// Handle a command from `sender`. `allowed(channel)` says whether the sender
-/// is op/halfop (or IRCop) there. Returns false if the text was not a command.
+/// is op/halfop there, `op_somewhere` whether they are op/halfop in any channel
+/// we share. Returns false if the text was not a command.
+///
+/// Nothing here trusts a message on its own word: claims and shared bans
+/// need the sender to be op in that channel, a shared ban only becomes
+/// eligible for takeover once this client has seen it set (`observe_mode`),
+/// and bans are only treated as lifted when the `MODE -b` is seen. Stats go
+/// to and come from ops only.
 pub fn handle(
     server: &str,
     sender: &str,
     params: &str,
+    via: Via,
+    op_somewhere: bool,
     allowed: impl Fn(&str) -> bool,
 ) -> bool {
     if !is_command(params) {
@@ -525,7 +561,7 @@ pub fn handle(
     let sender_lc = sender.to_lowercase();
     with(|s| match msg {
         Msg::Claim { channel, nick } => {
-            if !allowed(&channel) {
+            if via != Via::Query || !allowed(&channel) {
                 return;
             }
             if s.claims.len() >= MAX_CLAIMS {
@@ -545,7 +581,7 @@ pub fn handle(
             s.claims.insert(key, (sender.to_string(), t));
         }
         Msg::Release { channel, nick } => {
-            if !allowed(&channel) {
+            if via != Via::Query || !allowed(&channel) {
                 return;
             }
             let key = claim_key(server, &channel, &nick);
@@ -558,11 +594,13 @@ pub fn handle(
         }
         Msg::Ban { id, channel, mask, expires, owner } => {
             let owner_lc = owner.to_lowercase();
-            if !allowed(&channel)
+            if via != Via::Query
+                || !allowed(&channel)
                 || owner_lc != sender_lc
+                || expires < t + MIN_AHEAD
                 || expires > t + MAX_AHEAD
                 || s.bans.len() >= MAX_BANS
-                || s.bans.iter().any(|b| b.id == id)
+                || s.bans.iter().any(|b| b.id == id && b.server == server)
                 || s
                     .bans
                     .iter()
@@ -572,6 +610,7 @@ pub fn handle(
             {
                 return;
             }
+            let verified = seen_by(s, server, &channel, &mask, &owner_lc, t);
             s.bans.push(Ban {
                 id,
                 server: server.to_string(),
@@ -583,33 +622,32 @@ pub fn handle(
                 done: false,
                 manual: false,
                 attempt: 0,
+                verified,
             });
         }
         Msg::Unban { id, by } | Msg::Takeover { id, by } => {
-            let Some(b) = s
+            // Only a note: the ban stays in the list until the MODE -b is
+            // actually seen in the channel.
+            if via != Via::Query {
+                return;
+            }
+            if let Some(b) = s
                 .bans
-                .iter_mut()
+                .iter()
                 .find(|b| b.id == id && b.server == server && !b.done)
-            else {
-                return;
-            };
-            if !allowed(&b.channel) {
-                return;
+                && allowed(&b.channel)
+            {
+                log::info!(
+                    target: "woggle",
+                    "{sender} meldte {} opphevet av {by}",
+                    b.mask
+                );
             }
-            log::info!(
-                target: "woggle",
-                "{sender} meldte {} opphevet av {by}",
-                b.mask
-            );
-            b.done = true;
-            let mine = b.mine;
-            if mine {
-                save_bans(s);
-            }
-            s.bans.retain(|b| !b.done);
         }
         Msg::StatsReq => {
-            if s.stats_wanted.len() < 50
+            if via == Via::Query
+                && op_somewhere
+                && s.stats_wanted.len() < 50
                 && !sender.is_empty()
                 && !s.stats_wanted.iter().any(|n| n == sender)
             {
@@ -617,6 +655,12 @@ pub fn handle(
             }
         }
         Msg::Stats(stats) => {
+            if via != Via::Reply
+                || !op_somewhere
+                || t >= s.stats_asked + STATS_REPLY_WINDOW
+            {
+                return;
+            }
             let key = (server.to_string(), sender_lc);
             if s.peers.len() < MAX_PEERS || s.peers.contains_key(&key) {
                 s.peers.insert(key, (sender.to_string(), stats));
@@ -624,6 +668,74 @@ pub fn handle(
         }
     });
     true
+}
+
+fn seen_key(server: &str, channel: &str, mask: &str) -> (String, String, String) {
+    (server.to_string(), channel.to_lowercase(), mask.to_lowercase())
+}
+
+/// Whether `mask` was seen set in `channel` recently by `owner` or ChanServ
+fn seen_by(
+    s: &State,
+    server: &str,
+    channel: &str,
+    mask: &str,
+    owner_lc: &str,
+    t: u64,
+) -> bool {
+    s.seen
+        .get(&seen_key(server, channel, mask))
+        .is_some_and(|(setter, at)| {
+            t < at + SEEN_TTL && (setter == owner_lc || setter == "chanserv")
+        })
+}
+
+/// A ban mode seen in a channel. `setter` is the nick that set it (None for
+/// the server). `+b` can verify shared bans, `-b` ends every ban on the mask.
+pub fn observe_mode(
+    server: &str,
+    channel: &str,
+    setter: Option<&str>,
+    add: bool,
+    mask: &str,
+) {
+    let t = now();
+    let key = seen_key(server, channel, mask);
+    with(|s| {
+        if add {
+            let Some(setter) = setter.map(str::to_lowercase) else {
+                return;
+            };
+            if s.seen.len() >= MAX_SEEN {
+                s.seen.retain(|_, (_, at)| t < *at + SEEN_TTL);
+                if s.seen.len() >= MAX_SEEN {
+                    return;
+                }
+            }
+            for b in s.bans.iter_mut().filter(|b| {
+                !b.mine
+                    && !b.verified
+                    && seen_key(&b.server, &b.channel, &b.mask) == key
+            }) {
+                let owner = b.owner.to_lowercase();
+                b.verified = setter == owner || setter == "chanserv";
+            }
+            s.seen.insert(key, (setter, t));
+        } else {
+            s.seen.remove(&key);
+            let mut mine = false;
+            for b in s.bans.iter_mut().filter(|b| {
+                !b.done && seen_key(&b.server, &b.channel, &b.mask) == key
+            }) {
+                b.done = true;
+                mine |= b.mine;
+            }
+            if mine {
+                save_bans(s);
+            }
+            s.bans.retain(|b| !b.done);
+        }
+    });
 }
 
 // Stats
@@ -854,34 +966,109 @@ mod tests {
         assert!(timed.is_none());
     }
 
-    #[test]
-    fn handle_checks_sender_rights() {
-        let server = "testnet-handle";
-        let t = now();
-        let line = format!("BAN zz1 #t *!x@y {} Kari", t + 100);
-        assert!(handle(server, "Kari", &line, |_| false));
-        assert!(!active_bans().iter().any(|b| b.id == "zz1"));
-        // the owner must be the sender
-        assert!(handle(server, "Mallory", &line, |_| true));
-        assert!(!active_bans().iter().any(|b| b.id == "zz1"));
-        assert!(handle(server, "Kari", &line, |_| true));
-        assert!(active_bans().iter().any(|b| b.id == "zz1"));
-        // an unauthorised unban is ignored
-        handle(server, "Mallory", "UNBAN zz1 Mallory", |_| false);
-        assert!(active_bans().iter().any(|b| b.id == "zz1"));
-        handle(server, "Per", "TAKEOVER zz1 Per", |_| true);
-        assert!(!active_bans().iter().any(|b| b.id == "zz1"));
+    fn has(server: &str, id: &str) -> bool {
+        active_bans().iter().any(|b| b.id == id && b.server == server)
     }
 
     #[test]
-    fn takeover_by_rank() {
+    fn shared_ban_needs_op_owner_and_a_future_expiry() {
+        let server = "testnet-handle";
+        let t = now();
+        let line = format!("BAN zz1 #t *!x@y {} Kari", t + 600);
+        let q = Via::Query;
+        // not op in the channel
+        assert!(handle(server, "Kari", &line, q, true, |_| false));
+        assert!(!has(server, "zz1"));
+        // the owner must be the sender
+        handle(server, "Mallory", &line, q, true, |_| true);
+        assert!(!has(server, "zz1"));
+        // never from a CTCP reply
+        handle(server, "Kari", &line, Via::Reply, true, |_| true);
+        assert!(!has(server, "zz1"));
+        // already expired: would make everyone unban at once
+        let past = format!("BAN zz0 #t *!x@y {} Kari", t - 100);
+        handle(server, "Kari", &past, q, true, |_| true);
+        assert!(!has(server, "zz0"));
+        handle(server, "Kari", &line, q, true, |_| true);
+        assert!(has(server, "zz1"));
+    }
+
+    #[test]
+    fn unban_messages_never_end_a_ban() {
+        let server = "testnet-unban";
+        let t = now();
+        let line = format!("BAN zz3 #u *!x@y {} Kari", t + 600);
+        handle(server, "Kari", &line, Via::Query, true, |_| true);
+        // another op claiming it was lifted does not cancel the unban timer
+        handle(server, "Per", "UNBAN zz3 Per", Via::Query, true, |_| true);
+        handle(server, "Per", "TAKEOVER zz3 Per", Via::Query, true, |_| true);
+        assert!(has(server, "zz3"));
+        // only the MODE -b seen in the channel does
+        observe_mode(server, "#U", Some("Per"), false, "*!X@Y");
+        assert!(!has(server, "zz3"));
+    }
+
+    #[test]
+    fn takeover_only_for_bans_seen_set_by_the_owner() {
         let server = "testnet-due";
         let t = now();
-        let line = format!("BAN zz2 #d *!x@y {} Kari", t - 100);
-        handle(server, "Kari", &line, |_| true);
         let elig = |_: &str| v(&["Kari", "Anne", "Per"]);
-        // Anne is rank 0 (60 s), Per rank 1 (90 s); the ban is 100 s overdue
-        assert_eq!(due(server, "Anne", t, elig).len(), 1);
-        assert!(due(server, "Per", t, elig).is_empty());
+        // Kari announces a ban that nobody saw being set
+        handle(
+            server,
+            "Kari",
+            &format!("BAN zz2 #d *!x@y {} Kari", t + 60),
+            Via::Query,
+            true,
+            |_| true,
+        );
+        // Anne is rank 0: due 60 s after expiry, but the ban is not verified
+        assert!(due(server, "Anne", t + 200, elig).is_empty());
+        // set by someone else: still not verified
+        observe_mode(server, "#d", Some("Mallory"), true, "*!x@y");
+        assert!(due(server, "Anne", t + 200, elig).is_empty());
+        // seen set by the owner: now Anne takes over, Per (rank 1) waits
+        observe_mode(server, "#d", Some("Kari"), true, "*!x@y");
+        assert!(due(server, "Per", t + 125, elig).is_empty());
+        assert_eq!(due(server, "Anne", t + 125, elig).len(), 1);
+    }
+
+    #[test]
+    fn chanserv_bans_verify_and_earlier_sightings_count() {
+        let server = "testnet-seen";
+        let t = now();
+        observe_mode(server, "#s", Some("ChanServ"), true, "*!a@b");
+        handle(
+            server,
+            "Kari",
+            &format!("BAN zz4 #s *!a@b {} Kari", t + 60),
+            Via::Query,
+            true,
+            |_| true,
+        );
+        assert!(active_bans().iter().any(|b| b.id == "zz4" && b.verified));
+    }
+
+    #[test]
+    fn stats_only_between_ops() {
+        let server = "testnet-stats";
+        let q = Via::Query;
+        // a non-op asking gets nothing
+        handle(server, "Nosy", "STATS?", q, false, |_| false);
+        // asking through a CTCP reply gets nothing either
+        handle(server, "Nosy2", "STATS?", Via::Reply, true, |_| true);
+        assert!(!take_stats_requests().iter().any(|n| n.starts_with("Nosy")));
+        handle(server, "OpAnne", "STATS?", q, true, |_| false);
+        assert!(take_stats_requests().contains(&"OpAnne".to_string()));
+
+        let reply = "STATS warns=9 kicks=9 bans=9 flags=9 since=2026-01-01";
+        // unsolicited or from a non-op: not listed
+        handle(server, "Fake", reply, Via::Query, true, |_| true);
+        handle(server, "Fake2", reply, Via::Reply, false, |_| false);
+        assert!(!moderators().iter().any(|(n, _)| n.starts_with("Fake")));
+        want_peer_stats();
+        let _ = take_stats_ask();
+        handle(server, "OpPer", reply, Via::Reply, true, |_| false);
+        assert!(moderators().iter().any(|(n, _)| n == "OpPer"));
     }
 }
