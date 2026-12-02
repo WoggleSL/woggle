@@ -2011,31 +2011,28 @@ impl Dashboard {
         config: &Config,
         focused_window: &Option<iced::window::Id>,
     ) -> Task<Message> {
-        // A trailing timed unban goes into the persistent ban table.
-        let (lines, timed) = data::woggle_mod::extract_timed(lines);
-        let original = lines.clone();
-        if let Some((channel, mask, seconds)) = timed {
-            let server = buffer.as_server();
-            let owner = clients
-                .nickname(server)
-                .map(ToString::to_string)
-                .unwrap_or_default();
-            data::woggle_mod::register_ban(
-                &server.to_string(),
-                &channel,
-                &mask,
-                data::woggle_mod::now() + seconds,
-                &owner,
+        if !clients.get_server_is_connected(buffer.as_server()) {
+            self.panel_error(
+                &buffer,
+                config.scoutlink.t("panel_disconnected").to_string(),
+                clients,
+                storage,
+                config,
+                focused_window,
             );
+            return Task::none();
         }
+        // A trailing timed unban goes into the persistent ban table, once
+        // the lines have been sent.
+        let (lines, mut timed) = data::woggle_mod::extract_timed(lines);
+        let original = lines.clone();
         let lines = if config.scoutlink.chanserv_all {
             data::config::scoutlink::via_chanserv(lines)
         } else {
             lines
         };
-        let (warns, kicks, bans, flags) =
-            data::woggle_mod::classify(&original, &lines);
-        data::woggle_mod::count(warns, kicks, bans, flags);
+        let mut counts = Some(data::woggle_mod::classify(&original, &lines));
+        let mut failed: Vec<String> = Vec::new();
         if let buffer::Upstream::Channel(server, channel) = &buffer {
             for line in &original {
                 if let Some(nick) = line
@@ -2058,6 +2055,16 @@ impl Dashboard {
                 .and_then(|s| s.trim().parse::<u64>().ok())
             {
                 let rest: Vec<String> = lines.into_iter().collect();
+                self.finish_panel_lines(
+                    &buffer,
+                    &mut failed,
+                    &mut timed,
+                    &mut counts,
+                    clients,
+                    storage,
+                    config,
+                    focused_window,
+                );
                 return Task::perform(
                     tokio::time::sleep(Duration::from_secs(seconds)),
                     move |()| Message::RunPanelCommands(buffer.clone(), rest.clone()),
@@ -2078,6 +2085,7 @@ impl Dashboard {
                 config,
             ) else {
                 log::warn!("context menu panel: could not run {line:?}");
+                failed.push(line);
                 continue;
             };
 
@@ -2139,7 +2147,97 @@ impl Dashboard {
             }
         }
 
+        self.finish_panel_lines(
+            &buffer,
+            &mut failed,
+            &mut timed,
+            &mut counts,
+            clients,
+            storage,
+            config,
+            focused_window,
+        );
+
         Task::none()
+    }
+
+    /// Registers the timed ban and counts the stats once the panel lines went
+    /// out. If some line failed, tells the user instead.
+    #[allow(clippy::too_many_arguments)]
+    fn finish_panel_lines(
+        &self,
+        buffer: &buffer::Upstream,
+        failed: &mut Vec<String>,
+        timed: &mut Option<(String, String, u64)>,
+        counts: &mut Option<(u32, u32, u32, u32)>,
+        clients: &mut client::Map,
+        storage: &mut storage::Manager,
+        config: &Config,
+        focused_window: &Option<iced::window::Id>,
+    ) {
+        let timed = timed.take();
+        let counts = counts.take();
+        if !failed.is_empty() {
+            let text = format!(
+                "{}: {}",
+                config.scoutlink.t("panel_line_failed"),
+                failed.join(" | ")
+            );
+            failed.clear();
+            self.panel_error(
+                buffer,
+                text,
+                clients,
+                storage,
+                config,
+                focused_window,
+            );
+            return;
+        }
+        if let Some((channel, mask, seconds)) = timed {
+            let server = buffer.as_server();
+            let owner = clients
+                .nickname(server)
+                .map(ToString::to_string)
+                .unwrap_or_default();
+            data::woggle_mod::register_ban(
+                &server.to_string(),
+                &channel,
+                &mask,
+                data::woggle_mod::now().saturating_add(seconds),
+                &owner,
+            );
+        }
+        if let Some((warns, kicks, bans, flags)) = counts {
+            data::woggle_mod::count(warns, kicks, bans, flags);
+        }
+    }
+
+    fn panel_error(
+        &self,
+        buffer: &buffer::Upstream,
+        text: String,
+        clients: &mut client::Map,
+        storage: &mut storage::Manager,
+        config: &Config,
+        focused_window: &Option<iced::window::Id>,
+    ) {
+        log::warn!("context menu panel: {text}");
+        storage.write(
+            vec![storage::Update::Message(
+                Some(buffer.as_server().clone()),
+                message::Message::status(
+                    Status::Error,
+                    buffer.target().into(),
+                    text,
+                    Utc::now(),
+                ),
+            )],
+            clients,
+            &self.panes,
+            focused_window,
+            config,
+        );
     }
 
     pub fn handle_buffer_event(
