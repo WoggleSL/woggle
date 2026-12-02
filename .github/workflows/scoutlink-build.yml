@@ -7,6 +7,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      only:
+        description: Which builds to run
+        type: choice
+        default: all
+        options: [all, desktop, macos, flatpak]
 
 permissions:
   contents: write
@@ -23,6 +29,7 @@ concurrency:
 jobs:
   build:
     name: Build ${{ matrix.name }}
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'desktop'
     strategy:
       fail-fast: false
       matrix:
@@ -75,7 +82,7 @@ jobs:
   macos:
     name: Build macos-universal
     # Slow and not needed for every pull request: tags and manual runs only
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","macos"]'), inputs.only))
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6
@@ -95,14 +102,14 @@ jobs:
 
   flatpak:
     name: Build flatpak-x86_64
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","flatpak"]'), inputs.only))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - name: Install flatpak-builder and the runtime
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q flatpak flatpak-builder python3-aiohttp python3-toml
+          sudo apt-get install -y -q flatpak flatpak-builder python3-aiohttp python3-toml python3-tomlkit
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: Generate offline cargo sources
         run: |
