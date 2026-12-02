@@ -2,7 +2,7 @@
 
 # Input and output paths
 INPUT="../assets/logo.png"
-BASENAME="halloy"
+BASENAME="woggle"
 TARGET_DIR="../assets/windows"
 OUTPUT="$TARGET_DIR/$BASENAME.ico"
 
