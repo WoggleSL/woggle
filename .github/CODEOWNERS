@@ -1,0 +1,19 @@
+# Who is asked to review what. Any listed owner can approve.
+# Later lines win over earlier ones.
+
+*                          @WoggleSL/maintainers @WoggleSL/half-maintainers
+
+# Language teams review their own flag lists and panel texts
+/flags/*-no.txt            @WoggleSL/norwegian @WoggleSL/maintainers
+/flags/*-da.txt            @WoggleSL/danish @WoggleSL/maintainers
+/flags/*-sv.txt            @WoggleSL/swedish @WoggleSL/maintainers
+/scoutlink/panel-no.toml   @WoggleSL/norwegian @WoggleSL/maintainers
+/scoutlink/panel-da.toml   @WoggleSL/danish @WoggleSL/maintainers
+/scoutlink/panel-sv.toml   @WoggleSL/swedish @WoggleSL/maintainers
+
+# Moderator coordination, workflows and repository rules: maintainers only
+/data/src/woggle_mod.rs    @WoggleSL/maintainers
+/.github/                  @WoggleSL/maintainers
+/SECURITY.md               @WoggleSL/maintainers
+/PRIVACY.md                @WoggleSL/maintainers
+/LOGO-USAGE.md             @WoggleSL/maintainers

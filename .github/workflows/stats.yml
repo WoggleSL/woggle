@@ -1,4 +1,4 @@
-name: Update stats.md
+name: Update wiki stats
 
 on:
   push:
@@ -15,11 +15,7 @@ jobs:
   stats:
     runs-on: ubuntu-latest
     steps:
-      # Pushes to main with the maintenance deploy key, the only bypass of
-      # the main ruleset. GITHUB_TOKEN cannot push to main.
       - uses: actions/checkout@v4
-        with:
-          ssh-key: ${{ secrets.MAINTENANCE_DEPLOY_KEY }}
 
       - name: Download the Halloy release Woggle is based on
         run: |
@@ -30,16 +26,19 @@ jobs:
       - name: Count lines
         run: python3 tools/stats.py "$RUNNER_TEMP/halloy-base" .
 
-      - name: Commit if the numbers changed
+      - name: Update the Stats page if the numbers changed
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          git clone -q "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.wiki.git" "$RUNNER_TEMP/wiki"
+          cp stats.md "$RUNNER_TEMP/wiki/Stats.md"
+          cd "$RUNNER_TEMP/wiki"
           # The timestamp/commit line always changes; only commit when a count changed.
-          if git diff -U0 -- stats.md | grep '^[-+][^-+]' | grep -qv '^[-+]Updated '; then
+          if git diff -U0 -- Stats.md | grep '^[-+][^-+]' | grep -qv '^[-+]Updated '; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add stats.md
-            git commit -m "Update stats.md [skip ci]"
-            git pull --rebase -q
-            git push
+            git commit -qam "Update stats"
+            git push -q
           else
             echo "No change in the counts"
           fi

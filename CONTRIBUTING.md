@@ -4,7 +4,7 @@ Woggle is R3d's moderation IRC client for ScoutLink, a fork of [Halloy](https://
 
 ## Bugs and ideas
 
-Open an issue on [R3disme/woggle](https://github.com/R3disme/woggle/issues), or tell R3d directly: IRC on ScoutLink (nick `R3d`) or Discord (`akai_shi.`). Include your platform, the Woggle version (shown in the about window) and the steps to reproduce.
+Open an issue on [WoggleSL/woggle](https://github.com/WoggleSL/woggle/issues), or tell R3d directly: IRC on ScoutLink (nick `R3d`) or Discord (`akai_shi.`). Include your platform, the Woggle version (shown in the about window) and the steps to reproduce.
 
 If the bug also happens in plain Halloy, it belongs upstream at [squidowl/halloy](https://github.com/squidowl/halloy/issues).
 
@@ -17,7 +17,7 @@ Every change goes through a pull request, including R3d's own. GitHub enforces t
 - Every review comment thread must be resolved before merging.
 - Pull requests are squash-merged, so `main` stays one commit per change.
 
-The only exception is the two maintenance workflows (sorting flag lists and updating `stats.md`), which commit to `main` themselves after a merge. They push with a deploy key that only exists as a repository secret; it is the ruleset's single bypass.
+The only exception is the flag list sorting workflow, which commits to `main` itself after a merge. The stats workflow writes to the wiki, not to the repository. They push with a deploy key that only exists as a repository secret; it is the ruleset's single bypass.
 
 How to work:
 
@@ -56,8 +56,8 @@ The reviewer reads the whole diff, not only the description. A pull request is r
 
 **Interface and text**
 - Every new piece of interface text exists in Norwegian, Danish, Swedish and English.
-- Generated files (`scoutlink/panel-*.toml`, `scoutlink/quick.toml`, `stats.md`) are regenerated, not edited by hand.
-- Screenshots in `docs/images/` are updated when a window changes visibly.
+- Generated files (`scoutlink/panel-*.toml`, `scoutlink/quick.toml`, the wiki's Stats page) are regenerated, not edited by hand.
+- Documentation lives in the [wiki](https://github.com/WoggleSL/woggle/wiki). When a change is visible to users, update the wiki page (and its screenshots in the wiki's `images/` folder) after merging.
 
 **Code and history**
 - The code follows the style of the files around it, and `cargo clippy` adds no new warnings.
@@ -91,4 +91,17 @@ Every piece of UI text must exist in all four languages: Norwegian (no), Danish 
 
 ## Documentation
 
-The configuration reference pages in `docs/configuration/` come from Halloy and describe Halloy's config format, which Woggle still uses. Settings that only Woggle has belong in `functionalities.md` or `guis.md`.
+The configuration reference pages in the [wiki](https://github.com/WoggleSL/woggle/wiki) come from Halloy and describe Halloy's config format, which Woggle still uses. Settings that only Woggle has belong on the wiki's [Features](https://github.com/WoggleSL/woggle/wiki/Features) or [Windows and Menus](https://github.com/WoggleSL/woggle/wiki/Windows-and-Menus) pages.
+
+## Teams and permissions
+
+| Team | Can do |
+| --- | --- |
+| Coordinators | Everything, in every WoggleSL repository: settings, teams and members |
+| Maintainers | Review, approve and merge, releases, repository settings. May merge their own pull requests without a second approval |
+| Half-maintainers | Review, approve and merge, manage issues, pull requests and releases. No repository settings |
+| IRCop | Advisors: comment, review, label, assign and close issues and pull requests. Their reviews are advice; they can't push code or approve a merge |
+| ChanOP | Push branches and open pull requests, review and approve |
+| Norwegian, Danish, Swedish | Push branches and open pull requests; automatically asked to review changes to their language's flag lists and panel texts |
+
+Every change to `main` goes through a pull request that needs passing builds and one approval from someone other than the author (`.github/CODEOWNERS` decides who is asked). Found a compromised or broken release? Report it privately through a security advisory (see `SECURITY.md`) or open an issue, and a maintainer will handle it.

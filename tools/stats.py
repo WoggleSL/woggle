@@ -83,7 +83,7 @@ def main():
         "# Woggle stats",
         "",
         f"Compared with [Halloy {BASE_TAG}](https://github.com/squidowl/halloy/tree/{BASE_TAG}). "
-        "Counts are non-empty lines. This file is updated automatically on every push.",
+        "Counts are non-empty lines. This page is updated automatically on every push to `main`.",
         "",
         f"Updated {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, commit `{commit}`.",
         "",

@@ -13,7 +13,7 @@
 - [ ] Tested on the local test server only
 - [ ] New interface text exists in no, da, sv and en
 - [ ] `PRIVACY.md` still matches what the code sends and stores
-- [ ] Bans, kicks, unbans and `CTCP WOGGLE` handling still follow the review rules in `docs/contributing.md`
+- [ ] Bans, kicks, unbans and `CTCP WOGGLE` handling still follow the review rules in `CONTRIBUTING.md`
 - [ ] New flag entries have a meaning, the right severity and no false positives on ordinary words
 - [ ] Generated files were regenerated, not edited by hand
 - [ ] No real ScoutLink data, no AI co-author or "generated with" lines

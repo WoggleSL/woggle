@@ -11,7 +11,7 @@ The logo is only used to mark ScoutLink inside the client. It is not used for Wo
 
 ## If ScoutLink wants it changed or removed
 
-If you represent ScoutLink and want the logo or the name removed or used differently, [open an issue](https://github.com/R3disme/woggle/issues/new) titled **"ScoutLink logo usage"** with:
+If you represent ScoutLink and want the logo or the name removed or used differently, [open an issue](https://github.com/WoggleSL/woggle/issues/new) titled **"ScoutLink logo usage"** with:
 
 1. **Who you are and your role in ScoutLink**, for example network staff or an IRC operator.
 2. **Proof of that role**, one of:
