@@ -2317,12 +2317,19 @@ impl Client {
                             c.users.get_by_nick(old_user.nickname())
                         })
                         .any(crate::flags::is_exempt);
-                    if let Some(found) = crate::behaviour::observe_nick(
-                        &self.server.name,
-                        old_user.nickname().as_str(),
-                        nick,
-                        exempt,
-                    ) {
+                    if let Some(found) = config
+                        .scoutlink
+                        .applies_to(self.server.name.as_ref())
+                        .then(|| {
+                            crate::behaviour::observe_nick(
+                                &self.server.name,
+                                old_user.nickname().as_str(),
+                                nick,
+                                exempt,
+                            )
+                        })
+                        .flatten()
+                    {
                         for channel in &channels {
                             self.note_behaviour_event(
                                 channel.as_normalized_str(),
@@ -2469,13 +2476,20 @@ impl Client {
                         .username()
                         .zip(user.hostname())
                         .map(|(u, h)| format!("{u}@{h}"));
-                    if let Some(found) = crate::behaviour::observe_join(
-                        &self.server.name,
-                        target_channel.as_normalized_str(),
-                        user.nickname().as_str(),
-                        userhost.as_deref(),
-                        crate::flags::is_exempt(&user),
-                    ) {
+                    if let Some(found) = config
+                        .scoutlink
+                        .applies_to(self.server.name.as_ref())
+                        .then(|| {
+                            crate::behaviour::observe_join(
+                                &self.server.name,
+                                target_channel.as_normalized_str(),
+                                user.nickname().as_str(),
+                                userhost.as_deref(),
+                                crate::flags::is_exempt(&user),
+                            )
+                        })
+                        .flatten()
+                    {
                         self.note_behaviour_event(
                             target_channel.as_normalized_str(),
                             user.nickname().as_str(),
@@ -4696,7 +4710,11 @@ impl Client {
             self.prefix(),
         );
 
+        let scoutlink = config.scoutlink.applies_to(self.server.name.as_ref());
         let message_with_context = message_with_context.map(|mut m| {
+            if !scoutlink {
+                return m;
+            }
             let behaviour = self.observe_behaviour(&m.inner);
             self.note_flagged(&mut m.inner, &behaviour);
             self.note_ntfy(&m.inner, is_notice, &behaviour);
