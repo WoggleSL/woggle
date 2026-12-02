@@ -1,0 +1,60 @@
+name: "Idea"
+description: "Suggest a feature or a change"
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Part of Woggle"
+      description: "Where would this go?"
+      options:
+        - "Chatting → Messages and the input box"
+        - "Chatting → Channels, topics and joining"
+        - "Chatting → Nicknames and mentions"
+        - "Chatting → Multiple servers and connecting"
+        - "Chatting → Themes, fonts and colours"
+        - "Moderation sidebar → ScoutLink panel (warn, kick, ban)"
+        - "Moderation sidebar → Ban times and active bans"
+        - "Moderation sidebar → Wrong channel and language buttons"
+        - "Moderation sidebar → WHOIS card"
+        - "Flagged messages → A message was flagged that shouldn't be"
+        - "Flagged messages → A message wasn't flagged that should be"
+        - "Flagged messages → Flag settings per channel"
+        - "Quick chat → Messages and categories"
+        - "Moderator coordination → CTCP WOGGLE and who handles what"
+        - "Moderator coordination → Woglog"
+        - "PM autoreply → Away text and exemptions"
+        - "Nick list → Groups and the Woggle badge"
+        - "Notifications → Desktop notifications"
+        - "Notifications → ntfy"
+        - "Chat logs → Saving, export and the log list"
+        - "Chat logs → Size warnings and cleanup"
+        - "Settings and config → Settings window"
+        - "Settings and config → config.toml"
+        - "Settings and config → Folders and moving from Halloy"
+        - "Keyboard and panes → Shortcuts"
+        - "Keyboard and panes → Panes and splits"
+        - "Keyboard and panes → Escape, dialogs and menus"
+        - "Updates and install → Update check"
+        - "Updates and install → Linux"
+        - "Updates and install → Windows"
+        - "Updates and install → macOS"
+        - "Updates and install → Flatpak"
+        - "Security → Something that could hurt users"
+        - "Something else → Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: "Idea"
+      description: "What should Woggle do, and why would chanops want it?"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Other ways"
+      description: "Anything you do today instead, or other clients that do this well."
+    validations:
+      required: false

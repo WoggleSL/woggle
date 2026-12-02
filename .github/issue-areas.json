@@ -1,0 +1,161 @@
+{
+  "areas": {
+    "Chatting → Messages and the input box": {
+      "component": "Chatting",
+      "files": "src/buffer/input_view.rs, src/buffer/scroll_view.rs"
+    },
+    "Chatting → Channels, topics and joining": {
+      "component": "Chatting",
+      "files": "src/buffer/channel.rs, data/src/client.rs"
+    },
+    "Chatting → Nicknames and mentions": {
+      "component": "Chatting",
+      "files": "src/buffer/context_menu.rs, data/src/user.rs"
+    },
+    "Chatting → Multiple servers and connecting": {
+      "component": "Chatting",
+      "files": "data/src/client.rs, irc/src/connection.rs, src/modal/connect_to_server.rs"
+    },
+    "Chatting → Themes, fonts and colours": {
+      "component": "Chatting",
+      "files": "src/appearance/, data/src/appearance/"
+    },
+    "Moderation sidebar → ScoutLink panel (warn, kick, ban)": {
+      "component": "Moderation sidebar",
+      "files": "src/screen/dashboard/sidebar.rs, data/src/woggle_mod.rs"
+    },
+    "Moderation sidebar → Ban times and active bans": {
+      "component": "Moderation sidebar",
+      "files": "src/modal/moderation.rs, data/src/woggle_mod.rs"
+    },
+    "Moderation sidebar → Wrong channel and language buttons": {
+      "component": "Moderation sidebar",
+      "files": "src/screen/dashboard/sidebar.rs, data/src/config/scoutlink.rs"
+    },
+    "Moderation sidebar → WHOIS card": {
+      "component": "Moderation sidebar",
+      "files": "src/modal/whois.rs"
+    },
+    "Flagged messages → A message was flagged that shouldn't be": {
+      "component": "Flagged messages",
+      "files": "data/src/flags.rs, data/src/flags/norm.rs, flags/allow.txt"
+    },
+    "Flagged messages → A message wasn't flagged that should be": {
+      "component": "Flagged messages",
+      "files": "data/src/flags.rs, data/src/flags/lang.rs"
+    },
+    "Flagged messages → Flag settings per channel": {
+      "component": "Flagged messages",
+      "files": "src/modal/scoutlink.rs, data/src/config/scoutlink.rs"
+    },
+    "Quick chat → Messages and categories": {
+      "component": "Quick chat",
+      "files": "src/buffer/input_view.rs, data/src/config/scoutlink.rs"
+    },
+    "Moderator coordination → CTCP WOGGLE and who handles what": {
+      "component": "Moderator coordination",
+      "files": "data/src/woggle_ctcp.rs, data/src/woggle_mod.rs, data/src/ctcp.rs"
+    },
+    "Moderator coordination → Woglog": {
+      "component": "Moderator coordination",
+      "files": "src/buffer/logs.rs, data/src/woggle_mod.rs"
+    },
+    "PM autoreply → Away text and exemptions": {
+      "component": "PM autoreply",
+      "files": "data/src/client.rs, src/modal/scoutlink.rs"
+    },
+    "Nick list → Groups and the Woggle badge": {
+      "component": "Nick list",
+      "files": "src/buffer/channel.rs, src/widget/woggle_badge.rs, data/src/config/buffer/nickname.rs"
+    },
+    "Notifications → Desktop notifications": {
+      "component": "Notifications",
+      "files": "src/notification/, data/src/notification.rs"
+    },
+    "Notifications → ntfy": {
+      "component": "Notifications",
+      "files": "data/src/ntfy.rs, src/modal/scoutlink.rs"
+    },
+    "Chat logs → Saving, export and the log list": {
+      "component": "Chat logs",
+      "files": "data/src/chatlog.rs, src/modal/chat_logs.rs"
+    },
+    "Chat logs → Size warnings and cleanup": {
+      "component": "Chat logs",
+      "files": "data/src/chatlog.rs, data/src/config/logs.rs"
+    },
+    "Settings and config → Settings window": {
+      "component": "Settings and config",
+      "files": "src/modal/scoutlink.rs"
+    },
+    "Settings and config → config.toml": {
+      "component": "Settings and config",
+      "files": "data/src/config.rs, data/src/config/"
+    },
+    "Settings and config → Folders and moving from Halloy": {
+      "component": "Settings and config",
+      "files": "data/src/environment.rs, src/main.rs"
+    },
+    "Keyboard and panes → Shortcuts": {
+      "component": "Keyboard and panes",
+      "files": "data/src/shortcut.rs, src/widget/shortcut.rs"
+    },
+    "Keyboard and panes → Panes and splits": {
+      "component": "Keyboard and panes",
+      "files": "src/screen/dashboard/pane.rs, data/src/pane.rs"
+    },
+    "Keyboard and panes → Escape, dialogs and menus": {
+      "component": "Keyboard and panes",
+      "files": "src/event.rs, src/widget/modal.rs, src/screen/dashboard.rs"
+    },
+    "Updates and install → Update check": {
+      "component": "Updates and install",
+      "files": "data/src/woggle_update.rs, src/modal/update.rs"
+    },
+    "Updates and install → Linux": {
+      "component": "Updates and install",
+      "files": "assets/linux/, scripts/package-linux.sh"
+    },
+    "Updates and install → Windows": {
+      "component": "Updates and install",
+      "files": "assets/windows/, scripts/build-windows-installer.sh"
+    },
+    "Updates and install → macOS": {
+      "component": "Updates and install",
+      "files": "assets/macos/, scripts/build-macos.sh"
+    },
+    "Updates and install → Flatpak": {
+      "component": "Updates and install",
+      "files": "assets/flatpak/io.github.WoggleSL.Woggle.json"
+    },
+    "Security → Something that could hurt users": {
+      "component": "Security",
+      "files": ""
+    },
+    "Something else → Not sure": {
+      "component": "",
+      "files": ""
+    }
+  },
+  "flag_types": {
+    "Swearing (swear)": "swear",
+    "Sexual content (sexual)": "sexual",
+    "Slurs (slur)": "slur",
+    "Dating (dating)": "dating",
+    "Grooming (grooming)": "grooming",
+    "Personal info (personal)": "personal",
+    "Age questions (pattern-age)": "pattern-age",
+    "Other apps (pattern-apps)": "pattern-apps",
+    "Moving to private (pattern-private)": "pattern-private",
+    "General (common)": "common",
+    "Wrong-language detection (lang-sample)": "lang-sample",
+    "Allowed phrases, never flag (allow)": "allow"
+  },
+  "languages": {
+    "Norwegian": "no",
+    "Danish": "da",
+    "Swedish": "sv",
+    "English": "en",
+    "All languages": "*"
+  }
+}
