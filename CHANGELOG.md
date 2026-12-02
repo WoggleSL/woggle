@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased (v1.2.0)
+
+- **Own folders:** Woggle keeps its config, data and cache in `woggle` folders (`~/.config/woggle`, `%AppData%\woggle`, `~/Library/Application Support/woggle`) instead of sharing Halloy's. On first start it copies anything missing from the old `halloy` folders once, and leaves them alone after that
+- **New app id:** `io.github.WoggleSL.Woggle`. Linux launchers made by hand need `StartupWMClass=io.github.WoggleSL.Woggle` (and `Icon=io.github.WoggleSL.Woggle`) so the taskbar matches the window
+- Escape closes the open window or card, including the WHOIS card
+- Clicking a channel in the sidebar while an internal pane (Moderation, logs…) is focused replaces it instead of opening a split
+- WOGGLE coordination only trusts what the channel itself shows
+- Flags: allowed phrases, fewer cross-language false positives, more Danish and Swedish safety phrases
+- Logs are named `woggle.<date>.log`, paste files `woggle-paste-…`, and the random default nick is `woggle<digits>`
+- The About window links to the issue tracker instead of an e-mail address
+- Leftover Halloy artwork removed, Windows resources renamed to `woggle`
+- Documentation moved to the [wiki](https://github.com/WoggleSL/woggle/wiki), now in English, Norwegian, Danish and Swedish
+- The project lives at [WoggleSL/woggle](https://github.com/WoggleSL/woggle); see [wogglesl.github.io](https://wogglesl.github.io)
+
 ## v1.1.0
 
 - Flags see through tricks: stretched letters (`faaaen`), letters split by dots or spaces (`f.a.e.n`), leetspeak (`f4en`), lookalike letters from other alphabets and invisible characters; highlights still mark the original text
