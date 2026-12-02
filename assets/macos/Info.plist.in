@@ -5,7 +5,7 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleExecutable</key>
-  <string>halloy</string>
+  <string>woggle</string>
   <key>CFBundleIdentifier</key>
   <string>io.github.WoggleSL.Woggle</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -23,7 +23,7 @@
   <key>CFBundleVersion</key>
   <string>{{ BUILD }}</string>
   <key>CFBundleIconFile</key>
-  <string>halloy.icns</string>
+  <string>woggle.icns</string>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSMainNibFile</key>

@@ -7,6 +7,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      only:
+        description: Which builds to run
+        type: choice
+        default: all
+        options: [all, desktop, macos, flatpak]
 
 permissions:
   contents: write
@@ -23,6 +29,7 @@ concurrency:
 jobs:
   build:
     name: Build ${{ matrix.name }}
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'desktop'
     strategy:
       fail-fast: false
       matrix:
@@ -72,10 +79,70 @@ jobs:
           name: woggle-${{ matrix.name }}
           path: woggle-${{ matrix.name }}.*
 
+  macos:
+    name: Build macos-universal
+    # Slow and not needed for every pull request: tags and manual runs only
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","macos"]'), inputs.only))
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - name: Build Woggle.app
+        run: bash scripts/build-macos.sh
+      - name: Package dmg
+        run: bash scripts/package-macos.sh
+      - name: Name for release
+        run: cp target/packaging/woggle-macos-universal.dmg .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: woggle-macos-universal
+          path: woggle-macos-universal.dmg
+
+  flatpak:
+    name: Build flatpak-x86_64
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","flatpak"]'), inputs.only))
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install flatpak-builder and the runtime
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q flatpak flatpak-builder python3-aiohttp python3-toml python3-tomlkit
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Generate offline cargo sources
+        run: |
+          curl -sSL https://github.com/flatpak/flatpak-builder-tools/raw/master/cargo/flatpak-cargo-generator.py -o "$RUNNER_TEMP/flatpak-cargo-generator.py"
+          python3 "$RUNNER_TEMP/flatpak-cargo-generator.py" Cargo.lock -o assets/flatpak/generated-sources.json
+          # Pass the release version into the sandboxed build
+          python3 - <<'PY'
+          import json, os
+          p = "assets/flatpak/io.github.WoggleSL.Woggle.json"
+          m = json.load(open(p))
+          m["modules"][0].setdefault("build-options", {}).setdefault("env", {})["WOGGLE_VERSION"] = os.environ["WOGGLE_VERSION"]
+          json.dump(m, open(p, "w"), indent=4)
+          PY
+      - uses: actions/cache@v5
+        with:
+          path: .flatpak-builder
+          key: flatpak-builder-${{ hashFiles('Cargo.lock', 'assets/flatpak/*.json') }}
+          restore-keys: flatpak-builder-
+      - name: Build bundle
+        run: |
+          flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse \
+            --repo=flatpak-repo flatpak-build assets/flatpak/io.github.WoggleSL.Woggle.json
+          flatpak build-bundle flatpak-repo woggle-linux-x86_64.flatpak io.github.WoggleSL.Woggle \
+            --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: woggle-linux-x86_64-flatpak
+          path: woggle-linux-x86_64.flatpak
+
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, macos, flatpak]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
@@ -88,7 +155,9 @@ jobs:
           # vX.Y.Z is a normal release; a suffix (vX.Y.Z-rc1) makes a pre-release
           pre=""
           case "${GITHUB_REF_NAME}" in *-*) pre="--prerelease" ;; esac
-          gh release create "${GITHUB_REF_NAME}" woggle-* \
+          # Checksums for the updater and for anyone checking a download by hand
+          sha256sum woggle-* > SHA256SUMS
+          gh release create "${GITHUB_REF_NAME}" woggle-* SHA256SUMS \
             --repo "${GITHUB_REPOSITORY}" ${pre} \
             --title "Woggle ${GITHUB_REF_NAME}" \
             --notes "Woggle ${GITHUB_REF_NAME}, the moderation IRC client for ScoutLink. See CHANGELOG.md for what changed."

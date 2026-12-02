@@ -4,7 +4,7 @@ TARGET="halloy"
 PROFILE="packaging"
 ASSETS_DIR="assets/macos"
 RELEASE_DIR="target/$PROFILE"
-APP_NAME="Halloy.app"
+APP_NAME="Woggle.app"
 APP_TEMPLATE="$ASSETS_DIR/$APP_NAME"
 APP_TEMPLATE_PLIST="$APP_TEMPLATE/Contents/Info.plist"
 APP_DIR="$RELEASE_DIR/macos"
@@ -13,7 +13,8 @@ APP_BINARY_DIR="$APP_DIR/$APP_NAME/Contents/MacOS"
 APP_EXTRAS_DIR="$APP_DIR/$APP_NAME/Contents/Resources"
 
 VERSION=$(grep -q '\..*\.' VERSION && cat VERSION || echo "$(cat VERSION).0")
-NIGHTLY=$(cat NIGHTLY)
+# Woggle's own version from the release tag (vX.Y.Z), when building a release
+if [ -n "$WOGGLE_VERSION" ] && [ "$WOGGLE_VERSION" != "dev" ]; then VERSION="${WOGGLE_VERSION#v}"; fi
 BUILD=$(git describe --always --dirty --exclude='*')
 
 # update version and build
@@ -33,6 +34,6 @@ lipo "target/x86_64-apple-darwin/$PROFILE/$TARGET" "target/aarch64-apple-darwin/
 mkdir -p "$APP_BINARY_DIR"
 mkdir -p "$APP_EXTRAS_DIR"
 cp -fRp "$APP_TEMPLATE" "$APP_DIR"
-cp -fp "$APP_BINARY" "$APP_BINARY_DIR"
+cp -fp "$APP_BINARY" "$APP_BINARY_DIR/woggle"
 touch -r "$APP_BINARY" "$APP_DIR/$APP_NAME"
 echo "Created '$APP_NAME' in '$APP_DIR'"
