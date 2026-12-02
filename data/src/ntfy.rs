@@ -1,7 +1,10 @@
 //! Moderation notifications pushed to the user's own ntfy topic.
 //!
-//! Privacy: only the fixed bodies built in this file are ever sent, only for
-//! channel messages, never for secret (+s) or private (+p) channels.
+//! Privacy: the pushed text is built in this file. It contains the nick, the
+//! channel and, for flags and watch words, a short excerpt (the matched
+//! phrase plus up to two words each side); mentions carry no excerpt. Only
+//! channel messages are sent, and never for secret (+s) or private (+p)
+//! channels. Channels whose modes are not yet known are not sent either.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Mutex, RwLock};
@@ -20,7 +23,7 @@ const PER_MINUTE: usize = 20;
 
 #[derive(Default)]
 struct Limiter {
-    channels: HashMap<String, Instant>,
+    channels: HashMap<(Kind, String), Instant>,
     recent: VecDeque<Instant>,
 }
 
@@ -42,7 +45,7 @@ fn set_error(error: Option<String>) {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Kind {
     Flag,
     Keyword,
@@ -176,11 +179,11 @@ fn filter_allows(
         .any(|c| c.eq_ignore_ascii_case(channel));
     match filter.mode {
         FilterMode::Blacklist => modes_known && !listed,
-        FilterMode::Whitelist => listed,
+        FilterMode::Whitelist => modes_known && listed,
     }
 }
 
-fn rate_ok(channel: &str) -> Result<(), &'static str> {
+fn rate_ok(kind: Kind, channel: &str) -> Result<(), &'static str> {
     let Ok(mut guard) = LIMITER.lock() else {
         return Err("limiter unavailable");
     };
@@ -193,12 +196,12 @@ fn rate_ok(channel: &str) -> Result<(), &'static str> {
     {
         l.recent.pop_front();
     }
-    let key = channel.to_lowercase();
+    let key = (kind, channel.to_lowercase());
     if l.channels
         .get(&key)
         .is_some_and(|t| now.duration_since(*t) < PER_CHANNEL)
     {
-        return Err("max 1 per channel per 10 s");
+        return Err("max 1 per kind per channel per 10 s");
     }
     if l.recent.len() >= PER_MINUTE {
         return Err("max 20 per minute");
@@ -238,7 +241,7 @@ pub fn message(
         if !filter_allows(filter, channel, modes.is_some()) {
             continue;
         }
-        if let Err(why) = rate_ok(channel) {
+        if let Err(why) = rate_ok(notice.kind, channel) {
             log::info!(target: "woggle", "ntfy: dropped for {channel} ({why})");
             continue;
         }
@@ -333,6 +336,17 @@ async fn post(
         return Err("invalid topic".to_string());
     }
     let url = format!("{}/{topic}", url.trim().trim_end_matches('/'));
+    if !token.trim().is_empty()
+        && !url
+            .get(..8)
+            .is_some_and(|p| p.eq_ignore_ascii_case("https://"))
+    {
+        log::warn!(
+            target: "woggle",
+            "ntfy: not sending, the access token is only sent over https"
+        );
+        return Err("an access token needs an https:// server URL".to_string());
+    }
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
         .build()
@@ -354,5 +368,46 @@ async fn post(
         Ok(())
     } else {
         Err(format!("HTTP {}", response.status()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn filter(mode: FilterMode, channels: &[&str]) -> ChannelFilter {
+        ChannelFilter {
+            mode,
+            channels: channels.iter().map(|c| c.to_string()).collect(),
+        }
+    }
+
+    #[test]
+    fn whitelist_needs_known_modes() {
+        let f = filter(FilterMode::Whitelist, &["#a"]);
+        assert!(!filter_allows(&f, "#a", false));
+        assert!(filter_allows(&f, "#a", true));
+        assert!(!filter_allows(&f, "#b", true));
+    }
+
+    #[test]
+    fn kinds_have_separate_buckets() {
+        assert!(rate_ok(Kind::Mention, "#bucket-test").is_ok());
+        assert!(rate_ok(Kind::Mention, "#bucket-test").is_err());
+        assert!(rate_ok(Kind::Flag, "#bucket-test").is_ok());
+    }
+
+    #[tokio::test]
+    async fn refuses_token_over_http() {
+        let r = post(
+            "http://ntfy.example",
+            "topic",
+            "secret",
+            String::new(),
+            "low",
+            "x",
+        )
+        .await;
+        assert!(r.unwrap_err().contains("https"));
     }
 }
