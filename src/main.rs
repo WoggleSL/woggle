@@ -1253,6 +1253,13 @@ impl Halloy {
                 }
             },
             Message::Event(window, event) => {
+                // Not every modal goes through widget::modal (the WHOIS card
+                // is a plain overlay), so Escape closes whatever is open
+                // here as well
+                if matches!(event, Event::Escape) && self.modal.is_some() {
+                    return Task::done(Message::Modal(modal::Message::Cancel));
+                }
+
                 if let Screen::Dashboard(dashboard) = &mut self.screen {
                     return dashboard
                         .handle_event(
