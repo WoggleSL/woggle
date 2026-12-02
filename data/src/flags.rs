@@ -256,6 +256,15 @@ pub fn reset_list(dir: &Path, category: &str, language: &str) {
     let _ = std::fs::remove_file(local_path(dir, category, language));
 }
 
+/// The built-in allow list plus the entries of a local `allow.txt`.
+fn merged_allow(local: Option<&str>) -> Vec<Entry> {
+    let mut all = parse(DEFAULT_ALLOW);
+    if let Some(text) = local {
+        all.extend(parse(text));
+    }
+    all
+}
+
 /// Rebuilds the matcher. Call on config load and after editing lists.
 pub fn reload(
     dir: &Path,
@@ -280,10 +289,9 @@ pub fn reload(
                 }
             }
         }
-        let allow = std::fs::read_to_string(dir.join("flags").join("allow.txt"))
-            .map(|t| parse(&t))
-            .unwrap_or_else(|_| parse(DEFAULT_ALLOW));
-        for entry in &allow {
+        let local =
+            std::fs::read_to_string(dir.join("flags").join("allow.txt")).ok();
+        for entry in &merged_allow(local.as_deref()) {
             if tokens(&entry.word).len() > 1 {
                 state.allow_phrases.add(0, entry, 1);
             } else {
@@ -477,12 +485,22 @@ pub fn clear_unread(server: &str, target: &str) {
     }
 }
 
+const SERVICE_NICKS: [&str; 7] = [
+    "chanserv", "nickserv", "operserv", "memoserv", "hostserv", "botserv",
+    "global",
+];
+
+/// Whether a nick is one of the known network services.
+pub fn is_service_nick(nick: &str) -> bool {
+    SERVICE_NICKS.iter().any(|s| nick.eq_ignore_ascii_case(s))
+}
+
 /// Whether messages from this user are skipped: ops (+o, +h), IRCops and
 /// services. Voiced users are flagged.
 pub fn is_exempt(user: &crate::User) -> bool {
     user.highest_access_level() >= crate::user::AccessLevel::HalfOp
         || user.is_ircop()
-        || user.nickname().as_str().to_lowercase().ends_with("serv")
+        || is_service_nick(user.nickname().as_str())
 }
 
 /// One match found by a `Matcher`.
@@ -740,6 +758,29 @@ mod tests {
         let allow: HashSet<String> = ["assist".to_string()].into();
         assert!(m.find("assist me", Some(&allow)).is_empty());
         assert_eq!(m.find("asshole", Some(&allow)).len(), 1);
+    }
+
+    #[test]
+    fn only_known_service_nicks_are_services() {
+        for n in [
+            "ChanServ", "NICKSERV", "OperServ", "MemoServ", "HostServ",
+            "BotServ", "Global",
+        ] {
+            assert!(is_service_nick(n), "{n}");
+        }
+        for n in ["Server", "Reserv", "Observ", "xserv", "Globalx", "bob"] {
+            assert!(!is_service_nick(n), "{n}");
+        }
+    }
+
+    #[test]
+    fn local_allow_adds_to_built_in() {
+        let built_in = parse(DEFAULT_ALLOW).len();
+        assert!(built_in > 0);
+        let merged = merged_allow(Some("myfriendname\n"));
+        assert_eq!(merged.len(), built_in + 1);
+        assert!(merged.iter().any(|e| e.word == "myfriendname"));
+        assert_eq!(merged_allow(None).len(), built_in);
     }
 
     #[test]
