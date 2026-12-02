@@ -72,10 +72,64 @@ jobs:
           name: woggle-${{ matrix.name }}
           path: woggle-${{ matrix.name }}.*
 
+  macos:
+    name: Build macos-universal
+    # Slow and not needed for every pull request: tags and manual runs only
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - name: Build Woggle.app
+        run: bash scripts/build-macos.sh
+      - name: Package dmg
+        run: bash scripts/package-macos.sh
+      - name: Name for release
+        run: cp target/packaging/woggle-macos-universal.dmg .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: woggle-macos-universal
+          path: woggle-macos-universal.dmg
+
+  flatpak:
+    name: Build flatpak-x86_64
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v6
+      - name: Generate offline cargo sources
+        run: |
+          python3 -m pip install --break-system-packages -q toml aiohttp 2>/dev/null || python3 -m pip install -q toml aiohttp
+          curl -sSL https://github.com/flatpak/flatpak-builder-tools/raw/master/cargo/flatpak-cargo-generator.py -o /tmp/flatpak-cargo-generator.py
+          python3 /tmp/flatpak-cargo-generator.py Cargo.lock -o assets/flatpak/generated-sources.json
+          # Pass the release version into the sandboxed build
+          python3 - <<'PY'
+          import json, os
+          p = "assets/flatpak/io.github.WoggleSL.Woggle.json"
+          m = json.load(open(p))
+          m["modules"][0].setdefault("build-options", {}).setdefault("env", {})["WOGGLE_VERSION"] = os.environ["WOGGLE_VERSION"]
+          json.dump(m, open(p, "w"), indent=4)
+          PY
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: woggle-linux-x86_64.flatpak
+          manifest-path: assets/flatpak/io.github.WoggleSL.Woggle.json
+          cache-key: flatpak-builder-${{ hashFiles('Cargo.lock') }}
+          upload-artifact: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: woggle-linux-x86_64-flatpak
+          path: woggle-linux-x86_64.flatpak
+
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, macos, flatpak]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
