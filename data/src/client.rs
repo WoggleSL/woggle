@@ -352,7 +352,6 @@ impl Client {
     }
 
     /// Whether this nick is known to use Woggle.
-    /// Whether this nick is known to use Woggle.
     pub fn is_woggle(&self, nick: &str) -> bool {
         let nick = nick.to_lowercase();
         self.woggle_nicks.contains(&nick) || self.woggle_version.contains(&nick)

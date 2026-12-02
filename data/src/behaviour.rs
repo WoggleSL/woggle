@@ -33,7 +33,7 @@ pub fn severity(category: &str) -> u8 {
     }
 }
 
-// ---- Thresholds: everything tunable lives here. ----
+// Thresholds
 
 const SEC: i64 = 1000;
 /// Flood: the same text this many times ...
@@ -73,7 +73,7 @@ pub const GROOMING_WINDOW: i64 = 10 * 60 * SEC;
 /// ... from at least this many different cue groups.
 pub const GROOMING_GROUPS: usize = 2;
 
-// ---- Memory bounds. ----
+// Memory limits
 
 /// Events kept per user and kind.
 const MAX_EVENTS: usize = 32;
@@ -143,7 +143,7 @@ fn count_within<T>(q: &VecDeque<(i64, T)>, now: i64, window: i64) -> usize {
     q.iter().filter(|(t, _)| now - *t <= window).count()
 }
 
-// ---- Pure helpers. ----
+// Helpers
 
 /// Whether a line is mostly uppercase.
 pub fn is_shouting(text: &str) -> bool {
@@ -534,7 +534,7 @@ fn ban_matches_host(ban: &str, userhost: &str) -> bool {
     !has_wildcard(ban_host) && ban_host.eq_ignore_ascii_case(host)
 }
 
-// ---- Global state fed by the client. ----
+// Global state fed by the client
 
 static TRACKERS: Mutex<Option<HashMap<String, Tracker>>> = Mutex::new(None);
 static CUES: RwLock<Option<Cues>> = RwLock::new(None);
