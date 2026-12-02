@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (v1.2.0)
+## Unreleased (v2.0.0)
 
 - **Own folders:** Woggle keeps its config, data and cache in `woggle` folders (`~/.config/woggle`, `%AppData%\woggle`, `~/Library/Application Support/woggle`) instead of sharing Halloy's. On first start it copies anything missing from the old `halloy` folders once, and leaves them alone after that
 - **New app id:** `io.github.WoggleSL.Woggle`. Linux launchers made by hand need `StartupWMClass=io.github.WoggleSL.Woggle` (and `Icon=io.github.WoggleSL.Woggle`) so the taskbar matches the window
