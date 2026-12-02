@@ -55,7 +55,7 @@ jobs:
         run: |
           mkdir -p dist
           cp target/release/halloy dist/woggle
-          cp assets/linux/icons/hicolor/256x256/apps/org.squidowl.halloy.png dist/woggle.png
+          cp assets/linux/icons/hicolor/256x256/apps/io.github.R3disme.Woggle.png dist/woggle.png
           tar czf woggle-${{ matrix.name }}.tar.gz -C dist woggle woggle.png
 
       - name: Package (Windows)

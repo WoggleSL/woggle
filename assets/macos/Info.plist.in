@@ -7,11 +7,11 @@
   <key>CFBundleExecutable</key>
   <string>halloy</string>
   <key>CFBundleIdentifier</key>
-  <string>org.squidowl.halloy</string>
+  <string>io.github.R3disme.Woggle</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>Halloy</string>
+  <string>Woggle</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
@@ -31,14 +31,14 @@
   <key>NSSupportsAutomaticGraphicsSwitching</key>
   <true/>
   <key>CFBundleDisplayName</key>
-  <string>Halloy</string>
+  <string>Woggle</string>
   <key>NSRequiresAquaSystemAppearance</key>
   <string>NO</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
       <key>CFBundleURLName</key>
-      <string>Halloy</string>
+      <string>Woggle</string>
       <key>CFBundleURLSchemes</key>
       <array>
         <string>irc</string>

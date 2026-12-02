@@ -10,3 +10,5 @@ Woggle is based on [Halloy](https://github.com/squidowl/halloy), but because of 
 Build with `cargo build --release`. Pushing a `v*` tag publishes Linux and Windows builds.
 
 Docs: [keybinds](keybinds.md), [functionalities](functionalities.md), [windows and menus](guis.md), [about Halloy](Halloyinspired.md), [flag lists](flags/README.md), [stats vs Halloy](stats.md).
+
+Woggle is not an official ScoutLink product. See [LOGO-USAGE.md](LOGO-USAGE.md) for how the ScoutLink name and logo are used and how ScoutLink can ask for changes.

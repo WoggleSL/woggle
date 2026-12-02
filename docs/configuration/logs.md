@@ -23,7 +23,7 @@ Log files are named based on the Halloy launch time, with the [strftime](https:/
 
 * Windows: `%AppData%\Roaming\halloy\logs\`
 * macOS: `~/Library/Application Support/halloy/logs` or `$HOME/.local/share/halloy/logs`
-* Linux: `$XDG_DATA_HOME/halloy/logs`, `$HOME/.local/share/halloy/logs`, or `$HOME/.var/app/org.squidowl.halloy/data/halloy/logs` (Flatpak)
+* Linux: `$XDG_DATA_HOME/halloy/logs`, `$HOME/.local/share/halloy/logs`, or `$HOME/.var/app/io.github.R3disme.Woggle/data/halloy/logs` (Flatpak)
 
 ## `file_level`
 

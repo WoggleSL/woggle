@@ -23,5 +23,5 @@ if [ "${CI}" != "yes" ] ; then
     --install-deps-from=flathub \
     --repo=/var/tmp/halloy-flatpak-repo \
     --state-dir=/var/tmp/halloy-flatpak-state \
-    /var/tmp/halloy-flatpak-build assets/flatpak/org.squidowl.halloy.json
+    /var/tmp/halloy-flatpak-build assets/flatpak/io.github.R3disme.Woggle.json
 fi
