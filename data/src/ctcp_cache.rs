@@ -35,7 +35,7 @@ fn key(server: &str, nick: &str) -> String {
 
 /// Asks for the client and time of a nick, unless it is cached or pending.
 pub fn want(server: &str, nick: &str) {
-    if nick.to_lowercase().ends_with("serv") {
+    if crate::flags::is_service_nick(nick) {
         return;
     }
     let Ok(mut guard) = CACHE.lock() else { return };
