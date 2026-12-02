@@ -143,14 +143,14 @@ impl WhoisModal {
         rows = rows.push(field(self.t("ctcp_client"), client));
         rows = rows.push(field(self.t("ctcp_clock"), clock));
         if let Some(idle) = info.idle_secs {
-            rows = rows.push(field(self.t("whois_idle"), human_duration(idle)));
+            rows = rows.push(field(self.t("whois_idle"), human_duration(idle, self.t("hour_abbr"))));
         }
         if let Some(signon) = info.signon {
             let now = chrono::Utc::now().timestamp();
             let ago = u64::try_from(now - signon).unwrap_or_default();
             rows = rows.push(field(
                 self.t("whois_signon"),
-                format!("{} {}", human_duration(ago), self.t("whois_ago")),
+                format!("{} {}", human_duration(ago, self.t("hour_abbr")), self.t("whois_ago")),
             ));
         }
         if let Some(away) = &info.away {
@@ -199,13 +199,13 @@ impl WhoisModal {
     }
 }
 
-fn human_duration(secs: u64) -> String {
+fn human_duration(secs: u64, hour: &str) -> String {
     let (d, h, m, s) =
         (secs / 86400, secs % 86400 / 3600, secs % 3600 / 60, secs % 60);
     if d > 0 {
-        format!("{d}d {h}t {m}m")
+        format!("{d}d {h}{hour} {m}m")
     } else if h > 0 {
-        format!("{h}t {m}m")
+        format!("{h}{hour} {m}m")
     } else if m > 0 {
         format!("{m}m {s}s")
     } else {

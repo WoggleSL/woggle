@@ -1738,11 +1738,11 @@ static PANEL_LANGUAGE: std::sync::atomic::AtomicU8 =
 
 const PANEL_LANGUAGES: [&str; 4] = ["no", "da", "sv", "en"];
 
-fn ban_label(minutes: u32) -> String {
+fn ban_label(minutes: u32, hour: &str) -> String {
     match minutes {
         0 => "∞".to_string(),
         m if m % 1440 == 0 => format!("{}d", m / 1440),
-        m if m % 60 == 0 => format!("{}t", m / 60),
+        m if m % 60 == 0 => format!("{}{hour}", m / 60),
         m => format!("{m}m"),
     }
 }
@@ -1881,6 +1881,7 @@ fn action_panel<'a>(
     let danger = colors.error.color;
     let accent = colors.success.color;
     let small = theme::TEXT_SIZE - 1.0;
+    let hour = config.scoutlink.t("hour_abbr");
 
     // Ban length: what the panel config says, unless picked here.
     let configured = panel
@@ -1985,7 +1986,7 @@ fn action_panel<'a>(
             .split_whitespace()
             .next()
             .unwrap_or("Ban"),
-        ban_label(minutes)
+        ban_label(minutes, hour)
     );
     let mut rows = column![].spacing(4);
     for panel_row in &panel.rows {
@@ -2024,7 +2025,7 @@ fn action_panel<'a>(
         let selected = m == minutes;
         r.push(
             button(
-                text(ban_label(m))
+                text(ban_label(m, hour))
                     .size(small - 1.0)
                     .align_x(alignment::Horizontal::Center)
                     .width(Length::Fill),
@@ -2047,7 +2048,7 @@ fn action_panel<'a>(
             .padding([2, 0])
             .style(move |theme, status| theme::button::tinted(theme, status, primary))
             .on_press(Message::SetBanMinutes(ban_step(minutes, false))),
-        container(text(ban_label(minutes)).size(small))
+        container(text(ban_label(minutes, hour)).size(small))
             .width(Length::Fill)
             .align_x(alignment::Horizontal::Center),
         button(text("+").size(small).align_x(alignment::Horizontal::Center).width(Length::Fill))
