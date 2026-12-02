@@ -15,7 +15,7 @@ Woggle connects to the IRC servers you configure. Information needed for IRC (se
   - `BAN`/`UNBAN`/`TAKEOVER` with a ban id, the channel, the ban mask (for example `*!ident@host`), the expiry time and the nick of the op who set it, so a timed ban can be lifted by another op if yours is not;
   - `STATS` with your counts of warnings, kicks, bans and flags and the date counting started, only when another Woggle op asks. No message text or nicks are included in stats.
 
-  Woggle only acts on these messages from users who are op or halfop in that channel. Your own timed bans and counts are stored locally in `woggle_bans.json` and `woggle_stats.json` in the data directory.
+  Woggle only acts on these messages from users who are op or halfop in that channel, and only answers a stats request from a user who is op or halfop in a channel you share. Another op's timed ban is only lifted by your client if your client saw that ban being set in the channel by that op (or by ChanServ), and a ban only counts as lifted once the unban is seen in the channel, so nobody can make Woggle lift or forget bans by sending messages. Your own timed bans and counts are stored locally in `woggle_bans.json` and `woggle_stats.json` in the data directory.
 
 ## ntfy notifications
 

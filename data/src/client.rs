@@ -1910,6 +1910,8 @@ impl Client {
                                                 &self.server.name.to_string(),
                                                 &nick,
                                                 p,
+                                                crate::woggle_mod::Via::Reply,
+                                                self.op_somewhere(user.nickname()),
                                                 |_| false,
                                             );
                                         } else {
@@ -2145,13 +2147,21 @@ impl Client {
                                                         )
                                                     })
                                             };
-                                            if p.trim().eq_ignore_ascii_case("STATS?")
-                                                && !self.user_channels(&sender_nick).is_empty()
-                                                && config::scoutlink::share_woggle(&server)
+                                            let op_somewhere =
+                                                self.op_somewhere(&sender_nick);
+                                            // Stats are only shared while the
+                                            // Woggle mark is switched on.
+                                            if !p.trim().eq_ignore_ascii_case("STATS?")
+                                                || config::scoutlink::share_woggle(&server)
                                             {
-                                                crate::woggle_mod::handle(&server, &sender, p, allowed);
-                                            } else if !p.trim().eq_ignore_ascii_case("STATS?") {
-                                                crate::woggle_mod::handle(&server, &sender, p, allowed);
+                                                crate::woggle_mod::handle(
+                                                    &server,
+                                                    &sender,
+                                                    p,
+                                                    crate::woggle_mod::Via::Query,
+                                                    op_somewhere,
+                                                    allowed,
+                                                );
                                             }
                                             return Ok(vec![]);
                                         }
@@ -2824,6 +2834,9 @@ impl Client {
                         self.prefix(),
                     );
                     let target_channel = channel.clone();
+                    let setter = message
+                        .user(casemapping)
+                        .map(|u| u.nickname().to_string());
 
                     for mode in &modes {
                         if let (Some(op), Some(mask)) =
@@ -2835,6 +2848,13 @@ impl Client {
                                 target_channel.as_normalized_str(),
                                 mask,
                                 matches!(op, mode::Operation::Add),
+                            );
+                            crate::woggle_mod::observe_mode(
+                                &self.server.name.to_string(),
+                                target_channel.as_normalized_str(),
+                                setter.as_deref(),
+                                matches!(op, mode::Operation::Add),
+                                mask,
                             );
                         }
                     }
@@ -5541,6 +5561,15 @@ impl Client {
             query_state
                 .typing
                 .is_some_and(|updated_at| !is_typing_expired(updated_at))
+        })
+    }
+
+    /// Whether `nick` is op or half-op in any channel we share
+    fn op_somewhere(&self, nick: &Nick) -> bool {
+        self.chanmap.values().any(|chan| {
+            chan.users.get_by_nick(nick).is_some_and(|u| {
+                u.highest_access_level() >= crate::user::AccessLevel::HalfOp
+            })
         })
     }
 
