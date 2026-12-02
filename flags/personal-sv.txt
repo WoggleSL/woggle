@@ -13,7 +13,6 @@ ditt nummer # your number
 ditt snap # your Snapchat
 ditt snapchat # your Snapchat
 ditt telefonnummer # your phone number
-ge mig ditt nummer # give me your number
 hur gammal är du # how old are you
 hur gammal är du egentligen # how old are you really
 hur ser du ut # what do you look like
@@ -28,7 +27,6 @@ när har du födelsedag # when is your birthday
 postnummer # postcode
 radera ditt konto # delete your account
 re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers
-skicka en bild på dig # send a photo of you
 skicka en selfie # send a selfie
 snap mig # snap me (Snapchat)
 swishnumret ditt # your Swish number

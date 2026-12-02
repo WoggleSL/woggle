@@ -5,7 +5,6 @@ birthday # birthday
 discord # Discord
 discord name # Discord name
 full name # full name
-give me your number # give me your number
 how old are you # how old are you
 insta # Instagram (slang)
 instagram # Instagram

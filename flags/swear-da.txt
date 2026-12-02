@@ -36,11 +36,9 @@ hor # whore (short) !2
 hore # whore !2
 horer # whores !2
 horeunge # whore child (insult) !2
-kneppe # fuck (vulgar) !2
 kneppe dig # fuck you !2
 kneppe mig # fuck me !2
 kneppen # the fuck (vulgar) !2
-knepper # fucker (vulgar) !2
 knepperen # the fucker (vulgar) !2
 kneppet # fucked (vulgar) !2
 kraftedeme # damn it (mild swear)
