@@ -47,7 +47,6 @@ pub enum Modal {
     },
     KeyringPassword(keyring_password::KeyringPassword),
     ScoutLink(scoutlink::Settings),
-    Whois(whois::WhoisModal),
     ChatLogs(chat_logs::ChatLogs),
     Update(update::Update),
     Moderation(moderation::Moderation),
@@ -156,7 +155,6 @@ impl Modal {
             Modal::ConfirmFileUpload { window, .. } => Some(*window),
             Modal::KeyringPassword(_) => None,
             Modal::ScoutLink(_) => None,
-            Modal::Whois(_) => None,
             Modal::ChatLogs(_) => None,
             Modal::Update(_) => None,
             Modal::Moderation(_) => None,
@@ -329,7 +327,6 @@ impl Modal {
                 keyring_password.view(font, theme)
             }
             Modal::ScoutLink(settings) => settings.view(font, theme),
-            Modal::Whois(whois) => whois.view(theme),
             Modal::ChatLogs(logs) => logs.view(theme),
             Modal::Update(update) => update.view(theme),
             Modal::Moderation(m) => m.view(theme),

@@ -280,6 +280,8 @@ struct Halloy {
     servers: server::Map,
     controllers: stream::Map,
     modal: Option<Modal>,
+    /// The WHOIS card, kept apart so it never replaces another modal
+    whois: Option<modal::whois::WhoisModal>,
     main_window: Window,
     focused_window: Option<window::Id>,
     pending_logs: Vec<data::log::Record>,
@@ -435,6 +437,7 @@ impl Halloy {
                 controllers: stream::Map::default(),
                 config,
                 modal,
+                whois: None,
                 main_window,
                 focused_window: None,
                 pending_logs: vec![],
@@ -497,6 +500,7 @@ pub enum Message {
     AnimationTick(Instant),
     Version(Option<String>),
     Modal(modal::Message),
+    Whois(modal::Message),
     RouteReceived(String),
     AppearanceChange(appearance::Mode),
     Window(window::Id, window::Event),
@@ -1269,8 +1273,17 @@ impl Halloy {
                 // Not every modal goes through widget::modal (the WHOIS card
                 // is a plain overlay), so Escape closes whatever is open
                 // here as well
-                if matches!(event, Event::Escape) && self.modal.is_some() {
-                    return Task::done(Message::Modal(modal::Message::Cancel));
+                if matches!(event, Event::Escape) {
+                    if self.whois.is_some() {
+                        return Task::done(Message::Whois(
+                            modal::Message::Cancel,
+                        ));
+                    }
+                    if self.modal.is_some() {
+                        return Task::done(Message::Modal(
+                            modal::Message::Cancel,
+                        ));
+                    }
                 }
 
                 if let Screen::Dashboard(dashboard) = &mut self.screen {
@@ -1317,12 +1330,21 @@ impl Halloy {
                 }
             }
             Message::WhoisPopup(whois) => {
-                self.modal = Some(Modal::Whois(modal::whois::WhoisModal::new(
+                self.whois = Some(modal::whois::WhoisModal::new(
                     whois,
                     self.config.scoutlink.clone(),
-                )));
+                ));
                 Task::none()
             }
+            Message::Whois(message) => match message {
+                modal::Message::Copy(value) => {
+                    iced::clipboard::write(value).discard()
+                }
+                _ => {
+                    self.whois = None;
+                    Task::none()
+                }
+            },
             Message::Modal(message) => {
                 let Some(modal) = &mut self.modal else {
                     return Task::none();
@@ -1947,22 +1969,6 @@ impl Halloy {
             // Modals might have a id representing which window to be presented on.
             // If modal has no id, we show them on main_window.
             // The WHOIS card floats in a corner and leaves the chat usable.
-            if let Some(whois @ Modal::Whois(_)) = &self.modal {
-                let card = whois
-                    .view(&self.config.font, &self.theme)
-                    .map(Message::Modal);
-                return iced::widget::stack![
-                    content,
-                    container(card)
-                        .width(Length::Fill)
-                        .height(Length::Fill)
-                        .align_x(iced::alignment::Horizontal::Right)
-                        .align_y(iced::alignment::Vertical::Top)
-                        .padding(padding::top(52).right(24)),
-                ]
-                .into();
-            }
-
             let modal = self
                 .modal
                 .as_ref()
@@ -1976,12 +1982,28 @@ impl Halloy {
                         .map(Message::Modal)
                 });
 
-            widget::modal(
+            let base = widget::modal(
                 content,
                 modal,
                 || Message::Modal(modal::Message::Cancel),
                 0.8,
-            )
+            );
+
+            if let Some(whois) = &self.whois {
+                let card = whois.view(&self.theme).map(Message::Whois);
+                iced::widget::stack![
+                    base,
+                    container(card)
+                        .width(Length::Fill)
+                        .height(Length::Fill)
+                        .align_x(iced::alignment::Horizontal::Right)
+                        .align_y(iced::alignment::Vertical::Top)
+                        .padding(padding::top(52).right(24)),
+                ]
+                .into()
+            } else {
+                base
+            }
         // Popped out window.
         } else if let Screen::Dashboard(dashboard) = &self.screen {
             let content = container(
