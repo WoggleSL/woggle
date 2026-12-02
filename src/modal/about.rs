@@ -21,7 +21,7 @@ pub enum Field {
     Vsync,
     Antialiasing,
     All,
-    Mail,
+    Contact,
 }
 
 #[derive(Debug, Clone)]
@@ -242,7 +242,7 @@ impl About {
                 container(rule::horizontal(1))
                     .padding([6, 0])
                     .width(Length::Fill),
-                item("Contact", data::environment::EMAIL, Field::Mail),
+                item("Contact", data::environment::CONTACT, Field::Contact),
             ],
             column![copy_all, close]
                 .spacing(8)

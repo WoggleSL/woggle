@@ -79,6 +79,9 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
 
+    // Before anything touches the folders: copy the old `halloy` folders once.
+    let migration = environment::migrate_legacy_dirs();
+
     std::fs::create_dir_all(environment::data_dir())?;
     let instance_lock = std::fs::OpenOptions::new()
         .create(true)
@@ -87,7 +90,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
         .open(environment::data_dir().join("history.lock"))?;
     instance_lock.try_lock().map_err(|error| {
         format!(
-            "Cannot start Halloy; another instance may be using the same data directory: {error}"
+            "Cannot start Woggle; another instance may be using the same data directory: {error}"
         )
     })?;
 
@@ -107,7 +110,10 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build()?;
 
     let log_stream = logger::setup(logs_config).expect("setup logging");
-    log::info!("halloy {} has started", environment::formatted_version());
+    log::info!("woggle {} has started", environment::formatted_version());
+    for line in &migration {
+        log::info!("folder migration: {line}");
+    }
     log::info!("config dir: {:?}", environment::config_dir());
     log::info!("data dir: {:?}", environment::data_dir());
 

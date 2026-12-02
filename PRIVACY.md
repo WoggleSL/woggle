@@ -32,4 +32,4 @@ When you open the update window, Woggle runs the GitHub CLI (`gh release list -R
 
 ## Local data
 
-Settings, chat logs and flag lists stay on your computer, in Halloy's configuration and data directories (`~/.config/halloy` and `~/.local/share/halloy` on Linux, `%APPDATA%\halloy` on Windows).
+Settings, chat logs and flag lists stay on your computer, in Woggle's configuration and data folders (`~/.config/woggle` and `~/.local/share/woggle` on Linux, `%APPDATA%\woggle` on Windows). On the first start after updating, Woggle copies what it finds in the old `halloy` folders into these; the old folders are not changed or deleted.
