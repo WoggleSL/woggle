@@ -13,7 +13,6 @@ dit nummer # your number
 dit snap # your Snapchat
 dit snapchat # your Snapchat
 dit telefonnummer # your phone number
-giv mig dit nummer # give me your number
 hvad er din adresse # what's your address
 hvad er dit discord # what's your discord name
 hvad er dit efternavn # what's your surname
@@ -46,7 +45,6 @@ mobilnummer # mobile number
 postnummer # postcode
 re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers
 send en selfie # send a selfie
-send et billede af dig # send a photo of you
 snap mig # snap me (Snapchat)
 tag et billede af dig # take a photo of you
 tiktok-navnet dit # your TikTok name

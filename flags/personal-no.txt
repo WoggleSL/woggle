@@ -7,7 +7,6 @@ discord # Discord
 discord-tagen din # your Discord tag
 etternavnet ditt # your surname
 fullt navn # full name
-gi meg nummeret ditt # give me your number
 hva er adressen din # what's your address
 hva er discord-navnet ditt # what's your Discord name
 hva er instaen din # what's your Instagram
@@ -41,7 +40,6 @@ passord # password
 passordet ditt # your password
 postnummer # postcode
 re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers
-send bilde av deg # send a photo of you
 send en selfie # send a selfie
 send et bilde av deg # send a photo of you
 snap meg # snap me (Snapchat)
