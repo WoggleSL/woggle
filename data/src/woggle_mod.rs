@@ -317,7 +317,7 @@ pub fn take_out(server: &str) -> Option<Out> {
     })
 }
 
-// ---- claims -------------------------------------------------------------
+// Claims
 
 fn claim_key(server: &str, channel: &str, nick: &str) -> (String, String, String) {
     (server.to_string(), channel.to_lowercase(), nick.to_lowercase())
@@ -375,7 +375,7 @@ pub fn claim_text(lang: &str, by: &str, nick: &str) -> String {
     }
 }
 
-// ---- bans ---------------------------------------------------------------
+// Bans
 
 /// Record a timed ban of ours (persisted) and tell the other moderators
 pub fn register_ban(
@@ -505,7 +505,7 @@ pub fn due(
     })
 }
 
-// ---- incoming -----------------------------------------------------------
+// Incoming commands
 
 /// Handle a command from `sender`. `allowed(channel)` says whether the sender
 /// is op/halfop (or IRCop) there. Returns false if the text was not a command.
@@ -626,7 +626,7 @@ pub fn handle(
     true
 }
 
-// ---- stats --------------------------------------------------------------
+// Stats
 
 pub fn count(warns: u32, kicks: u32, bans: u32, flags: u32) {
     if warns + kicks + bans + flags == 0 {

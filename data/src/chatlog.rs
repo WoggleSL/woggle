@@ -80,8 +80,7 @@ pub fn refresh_cached_bytes() {
     DB_BYTES.store(database_bytes(&environment::data_dir()), Ordering::Relaxed);
 }
 
-// ---------------------------------------------------------------------------
-// Settings + sessions (woggle-logs.json)
+// Settings and sessions (woggle-logs.json)
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -150,7 +149,6 @@ pub fn start_session() {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Database access
 
 fn open(path: &Path, write: bool) -> Result<Connection, Error> {
