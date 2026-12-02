@@ -2,7 +2,7 @@
 
 INPUT="../assets/logo-macos.png"
 ICONSET="icon.iconset"
-OUTPUT="../assets/macos/Halloy.app/Contents/Resources/halloy.icns"
+OUTPUT="../assets/macos/Woggle.app/Contents/Resources/woggle.icns"
 
 # Check input file
 if [ ! -f "$INPUT" ]; then
