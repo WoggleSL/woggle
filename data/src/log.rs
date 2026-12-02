@@ -24,7 +24,7 @@ pub fn woglog_view() -> bool {
 }
 
 pub fn file(timestamp: Timestamp) -> Result<fs::File, Error> {
-    let file_format = "halloy.%Y-%m-%d-%H-%M-%S.log";
+    let file_format = "woggle.%Y-%m-%d-%H-%M-%S.log";
     let path = dir()?.join(
         match timestamp {
             Timestamp::Local => Local::now().format(file_format),
@@ -61,7 +61,9 @@ pub fn clear(number_of_logs_to_keep: usize) {
             .filter(|dir_entry| {
                 dir_entry.file_type().is_file()
                     && dir_entry.file_name().to_str().is_some_and(|file_name| {
-                        file_name.starts_with("halloy.")
+                        // Logs from before the rename start with "halloy."
+                        (file_name.starts_with("woggle.")
+                            || file_name.starts_with("halloy."))
                             && file_name.ends_with(".log")
                     })
             })
