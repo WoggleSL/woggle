@@ -1,0 +1,39 @@
+name: Board order
+
+# Keeps the Done column of the org boards newest-first: closed items are moved
+# to the top of each project's manual order, oldest first.
+
+on:
+  issues:
+    types: [closed]
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: board-order
+  cancel-in-progress: true
+
+jobs:
+  order:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Move closed items to the top
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+        run: |
+          for n in 1 2 3; do
+            p=$(gh api graphql -F n=$n -f query='query($n:Int!){organization(login:"WoggleSL"){projectV2(number:$n){id items(first:100){nodes{id isArchived content{... on Issue{closedAt} ... on PullRequest{closedAt}}}}}}}')
+            pid=$(jq -r '.data.organization.projectV2.id' <<<"$p")
+            jq -r '.data.organization.projectV2.items.nodes
+                   | map(select(.isArchived|not) | select(.content.closedAt != null))
+                   | sort_by(.content.closedAt) | .[].id' <<<"$p" |
+            while read -r item; do
+              gh api graphql -f p="$pid" -f i="$item" \
+                -f query='mutation($p:ID!,$i:ID!){updateProjectV2ItemPosition(input:{projectId:$p,itemId:$i}){clientMutationId}}' >/dev/null
+            done
+          done
