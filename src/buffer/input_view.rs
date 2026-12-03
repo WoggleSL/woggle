@@ -622,17 +622,16 @@ fn starters_button<'a>(
 ) -> Element<'a, Message> {
     let colors = theme.styles().text;
     let accent = colors.warning.color.unwrap_or(colors.primary.color);
-    let bolt = iced::widget::svg(iced::widget::svg::Handle::from_memory(
-        include_bytes!("../../assets/scoutlink-bolt.svg").as_slice(),
-    ))
-    .width(23)
-    .height(23);
+    let bolt = crate::icon::bolt()
+        .width(23)
+        .height(23)
+        .style(theme::text::secondary);
     let base = tooltip(
         container(bolt),
         config
             .tooltips
             .show_for_buttons()
-            .then_some(config.scoutlink.t("starters")),
+            .then(|| crate::widget::tooltip::with_shortcut(config.scoutlink.t("starters"), None)),
         tooltip::Position::Top,
         theme,
     );

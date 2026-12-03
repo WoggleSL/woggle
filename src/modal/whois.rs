@@ -50,7 +50,24 @@ impl WhoisModal {
             chips = chips.push(chip(self.t("whois_ircop").into(), colors.warning.color.unwrap_or(colors.success.color)));
         }
         if let Some(account) = &info.account {
-            chips = chips.push(chip(format!("✓ {account}"), colors.success.color));
+            let color = colors.success.color;
+            chips = chips.push(
+                container(
+                    row![
+                        icon::check()
+                            .width(9)
+                            .height(9)
+                            .style(move |_: &Theme| iced::widget::text::Style {
+                                color: Some(color)
+                            }),
+                        text(account.to_string()).size(small - 1.0),
+                    ]
+                    .spacing(4)
+                    .align_y(iced::Alignment::Center),
+                )
+                .padding([1, 8])
+                .style(move |theme: &Theme| theme::container::chip(theme, color)),
+            );
         }
         if info.away.is_some() {
             chips = chips.push(chip(self.t("whois_away").into(), colors.secondary.color));

@@ -17,6 +17,21 @@ pub static WOGLOG_VIEW: std::sync::atomic::AtomicBool =
 
 pub fn set_woglog_view(on: bool) {
     WOGLOG_VIEW.store(on, std::sync::atomic::Ordering::Relaxed);
+    if on {
+        WOGLOG_NEW.store(0, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// Woglog entries written since it was last opened.
+static WOGLOG_NEW: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
+pub fn note_woglog_entry() {
+    WOGLOG_NEW.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn woglog_new_entries() -> usize {
+    WOGLOG_NEW.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 pub fn woglog_view() -> bool {

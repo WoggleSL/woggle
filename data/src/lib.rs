@@ -49,6 +49,7 @@ pub mod history;
 pub mod image;
 pub mod input;
 pub mod isupport;
+pub mod keybinds;
 pub mod known_filehosts;
 pub mod list_format;
 pub mod log;

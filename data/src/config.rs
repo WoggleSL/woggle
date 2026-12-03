@@ -34,7 +34,7 @@ pub use self::runtime::Runtime;
 pub use self::server::Server;
 pub use self::sidebar::Sidebar;
 pub use self::window::Window;
-use crate::appearance::theme::Styles;
+use crate::appearance::theme::{self, Styles};
 use crate::appearance::{self, Appearance};
 use crate::audio::{self};
 use crate::config::metadata::Metadata;
@@ -72,7 +72,6 @@ pub mod sidebar;
 pub mod window;
 
 const CONFIG_TEMPLATE: &str = include_str!("../../config.toml");
-const DEFAULT_THEME_NAME: &str = "ferra";
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -692,7 +691,6 @@ impl Config {
         let mut all = vec![];
         let mut first_theme = Theme::default();
         let mut second_theme = theme_keys.1.clone().map(|_| Theme::default());
-        let mut has_halloy_theme = false;
 
         let mut stream = ReadDirStream::new(
             fs::read_dir(Self::themes_dir()).await.map_err(|io_error| {
@@ -724,16 +722,24 @@ impl Config {
                     second_theme = Some(theme.clone());
                 }
 
-                if file_name.to_lowercase() == DEFAULT_THEME_NAME {
-                    has_halloy_theme = true;
-                }
-
                 all.push(theme);
             }
         }
 
-        if !has_halloy_theme {
-            all.push(Theme::default());
+        for built_in in theme::built_in() {
+            let key = built_in.name.to_lowercase();
+            if all.iter().any(|t| t.name.to_lowercase() == key) {
+                continue;
+            }
+
+            if built_in.name == theme_keys.0 {
+                first_theme = built_in.clone();
+            }
+            if Some(built_in.name.as_str()) == theme_keys.1.as_deref() {
+                second_theme = Some(built_in.clone());
+            }
+
+            all.push(built_in);
         }
 
         let selected = if let Some(second_theme) = second_theme {

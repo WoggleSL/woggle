@@ -905,8 +905,9 @@ mod nick_list {
                     if idx == 0 {
                         col = col.push(
                             row![
-                                text("★")
-                                    .size(size)
+                                crate::icon::star_filled()
+                                    .width(size)
+                                    .height(size)
                                     .style(theme::text::tertiary),
                                 el
                             ]
