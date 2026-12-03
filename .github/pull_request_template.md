@@ -6,6 +6,12 @@
 
 <!-- Steps on the local test server, the unit tests run, platforms tried. Never the real ScoutLink network. -->
 
+## Wiki
+
+<!-- If this changes a window, setting, flag list or behaviour that users see, update the wiki page and screenshots (https://github.com/WoggleSL/woggle/wiki) and link the page below. Otherwise write why it is not needed. The Wiki check fails without this line when such files change. -->
+
+Wiki: <link to the wiki page, or "not needed - reason">
+
 ## Checklist
 
 - [ ] One change only, branched from the latest `main`
