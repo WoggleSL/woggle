@@ -1104,7 +1104,7 @@ checksum = "0c87e182de0887fd5361989c677c4e8f5000cd9491d6d563161a8f3a5519fc7f"
 
 [[package]]
 name = "data"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "any_ascii",
  "anyhow",
@@ -2023,58 +2023,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "halloy"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "bytesize",
- "chrono",
- "const_format",
- "data",
- "dirs-next",
- "embed-resource 3.0.12",
- "emojis",
- "fern",
- "futures",
- "hashbrown 0.17.2",
- "humantime",
- "iced",
- "image",
- "ipc",
- "irc",
- "itertools 0.15.0",
- "log",
- "mundy",
- "netwatcher",
- "notify-rust",
- "nucleo-matcher",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "open",
- "palette",
- "percent-encoding",
- "rand 0.10.4",
- "rand_chacha 0.10.0",
- "reqwest",
- "rfd",
- "rodio",
- "signal-hook",
- "strsim",
- "strum",
- "thiserror 2.0.21",
- "timeago",
- "tokio",
- "tokio-stream",
- "unicode-segmentation",
- "uptime_lib",
- "url",
- "uuid",
- "windows_exe_info",
- "zbus 5.19.0",
-]
-
-[[package]]
 name = "harfrust"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2763,7 +2711,7 @@ checksum = "ae52f28f45ac2bc96edb7714de995cffc174a395fb0abf5bff453587c980d7b9"
 
 [[package]]
 name = "ipc"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "data",
  "futures",
@@ -2784,7 +2732,7 @@ checksum = "d98f6fed1fde3f8c21bc40a1abb88dd75e67924f9cffc3ef95607bad8017f8e2"
 
 [[package]]
 name = "irc"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "async-http-proxy",
  "bytes",
@@ -2802,7 +2750,7 @@ dependencies = [
 
 [[package]]
 name = "irc_proto"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "itertools 0.15.0",
  "nom",
@@ -7859,6 +7807,58 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-wlr",
+]
+
+[[package]]
+name = "woggle"
+version = "2.0.0"
+dependencies = [
+ "anyhow",
+ "bytesize",
+ "chrono",
+ "const_format",
+ "data",
+ "dirs-next",
+ "embed-resource 3.0.12",
+ "emojis",
+ "fern",
+ "futures",
+ "hashbrown 0.17.2",
+ "humantime",
+ "iced",
+ "image",
+ "ipc",
+ "irc",
+ "itertools 0.15.0",
+ "log",
+ "mundy",
+ "netwatcher",
+ "notify-rust",
+ "nucleo-matcher",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "open",
+ "palette",
+ "percent-encoding",
+ "rand 0.10.4",
+ "rand_chacha 0.10.0",
+ "reqwest",
+ "rfd",
+ "rodio",
+ "signal-hook",
+ "strsim",
+ "strum",
+ "thiserror 2.0.21",
+ "timeago",
+ "tokio",
+ "tokio-stream",
+ "unicode-segmentation",
+ "uptime_lib",
+ "url",
+ "uuid",
+ "windows_exe_info",
+ "zbus 5.19.0",
 ]
 
 [[package]]

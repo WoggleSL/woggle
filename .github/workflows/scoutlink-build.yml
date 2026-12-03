@@ -63,7 +63,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           mkdir -p dist
-          cp target/release/halloy dist/woggle
+          cp target/release/woggle dist/woggle
           cp assets/linux/icons/hicolor/256x256/apps/io.github.WoggleSL.Woggle.png dist/woggle.png
           tar czf woggle-${{ matrix.name }}.tar.gz -C dist woggle woggle.png
 
@@ -72,7 +72,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/release/halloy.exe dist/woggle.exe
+          Copy-Item target/release/woggle.exe dist/woggle.exe
           Copy-Item assets/windows/woggle.ico dist/woggle.ico
           Compress-Archive -Path dist/woggle.exe, dist/woggle.ico -DestinationPath woggle-${{ matrix.name }}.zip
 
