@@ -62,7 +62,7 @@ jobs:
         if: steps.scenes.outputs.any == 'true'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q xvfb python3-pil fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji mesa-vulkan-drivers libgl1-mesa-dri \
+          sudo apt-get install -y -q xvfb python3-pil python3-tomli fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji mesa-vulkan-drivers libgl1-mesa-dri \
             $(cat .github/linux-deps.txt)
 
       - name: Get the Linux build
@@ -157,7 +157,7 @@ jobs:
       - name: Install dependencies, a virtual display and fonts
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q xvfb python3-pil fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji mesa-vulkan-drivers libgl1-mesa-dri \
+          sudo apt-get install -y -q xvfb python3-pil python3-tomli fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji mesa-vulkan-drivers libgl1-mesa-dri \
             $(cat .github/linux-deps.txt)
 
       - uses: dtolnay/rust-toolchain@master
@@ -172,11 +172,11 @@ jobs:
       - name: Take every screenshot
         run: |
           mkdir -p "$RUNNER_TEMP/shots" "$RUNNER_TEMP/nowiki"
-          target/release/halloy --screenshot list | cut -f1 > "$RUNNER_TEMP/scenes.txt"
+          target/release/woggle --screenshot list | cut -f1 > "$RUNNER_TEMP/scenes.txt"
           env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET WINIT_UNIX_BACKEND=x11 \
             xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" \
             python3 .github/scripts/wiki-screenshots.py shoot "$RUNNER_TEMP/scenes.txt" \
-              target/release/halloy "$RUNNER_TEMP/shots" "$RUNNER_TEMP/nowiki" "$RUNNER_TEMP/changed.txt"
+              target/release/woggle "$RUNNER_TEMP/shots" "$RUNNER_TEMP/nowiki" "$RUNNER_TEMP/changed.txt"
 
       - uses: actions/upload-artifact@v7
         if: always()
