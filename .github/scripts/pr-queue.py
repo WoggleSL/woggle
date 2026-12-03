@@ -9,7 +9,7 @@ Board columns:
   Merged              merged PRs (closed and draft PRs are archived)
 
 Comment commands (maintainers and above only):
-  @wogglesl-review approve | deny <reason> | review | status | run     (@WoggleSL works too)
+  @wogglesl-review approve | deny <reason> | review | status | run     (@WoggleSL/review is the team mention that autocompletes; @WoggleSL works too)
   run processes every approved card on the board, not just this PR.
 
 Usage:
@@ -249,7 +249,7 @@ def sync():
 def command():
     body, actor = os.environ["COMMENT_BODY"], os.environ["COMMENT_AUTHOR"]
     repo, number = os.environ["REPO_NAME"], int(os.environ["PR_NUMBER"])
-    m = re.search(r"@(?:wogglesl-review|wogglesl)\b[\s:,]*(\w+)?(.*)", body, re.I | re.S)
+    m = re.search(r"@(?:wogglesl/review|wogglesl-review|wogglesl)\b[\s:,]*(\w+)?(.*)", body, re.I | re.S)
     if not m:
         return
     verb, rest_text = (m.group(1) or "review").lower(), (m.group(2) or "").strip()
