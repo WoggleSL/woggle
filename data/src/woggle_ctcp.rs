@@ -170,8 +170,9 @@ pub fn info(nick: &str) -> Option<Info> {
     with(|s| newest(s, &nick.to_lowercase()).map(|e| e.info.clone())).flatten()
 }
 
-/// Colour a nick should be drawn with, `#rrggbb`
-pub fn colour_for(nick: &str) -> Option<String> {
+/// Colour a nick should be drawn with, `#rrggbb`. With a server only that
+/// server's entry is used, without one the newest entry on any server is.
+pub fn colour_for(server: Option<&str>, nick: &str) -> Option<String> {
     with(|s| {
         let nick = nick.to_lowercase();
         if let Some(hex) = s.nick_colours.get(&nick) {
@@ -180,10 +181,18 @@ pub fn colour_for(nick: &str) -> Option<String> {
         if !s.show {
             return None;
         }
-        if s.own_nicks.values().any(|own| *own == nick) {
+        let is_own = match server {
+            Some(server) => s.own_nicks.get(server) == Some(&nick),
+            None => s.own_nicks.values().any(|own| *own == nick),
+        };
+        if is_own {
             return (!s.own_colour.is_empty()).then(|| s.own_colour.clone());
         }
-        newest(s, &nick).and_then(|e| e.info.colour.clone())
+        let entry = match server {
+            Some(server) => s.info.get(&(server.to_string(), nick)),
+            None => newest(s, &nick),
+        };
+        entry.and_then(|e| e.info.colour.clone())
     })
     .flatten()
 }
@@ -272,6 +281,21 @@ mod tests {
         insert(&mut s, "srv", "fresh", Info::default(), later);
         assert_eq!(s.info.len(), MAX_STORED);
         assert!(s.info.contains_key(&("srv".into(), "fresh".into())));
+    }
+
+    #[test]
+    fn colour_is_looked_up_per_server() {
+        let mut s = State {
+            show: true,
+            ..State::default()
+        };
+        let red = Info {
+            colour: Some("#ff0000".into()),
+            ..Info::default()
+        };
+        insert(&mut s, "a", "Bob", red, Instant::now());
+        assert!(s.info.contains_key(&("a".to_string(), "bob".to_string())));
+        assert!(!s.info.contains_key(&("b".to_string(), "bob".to_string())));
     }
 
     #[test]

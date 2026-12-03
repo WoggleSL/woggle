@@ -639,6 +639,7 @@ impl<'a> ChannelQueryLayout<'a> {
             } else {
                 let mut nick_text = user_display.into_element(
                     user,
+                    Some(self.server),
                     is_user_away,
                     is_user_offline,
                     dimmed_background_tuple,
@@ -1889,6 +1890,7 @@ impl<'a> ChannelQueryLayout<'a> {
                         nick_info.as_ref().map(|(user, _, display)| {
                             display.clone().into_element(
                                 user,
+                                Some(self.server),
                                 false,
                                 false,
                                 None,

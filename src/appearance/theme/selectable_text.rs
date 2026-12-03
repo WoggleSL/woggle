@@ -147,6 +147,7 @@ pub fn nickname(
     theme: &Theme,
     config: &Config,
     user: &User,
+    server: Option<&data::Server>,
     metadata_color: Option<Color>,
     is_away: bool,
     is_user_offline: bool,
@@ -158,7 +159,10 @@ pub fn nickname(
         .nickname
         .color_override(user.nickname().as_str())
         .or_else(|| {
-            let hex = data::woggle_ctcp::colour_for(user.nickname().as_str())?;
+            let hex = data::woggle_ctcp::colour_for(
+                server.map(|s| s.name.to_string()).as_deref(),
+                user.nickname().as_str(),
+            )?;
             let rgb = data::woggle_ctcp::parse_rgb(&hex)?;
             let bg = theme.styles().buffer.background;
             let [r, g, b] = data::woggle_ctcp::ensure_contrast(
