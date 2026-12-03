@@ -84,19 +84,17 @@ impl Moderation {
         (Task::none(), None)
     }
 
-    pub fn view<'a>(&'a self, theme: &'a Theme) -> Element<'a, Message> {
+    pub fn view<'a>(&'a self, _theme: &'a Theme) -> Element<'a, Message> {
         let small = theme::TEXT_SIZE - 1.0;
-        let colors = theme.styles().text;
-        let accent = colors.warning.color.unwrap_or(colors.primary.color);
 
         let btn = move |label: &'a str, primary: bool, message: Message| {
             button(text(label).size(small))
-                .padding([4, 12])
+                .padding([theme::SPACE_XS, theme::SPACE_M])
                 .style(move |theme, status| {
                     if primary {
-                        theme::button::tinted_selected(theme, status, accent)
+                        theme::button::action_primary(theme, status)
                     } else {
-                        theme::button::tinted(theme, status, colors.primary.color)
+                        theme::button::action_secondary(theme, status)
                     }
                 })
                 .on_press(message)
@@ -183,7 +181,7 @@ impl Moderation {
         let buttons = row![
             space::horizontal(),
             btn(self.t("refresh"), false, Message::Moderation(Action::Refresh)),
-            btn(self.t("close"), false, Message::Cancel),
+            btn(self.t("close"), true, Message::Cancel),
         ]
         .spacing(6)
         .align_y(Alignment::Center);
@@ -197,7 +195,7 @@ impl Moderation {
 
         container(body)
             .width(520)
-            .padding(16)
+            .padding(theme::MODAL_PADDING)
             .style(theme::container::card)
             .into()
     }

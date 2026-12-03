@@ -58,9 +58,7 @@ impl WhoisModal {
 
         let close = button(icon::cancel().size(12))
             .padding(6)
-            .style(|theme, status| {
-                theme::button::tinted(theme, status, theme.styles().text.secondary.color)
-            })
+            .style(theme::button::action_secondary)
             .on_press(Message::Cancel);
 
         let header = row![
@@ -193,7 +191,7 @@ impl WhoisModal {
 
         container(scrollable(content).height(Length::Shrink))
             .width(380)
-            .padding(16)
+            .padding(theme::MODAL_PADDING)
             .style(theme::container::card)
             .into()
     }
