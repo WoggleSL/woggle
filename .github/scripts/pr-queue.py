@@ -9,7 +9,8 @@ Board columns:
   Merged              merged PRs (closed and draft PRs are archived)
 
 Comment commands (maintainers and above only):
-  @wogglesl-review approve | deny <reason> | review | status     (@WoggleSL works too)
+  @wogglesl-review approve | deny <reason> | review | status | run     (@WoggleSL works too)
+  run processes every approved card on the board, not just this PR.
 
 Usage:
   pr-queue.py               sync the board and act on moved cards
@@ -258,6 +259,15 @@ def command():
         comment(pr, f"@{actor} WoggleSL review is only for maintainers and above.")
         return
     via = "a comment"
+    if verb in ("run", "sync", "all"):
+        import io
+        from contextlib import redirect_stdout
+        out = io.StringIO()
+        with redirect_stdout(out):
+            sync()
+        done = "\n".join(f"- {l}" for l in out.getvalue().splitlines() if "->" in l) or "- nothing to do"
+        comment(pr, f"Ran the review queue for every approved PR:\n\n{done}" + signature(actor, via))
+        return
     if verb == "approve":
         new = do_approve(pr, actor, via)
     elif verb == "deny":
@@ -269,7 +279,7 @@ def command():
         comment(pr, f"{state} {merge}\n\n{listing}" + signature(actor, via))
         return
     else:
-        comment(pr, f"@{actor} I know `approve`, `deny <reason>`, `review` and `status`." + signature(actor, via))
+        comment(pr, f"@{actor} I know `approve`, `deny <reason>`, `review`, `status` and `run` (the whole queue)." + signature(actor, via))
         return
     # Keep the board in step
     p = board()
