@@ -3,6 +3,8 @@ name: CodeQL
 on:
   pull_request:
     branches: [main]
+    # Documentation-only changes have no code to analyse.
+    paths-ignore: ['**/*.md', 'docs/**', 'LICENSE*']
   schedule:
     - cron: "41 4 * * 1"
 

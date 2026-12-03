@@ -27,6 +27,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - id: files
+        name: Which files changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # Tags, manual runs, new branches and very large diffs: treat everything as changed.
+          all=false
+          case "$EVENT:$REF" in workflow_dispatch:*|schedule:*|*:refs/tags/*) all=true ;; esac
+          [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ] && all=true
+          if [ "$all" = false ]; then
+            gh api "repos/$REPO/compare/$BASE...$HEAD" --jq '.files | length, .[].filename' > files.txt || all=true
+            [ "$(head -n1 files.txt)" -ge 300 ] 2>/dev/null && all=true
+            tail -n +2 files.txt > changed.txt
+          fi
+          code=$all
+          if [ "$all" = false ]; then
+            while IFS= read -r f; do
+              case "$f" in
+                .github/workflows/scoutlink-build.yml) code=true ;;
+                *.md|docs/*|tools/*|.github/*|LICENSE*|_typos.toml|deny.toml|.gitignore) ;;
+                *) code=true ;;
+              esac
+            done < changed.txt
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" = false ]; then
+            echo "Only documentation or repository tooling changed, so the builds are skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   build:
     name: Build ${{ matrix.name }}
     if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'desktop'
@@ -38,29 +80,36 @@ jobs:
             name: linux-x86_64
           - os: windows-latest
             name: windows-x86_64
+    needs: changes
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Nothing to build
+        if: needs.changes.outputs.code != 'true'
+        run: echo "No build-relevant files changed; skipping the build."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.code == 'true'
 
       - name: Install dependencies
-        if: runner.os == 'Linux'
+        if: needs.changes.outputs.code == 'true' && (runner.os == 'Linux')
         run: |
           sudo apt update
           sudo apt install -y $(cat .github/linux-deps.txt)
 
       - uses: dtolnay/rust-toolchain@master
+        if: needs.changes.outputs.code == 'true'
         with:
           toolchain: stable
 
       # Release builds start from a clean slate, so a poisoned cache can't reach a published binary.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3 # zizmor: ignore[cache-poisoning]
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: needs.changes.outputs.code == 'true' && (!startsWith(github.ref, 'refs/tags/'))
 
       - name: Build
+        if: needs.changes.outputs.code == 'true'
         run: cargo build --release --locked
 
       - name: Package (Linux)
-        if: runner.os == 'Linux'
+        if: needs.changes.outputs.code == 'true' && (runner.os == 'Linux')
         run: |
           mkdir -p dist
           cp target/release/woggle dist/woggle
@@ -68,7 +117,7 @@ jobs:
           tar czf woggle-${{ matrix.name }}.tar.gz -C dist woggle woggle.png
 
       - name: Package (Windows)
-        if: runner.os == 'Windows'
+        if: needs.changes.outputs.code == 'true' && (runner.os == 'Windows')
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
@@ -77,6 +126,7 @@ jobs:
           Compress-Archive -Path dist/woggle.exe, dist/woggle.ico -DestinationPath woggle-${{ matrix.name }}.zip
 
       - uses: actions/upload-artifact@v7
+        if: needs.changes.outputs.code == 'true'
         with:
           name: woggle-${{ matrix.name }}
           path: woggle-${{ matrix.name }}.*
