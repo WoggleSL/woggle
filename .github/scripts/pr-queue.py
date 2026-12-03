@@ -124,6 +124,10 @@ def do_approve(pr, actor, via, after=None):
     """Check CI and conflicts against the current main, approve, then squash-merge.
     Returns the board status to use. `after` names the PR merged just before this one."""
     pr = fetch_pr(pr["repository"]["name"], pr["number"])
+    if pr["state"] == "MERGED":
+        return MERGED
+    if pr["state"] != "OPEN":
+        return WAITING
     overall, listing = check_list(pr)
     base = pr["baseRefName"]
     if pr["mergeable"] == "CONFLICTING":
@@ -148,6 +152,8 @@ def do_approve(pr, actor, via, after=None):
     r = gql('mutation($i:ID!){mergePullRequest(input:{pullRequestId:$i,mergeMethod:SQUASH}){pullRequest{mergeCommit{oid}}}}',
             check=False, token=REVIEW_TOKEN, i=pr["id"])
     if "errors" in r:
+        if fetch_pr(pr["repository"]["name"], pr["number"])["state"] == "MERGED":
+            return MERGED  # another run merged it a moment ago
         comment(pr, f"Approved, but merging failed: {r['errors'][0].get('message', 'unknown error')}" + signature(actor, via))
         return AUTHOR
     oid = (((r.get("data") or {}).get("mergePullRequest") or {}).get("pullRequest") or {}).get("mergeCommit") or {}
@@ -233,7 +239,8 @@ def sync():
             set_status(p, item["id"], new)
         if new == MERGED:
             last[repo] = f"#{pr['number']}"
-        print(f"{repo}#{pr['number']} Approve -> {new}")
+        if new != APPROVE:
+            print(f"{repo}#{pr['number']}: {'merged' if new == MERGED else 'sent back to the author' if new == AUTHOR else new} -> done")
     for repo in REPOS:
         prs = gql("""query($r:String!){repository(owner:"%s",name:$r){pullRequests(states:OPEN,first:100){nodes{id number isDraft}}}}"""
                   % ORG, r=repo)["data"]["repository"]["pullRequests"]["nodes"]
@@ -265,7 +272,7 @@ def command():
         out = io.StringIO()
         with redirect_stdout(out):
             sync()
-        done = "\n".join(f"- {l}" for l in out.getvalue().splitlines() if "->" in l) or "- nothing to do"
+        done = "\n".join(f"- {l.removesuffix(' -> done')}" for l in out.getvalue().splitlines() if l.endswith("-> done")) or "- nothing to do: no approved PRs were waiting"
         comment(pr, f"Ran the review queue for every approved PR:\n\n{done}" + signature(actor, via))
         return
     if verb == "approve":
