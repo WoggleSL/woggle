@@ -106,11 +106,9 @@ impl FlagViewer {
         self.search.clear();
         self.severity = None;
         self.entries = match &cell {
-            Some(Cell::Flag(category, language)) => flags::list(
-                &self.dir,
-                flags::CATEGORIES[*category],
-                language,
-            ),
+            Some(Cell::Flag(category, language)) => {
+                flags::list(&self.dir, flags::CATEGORIES[*category], language)
+            }
             Some(Cell::Allow) => {
                 let mut all = flags::default_allow();
                 if let Ok(text) =
@@ -144,7 +142,7 @@ impl FlagViewer {
             }
             Action::Edit(kind) => {
                 return Some(Event::OpenListEditor { kind, saved: false });
-            },
+            }
         }
 
         None
@@ -265,11 +263,9 @@ impl FlagViewer {
                                         theme, status, false,
                                     )
                                 })
-                                .on_press_maybe(
-                                    cell.map(|c| Message::FlagViewer(
-                                        Action::Show(Some(c))
-                                    ))
-                                ),
+                                .on_press_maybe(cell.map(|c| {
+                                    Message::FlagViewer(Action::Show(Some(c)))
+                                })),
                         ]
                         .spacing(10)
                         .align_y(Alignment::Center),
@@ -277,12 +273,9 @@ impl FlagViewer {
                 }
                 if self.hits.len() > TEST_LIMIT {
                     content = content.push(
-                        text(format!(
-                            "+ {}",
-                            self.hits.len() - TEST_LIMIT
-                        ))
-                        .size(small)
-                        .style(theme::text::secondary),
+                        text(format!("+ {}", self.hits.len() - TEST_LIMIT))
+                            .size(small)
+                            .style(theme::text::secondary),
                     );
                 }
             }
@@ -335,26 +328,25 @@ impl FlagViewer {
                     .align_y(Alignment::Center);
                 if local {
                     label = label.push(
-                        icon::circle()
-                            .width(6)
-                            .height(6)
-                            .style(move |_| iced::widget::text::Style {
-                                color: Some(info),
-                            }),
+                        icon::circle().width(6).height(6).style(move |_| {
+                            iced::widget::text::Style { color: Some(info) }
+                        }),
                     );
                 }
                 line = line.push(
                     button(
-                        container(label).width(Length::Fill).center_x(Length::Fill),
+                        container(label)
+                            .width(Length::Fill)
+                            .center_x(Length::Fill),
                     )
                     .padding([5, 8])
                     .width(90)
                     .style(|theme, status| {
                         theme::button::secondary(theme, status, false)
                     })
-                    .on_press(Message::FlagViewer(Action::Show(Some(
-                        Cell::Flag(i, (*code).to_string()),
-                    )))),
+                    .on_press(Message::FlagViewer(
+                        Action::Show(Some(Cell::Flag(i, (*code).to_string()))),
+                    )),
                 );
             }
             grid = grid.push(line);
@@ -369,11 +361,8 @@ impl FlagViewer {
             .align_y(Alignment::Center)
             .width(170),
             button(
-                text(format!(
-                    "{} + {}",
-                    self.allow.0, self.allow.1
-                ))
-                .size(small),
+                text(format!("{} + {}", self.allow.0, self.allow.1))
+                    .size(small),
             )
             .padding([5, 14])
             .style(|theme, status| {
@@ -388,10 +377,9 @@ impl FlagViewer {
         .align_y(Alignment::Center);
 
         let legend = row![
-            icon::circle()
-                .width(6)
-                .height(6)
-                .style(move |_| iced::widget::text::Style { color: Some(info) }),
+            icon::circle().width(6).height(6).style(move |_| {
+                iced::widget::text::Style { color: Some(info) }
+            }),
             text(self.t("fv_custom"))
                 .size(small - 1.0)
                 .style(theme::text::secondary),
@@ -417,7 +405,11 @@ impl FlagViewer {
         .into()
     }
 
-    fn table<'a>(&'a self, cell: &'a Cell, theme: &'a Theme) -> Element<'a, Message> {
+    fn table<'a>(
+        &'a self,
+        cell: &'a Cell,
+        theme: &'a Theme,
+    ) -> Element<'a, Message> {
         let small = theme::TEXT_SIZE - 1.0;
         let act = Message::FlagViewer;
         let (kind, title, with_severity) = match cell {
@@ -518,9 +510,21 @@ impl FlagViewer {
                         self.severity.is_none(),
                         act(Action::Severity(None)),
                     ),
-                    ("1", self.severity == Some(1), act(Action::Severity(Some(1)))),
-                    ("2", self.severity == Some(2), act(Action::Severity(Some(2)))),
-                    ("3", self.severity == Some(3), act(Action::Severity(Some(3)))),
+                    (
+                        "1",
+                        self.severity == Some(1),
+                        act(Action::Severity(Some(1))),
+                    ),
+                    (
+                        "2",
+                        self.severity == Some(2),
+                        act(Action::Severity(Some(2))),
+                    ),
+                    (
+                        "3",
+                        self.severity == Some(3),
+                        act(Action::Severity(Some(3))),
+                    ),
                 ],
                 theme,
             ));
@@ -548,7 +552,11 @@ impl FlagViewer {
 
         let mut rows = column![].spacing(0);
         for (n, entry) in shown.iter().take(ROW_LIMIT).enumerate() {
-            let severity = if entry.severity == 0 { default } else { entry.severity };
+            let severity = if entry.severity == 0 {
+                default
+            } else {
+                entry.severity
+            };
             let mut line = row![
                 text(entry.word.clone())
                     .size(small)
@@ -568,15 +576,13 @@ impl FlagViewer {
             .spacing(10)
             .align_y(Alignment::Center);
             if with_severity {
-                line = line.push(
-                    container(severity_mark(severity, small)).width(90),
-                );
+                line = line
+                    .push(container(severity_mark(severity, small)).width(90));
             }
             rows = rows.push(
-                container(line)
-                    .padding([3, 8])
-                    .width(Length::Fill)
-                    .style(move |theme: &Theme| theme::container::table(theme, n)),
+                container(line).padding([3, 8]).width(Length::Fill).style(
+                    move |theme: &Theme| theme::container::table(theme, n),
+                ),
             );
         }
         if shown.is_empty() {
@@ -633,11 +639,16 @@ fn language_label(code: &str) -> &'static str {
 fn severity_mark<'a>(severity: u8, size: f32) -> Element<'a, Message> {
     let (r, g, b) = flags::severity_rgb(severity);
     let color = Color::from_rgb8(r, g, b);
-    let style = move |_: &Theme| iced::widget::text::Style { color: Some(color) };
+    let style =
+        move |_: &Theme| iced::widget::text::Style { color: Some(color) };
     let glyph: Element<'a, Message> = match severity {
         3 => icon::warning().width(13).height(13).style(style).into(),
         2 => icon::dot_circled().width(13).height(13).style(style).into(),
-        _ => icon::circle_empty().width(13).height(13).style(style).into(),
+        _ => icon::circle_empty()
+            .width(13)
+            .height(13)
+            .style(style)
+            .into(),
     };
 
     row![glyph, text(severity.to_string()).size(size)]
@@ -659,7 +670,11 @@ fn filter<'a>(
     entries
         .iter()
         .filter(|entry| {
-            let level = if entry.severity == 0 { default } else { entry.severity };
+            let level = if entry.severity == 0 {
+                default
+            } else {
+                entry.severity
+            };
             (!with_severity || severity.is_none_or(|s| s == level))
                 && (search.is_empty()
                     || entry.word.to_lowercase().contains(&search)

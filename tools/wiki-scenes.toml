@@ -101,3 +101,8 @@ crop = "760x640+260+80"
 scene = "list-editor"
 image = "list-editor.png"
 crop = "1280x800+0+0"
+
+[[scene]]
+scene = "settings:keyboard-conflict"
+image = "settings-keyboard-conflict.png"
+crop = "680x640+300+80"

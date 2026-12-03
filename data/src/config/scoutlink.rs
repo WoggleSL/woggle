@@ -658,10 +658,73 @@ pub fn text(language: &str, key: &str) -> &'static str {
             "The reply ({nick} becomes the nick, one message per line)",
         ],
         "keyboard_help" => [
-            "Skriv for eksempel ctrl+shift+up. Tomt felt = standard. Flere: skill med komma.",
-            "Skriv for eksempel ctrl+shift+up. Tomt felt = standard. Flere: adskil med komma.",
-            "Skriv till exempel ctrl+shift+up. Tomt fält = standard. Flera: skilj med komma.",
-            "Type for example ctrl+shift+up. Empty = default. Several: separate with commas.",
+            "Klikk på en tast og trykk tastene du vil bruke.",
+            "Klik på en tast og tryk de taster, du vil bruge.",
+            "Klicka på en tangent och tryck de tangenter du vill använda.",
+            "Click a key, then press the keys you want to use.",
+        ],
+        "kb_help_cancel" => ["avbryter,", "afbryder,", "avbryter,", "cancels,"],
+        "kb_help_clear" => ["fjerner.", "fjerner.", "tar bort.", "removes."],
+        "kb_capture_prompt" => [
+            "Trykk tastene...",
+            "Tryk tasterne...",
+            "Tryck tangenterna...",
+            "Press the keys...",
+        ],
+        "kb_capture_cancel" => [
+            "Esc avbryter",
+            "Esc afbryder",
+            "Esc avbryter",
+            "Esc cancels",
+        ],
+        "kb_unset" => ["ikke satt", "ikke sat", "inte satt", "not set"],
+        "kb_unbind_tip" => {
+            ["Fjern tast", "Fjern tast", "Ta bort tangent", "Remove key"]
+        }
+        "kb_reset_all" => [
+            "Tilbakestill alle",
+            "Nulstil alle",
+            "Återställ alla",
+            "Reset all",
+        ],
+        "kb_reset_all_sure" => [
+            "Sikker? Klikk igjen",
+            "Sikker? Klik igen",
+            "Säker? Klicka igen",
+            "Sure? Click again",
+        ],
+        "kb_changed" => ["Endret", "Ændret", "Ändrad", "Changed"],
+        "kb_used_by" => [
+            "Brukes allerede av",
+            "Bruges allerede af",
+            "Används redan av",
+            "Already used by",
+        ],
+        "kb_where_keys" => ["Taster", "Taster", "Tangenter", "Keys"],
+        "kb_where_hotkeys" => {
+            ["hurtigtaster", "hurtigtaster", "snabbtangenter", "hotkeys"]
+        }
+        "kb_hotkey_word" => {
+            ["hurtigtast", "hurtigtast", "snabbtangent", "hotkey"]
+        }
+        "kb_swap" => ["Bytt", "Byt", "Byt", "Swap"],
+        "kb_bare_warn" => [
+            "Denne tasten trykkes også når du skriver i chatten, så handlingen kjøres hver gang du skriver tegnet. Bruk Ctrl, Alt eller Super sammen med tasten.",
+            "Denne tast trykkes også, når du skriver i chatten, så handlingen køres hver gang, du skriver tegnet. Brug Ctrl, Alt eller Super sammen med tasten.",
+            "Den här tangenten trycks också när du skriver i chatten, så åtgärden körs varje gång du skriver tecknet. Använd Ctrl, Alt eller Super tillsammans med tangenten.",
+            "This key is also pressed while you type in the chat, so the action runs every time you type the character. Use Ctrl, Alt or Super together with the key.",
+        ],
+        "kb_bad_key" => [
+            "Denne tasten kan ikke brukes som hurtigtast. Prøv en annen.",
+            "Denne tast kan ikke bruges som genvej. Prøv en anden.",
+            "Den här tangenten kan inte användas som snabbtangent. Prova en annan.",
+            "This key cannot be used as a shortcut. Try another.",
+        ],
+        "kb_conflict_footer" => [
+            "Samme tast brukes to ganger. Rett det under Taster før du lagrer.",
+            "Samme tast bruges to gange. Ret det under Taster, før du gemmer.",
+            "Samma tangent används två gånger. Rätta det under Tangenter innan du sparar.",
+            "The same key is used twice. Fix it under Keys before saving.",
         ],
         "save" => ["Lagre", "Gem", "Spara", "Save"],
         "cancel" => ["Avbryt", "Annuller", "Avbryt", "Cancel"],
@@ -1131,9 +1194,9 @@ pub fn valid_keybind(value: &str) -> bool {
         #[allow(dead_code)]
         k: crate::shortcut::KeyBinds,
     }
-    let list: Vec<String> = value
-        .split(',')
-        .map(|s| format!("{:?}", s.trim()))
+    let list: Vec<String> = crate::keybinds::split_list(value)
+        .iter()
+        .map(|s| format!("{s:?}"))
         .collect();
     toml::from_str::<W>(&format!("k = [{}]", list.join(", "))).is_ok()
 }
@@ -1256,20 +1319,16 @@ pub fn save(
             .as_table_mut()
             .ok_or("[keyboard] is not a table")?;
         for (action, binding) in keybinds {
-            let parts: Vec<&str> = binding
-                .split(',')
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .collect();
+            let parts = crate::keybinds::split_list(binding);
             match parts.as_slice() {
                 [] => {
                     kb.remove(action);
                 }
-                [one] => kb[action.as_str()] = value(*one),
+                [one] => kb[action.as_str()] = value(one.as_str()),
                 many => {
                     let mut arr = Array::new();
                     for p in many {
-                        arr.push(*p);
+                        arr.push(p.as_str());
                     }
                     kb[action.as_str()] = value(arr);
                 }
@@ -1388,14 +1447,7 @@ pub fn current_keybind(keyboard: &super::Keyboard, action: &str) -> String {
         _ => return String::new(),
     };
     k.iter()
-        .map(crate::shortcut::KeyBind::as_config_string)
-        .map(|s| {
-            // Display uses arrow glyphs, the config parser wants names.
-            s.replace('↑', "up")
-                .replace('↓', "down")
-                .replace('←', "left")
-                .replace('→', "right")
-        })
+        .map(crate::keybinds::config_string)
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>()
         .join(", ")

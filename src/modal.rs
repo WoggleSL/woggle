@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use data::{Image, Server, config};
-use iced::Task;
+use iced::{Subscription, Task};
 
 use crate::widget::Element;
 use crate::{Theme, image_animation, open_url, window};
@@ -175,6 +175,14 @@ impl Modal {
             Modal::Moderation(_) => None,
             Modal::ChannelModes(_) => None,
             Modal::FlagViewer(_) => None,
+        }
+    }
+
+    /// Key presses a modal wants while it is open.
+    pub fn subscription(&self) -> Subscription<Message> {
+        match self {
+            Self::ScoutLink(settings) => settings.key_subscription(),
+            _ => Subscription::none(),
         }
     }
 

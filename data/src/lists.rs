@@ -12,7 +12,10 @@ use crate::flags;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ListKind {
     /// `flags/<category>-<language>.txt`
-    Flag { category: String, language: String },
+    Flag {
+        category: String,
+        language: String,
+    },
     /// `flags/allow.txt`: phrases added to the built-in allow list.
     Allow,
     AutoReplyExempt,
@@ -45,7 +48,9 @@ impl ListKind {
             Some(parts.iter().map(|p| (*p).to_string()).collect())
         };
         match self {
-            Self::AutoReplyExempt => path(&["scoutlink", "autoreply", "exempt"]),
+            Self::AutoReplyExempt => {
+                path(&["scoutlink", "autoreply", "exempt"])
+            }
             Self::AutoReplyLines => path(&["scoutlink", "autoreply", "lines"]),
             Self::NtfyKeywords => path(&["scoutlink", "ntfy", "keywords"]),
             Self::AltNicks => path(&["servers", server, "alt_nicks"]),
@@ -71,14 +76,16 @@ impl ListKind {
         let Some(path) = self.toml_path(server) else {
             return Ok(String::new());
         };
-        let text = std::fs::read_to_string(config).map_err(|e| e.to_string())?;
+        let text =
+            std::fs::read_to_string(config).map_err(|e| e.to_string())?;
         let doc: toml_edit::DocumentMut =
             text.parse().map_err(|e| format!("{e}"))?;
         let mut item = Some(doc.as_item());
         for key in &path {
             item = item.and_then(|i| i.get(key));
         }
-        let lines: Vec<String> = match item.and_then(toml_edit::Item::as_array) {
+        let lines: Vec<String> = match item.and_then(toml_edit::Item::as_array)
+        {
             Some(array) => array
                 .iter()
                 .filter_map(|v| {
@@ -166,14 +173,18 @@ impl ListKind {
             .filter(|l| !l.is_empty())
             .collect();
 
-        let source = std::fs::read_to_string(config).map_err(|e| e.to_string())?;
+        let source =
+            std::fs::read_to_string(config).map_err(|e| e.to_string())?;
         let mut doc: toml_edit::DocumentMut =
             source.parse().map_err(|e| format!("{e}"))?;
         let (last, parents) = path.split_last().ok_or("empty list path")?;
         let mut table = doc.as_table_mut() as &mut dyn toml_edit::TableLike;
         for key in parents {
             if table.get(key).is_none() {
-                table.insert(key, toml_edit::Item::Table(toml_edit::Table::new()));
+                table.insert(
+                    key,
+                    toml_edit::Item::Table(toml_edit::Table::new()),
+                );
             }
             table = table
                 .get_mut(key)
@@ -221,10 +232,8 @@ mod tests {
     use super::*;
 
     fn temp(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "woggle-lists-{name}-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir()
+            .join(format!("woggle-lists-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -266,7 +275,8 @@ mod tests {
     #[test]
     fn word_list_issues() {
         let kind = ListKind::Allow;
-        let issues = kind.validate("fan of\n# note\nfan of\nre:(\nok # fine !2");
+        let issues =
+            kind.validate("fan of\n# note\nfan of\nre:(\nok # fine !2");
         assert_eq!(issues.entries, 4);
         assert_eq!(issues.duplicates, vec![2]);
         assert_eq!(issues.invalid.len(), 1);

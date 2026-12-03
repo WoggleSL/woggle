@@ -1,11 +1,14 @@
 name: Update wiki stats
 
+# Rebuilds the wiki's Stats page and its charts (tools/stats.py) after every push
+# to main. Pushes only when a number or a chart changed.
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: stats
@@ -14,9 +17,14 @@ concurrency:
 jobs:
   stats:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      # Keeps the token: the job pushes the updated stats back.
-      - uses: actions/checkout@v4 # zizmor: ignore[artipacked]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # git blame and the growth chart need the whole history.
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Download the Halloy release Woggle is based on
         run: |
@@ -24,22 +32,27 @@ jobs:
           curl -sSL https://github.com/squidowl/halloy/archive/refs/tags/2026.10.tar.gz \
             | tar -xz -C "$RUNNER_TEMP/halloy-base" --strip-components=1
 
-      - name: Count lines
+      - name: Count lines and draw the charts
         run: python3 tools/stats.py "$RUNNER_TEMP/halloy-base" .
 
-      - name: Update the Stats page if the numbers changed
+      - name: Update the Stats page if anything changed
         env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          git clone -q "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.wiki.git" "$RUNNER_TEMP/wiki"
+          auth="http.extraheader=Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c credential.helper= -c "$auth" clone --quiet "https://github.com/$GH_REPO.wiki.git" "$RUNNER_TEMP/wiki"
+          mkdir -p "$RUNNER_TEMP/wiki/images/stats"
           cp stats.md "$RUNNER_TEMP/wiki/Stats.md"
+          cp stats-charts/*.svg "$RUNNER_TEMP/wiki/images/stats/"
           cd "$RUNNER_TEMP/wiki"
-          # The timestamp/commit line always changes; only commit when a count changed.
-          if git diff -U0 -- Stats.md | grep '^[-+][^-+]' | grep -qv '^[-+]Updated '; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -qam "Update stats"
-            git push -q
-          else
-            echo "No change in the counts"
+          git add -A Stats.md images/stats
+          # The "Updated ..." line changes on every run; push only for real changes.
+          if git diff --cached --quiet -- images/stats \
+            && ! git diff --cached -U0 -- Stats.md | grep '^[-+][^-+]' | grep -qv '^[-+]Updated '; then
+            echo "No change in the numbers or charts"
+            exit 0
           fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Update stats"
+          git -c credential.helper= -c "$auth" push --quiet origin HEAD
