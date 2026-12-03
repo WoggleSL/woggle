@@ -7,8 +7,8 @@ use data::config::scoutlink::{
 };
 use data::{Config, config};
 use iced::widget::{
-    Space, button, checkbox, column, container, image, row, rule, scrollable,
-    text, text_input,
+    Space, button, checkbox, column, container, row, rule, scrollable,
+    svg, text, text_input,
 };
 use iced::{Alignment, Length, Task, alignment};
 
@@ -102,7 +102,7 @@ pub enum Action {
 
 #[derive(Debug)]
 pub struct Settings {
-    logo: image::Handle,
+    logo: svg::Handle,
     path: PathBuf,
     draft: ScoutLink,
     tab: Tab,
@@ -165,8 +165,8 @@ impl Settings {
             original_extra: extra.clone(),
             extra,
             new_channel: String::new(),
-            logo: image::Handle::from_bytes(
-                include_bytes!("../../assets/scoutlink-logo-96.png").to_vec(),
+            logo: svg::Handle::from_memory(
+                include_bytes!("../../assets/scoutlink-logo.svg").as_slice(),
             ),
             path,
             servers: draft.servers.join(", "),
@@ -598,7 +598,7 @@ impl Settings {
         let small = theme::TEXT_SIZE - 1.0;
 
         let header = row![
-            image(self.logo.clone()).width(36).height(36),
+            svg(self.logo.clone()).width(36).height(36),
             column![
                 text(self.t("settings"))
                     .size(theme::TEXT_SIZE + 4.0)
@@ -623,7 +623,7 @@ impl Settings {
             .padding([6, 12])
             .width(Length::Fill)
             .style(move |theme, status| {
-                theme::button::secondary(theme, status, selected)
+                theme::button::tab(theme, status, selected)
             })
             .on_press(msg(Action::Tab(tab)))
         };
@@ -1372,18 +1372,14 @@ impl Settings {
         footer = footer
             .push(
                 button(text(self.t("cancel")))
-                    .padding([6, 16])
-                    .style(|theme, status| {
-                        theme::button::secondary(theme, status, false)
-                    })
+                    .padding([theme::SPACE_S, 20.0])
+                    .style(theme::button::action_secondary)
                     .on_press_maybe((!self.saving).then_some(Message::Cancel)),
             )
             .push(
                 button(text(self.t("save")))
-                    .padding([6, 20])
-                    .style(|theme, status| {
-                        theme::button::secondary(theme, status, true)
-                    })
+                    .padding([theme::SPACE_S, 20.0])
+                    .style(theme::button::action_primary)
                     .on_press_maybe(
                         (!self.saving).then_some(msg(Action::Save)),
                     ),
@@ -1402,8 +1398,8 @@ impl Settings {
 
         container(content)
             .width(680)
-            .padding(22)
-            .style(theme::container::tooltip)
+            .padding(theme::MODAL_PADDING)
+            .style(theme::container::card)
             .into()
     }
 }

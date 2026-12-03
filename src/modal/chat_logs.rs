@@ -344,15 +344,28 @@ impl ChatLogs {
                     if armed {
                         theme::button::tinted_selected(theme, status, danger)
                     } else {
-                        theme::button::tinted(theme, status, danger)
+                        theme::button::action_danger(theme, status)
                     }
                 })
                 .on_press(act(Action::Delete(pending)))
         };
 
+        let action = move |label: &'a str, primary: bool, message: Message| {
+            button(text(label).size(small - 1.0))
+                .padding([theme::SPACE_XS, theme::SPACE_M])
+                .style(move |theme, status| {
+                    if primary {
+                        theme::button::action_primary(theme, status)
+                    } else {
+                        theme::button::action_secondary(theme, status)
+                    }
+                })
+                .on_press(message)
+        };
+
         let close = button(icon::cancel().size(12))
             .padding(6)
-            .style(move |theme, status| theme::button::tinted(theme, status, colors.primary.color))
+            .style(theme::button::action_secondary)
             .on_press(Message::Cancel);
 
         let header = row![
@@ -450,7 +463,7 @@ impl ChatLogs {
                     ]
                     .spacing(1)
                     .width(Length::Fill),
-                    chip(self.t("export"), false, act(Action::Export(buffer.history))),
+                    action(self.t("export"), false, act(Action::Export(buffer.history))),
                     delete_button(
                         self.t("delete"),
                         Pending::Buffer(buffer.history),
@@ -481,15 +494,15 @@ impl ChatLogs {
         body = body.push(
             row![
                 space::horizontal(),
-                chip(self.t("folder"), false, act(Action::OpenExports)),
-                chip(self.t("close"), false, Message::Cancel),
+                action(self.t("folder"), false, act(Action::OpenExports)),
+                action(self.t("close"), true, Message::Cancel),
             ]
             .spacing(6),
         );
 
         container(body)
             .width(600)
-            .padding(16)
+            .padding(theme::MODAL_PADDING)
             .style(theme::container::card)
             .into()
     }
