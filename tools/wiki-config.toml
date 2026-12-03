@@ -1,0 +1,67 @@
+# Look of the wiki screenshots, added to the generated config by src/screenshot.rs
+[font]
+size = 14
+line_height = 1.35
+
+[buffer]
+line_spacing = 3
+
+[buffer.nickname]
+color = "unique"
+alignment = "right"
+show_access_levels = "highest"
+
+[buffer.nickname.hide_consecutive]
+enabled = { smart = 180 }
+
+[buffer.timestamp]
+format = "%H:%M"
+
+[buffer.timestamp.hide_consecutive]
+enabled = { smart = 180 }
+
+[buffer.date_separators]
+format = "%A %-d %B"
+
+[buffer.server_messages.condense]
+messages = ["change-nick", "join", "part", "quit"]
+format = "summary"
+icon = "chevron"
+timestamp = "end"
+dimmed = 0.8
+
+[buffer.server_messages.change_host]
+enabled = false
+
+[buffer.channel.nicklist]
+enabled = true
+position = "right"
+width = 150
+show_access_levels = "highest"
+
+[buffer.channel.topic_banner]
+enabled = true
+max_lines = 2
+
+[buffer.text_input]
+auto_format = "markdown"
+
+[sidebar]
+position = "left"
+order_by = "config"
+order_channels_by = "name"
+max_width = 220
+
+[sidebar.padding]
+buffer = [4, 8]
+
+[sidebar.unread_indicator]
+icon = "dot"
+icon_size = 7
+
+[sidebar.highlight_indicator]
+icon = "dot"
+icon_size = 8
+
+[buffer.server_messages.change_mode]
+dimmed = true

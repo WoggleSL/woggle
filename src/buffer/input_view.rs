@@ -730,6 +730,7 @@ fn starters_button<'a>(
             .into()
         },
     )
+    .key("quick")
     .into()
 }
 

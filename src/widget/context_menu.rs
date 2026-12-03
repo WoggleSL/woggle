@@ -93,6 +93,7 @@ where
         anchor,
         toggle_behavior,
         mouse_interaction_on_hover,
+        key: None,
     }
 }
 
@@ -109,6 +110,7 @@ pub struct ContextMenu<'a, Message, Theme, Renderer> {
     anchor: Anchor,
     toggle_behavior: ToggleBehavior,
     mouse_interaction_on_hover: Option<mouse::Interaction>,
+    key: Option<widget::Id>,
 }
 
 #[derive(Debug, Default)]
@@ -152,6 +154,12 @@ impl<'a, Message, Theme, Renderer> ContextMenu<'a, Message, Theme, Renderer> {
         interaction: Option<mouse::Interaction>,
     ) -> Self {
         self.mouse_interaction_on_hover = interaction;
+        self
+    }
+
+    /// Names this menu so `open` can find it (used by the screenshot mode).
+    pub fn key(mut self, key: impl Into<widget::Id>) -> Self {
+        self.key = Some(key.into());
         self
     }
 
@@ -238,7 +246,7 @@ where
     ) {
         let state = tree.state.downcast_mut::<State>();
 
-        operation.custom(None, layout.bounds(), state);
+        operation.custom(self.key.as_ref(), layout.bounds(), state);
 
         self.base.as_widget_mut().operate(
             &mut tree.children[0],
@@ -429,6 +437,12 @@ where
             );
         };
 
+        // Opened by `open` rather than a click: the menu has no state yet.
+        if tree.children.len() == 1 {
+            tree.children.push(widget::Tree::new(&*self.menu));
+            self.menu.as_widget_mut().diff(&mut tree.children[1]);
+        }
+
         let (first, second) = tree.children.split_at_mut(1);
 
         let base = self.base.as_widget_mut().overlay(
@@ -563,6 +577,105 @@ pub fn close<Message: 'static + Send>(f: fn(bool) -> Message) -> Task<Message> {
     widget::operate(Close {
         any_closed: false,
         f,
+    })
+}
+
+/// Opens the menu named `key` as if it had been clicked. When several menus
+/// share the key, the rightmost one is opened (the nick list, not the chat).
+pub fn open<Message: 'static + Send>(key: String) -> Task<Message> {
+    struct Find {
+        key: String,
+        best: Option<Rectangle>,
+    }
+
+    impl Operation<Option<Rectangle>> for Find {
+        fn container(
+            &mut self,
+            _id: Option<&widget::Id>,
+            _bounds: Rectangle,
+            _viewport: &Rectangle,
+        ) {
+        }
+
+        fn traverse(
+            &mut self,
+            operate: &mut dyn FnMut(&mut dyn Operation<Option<Rectangle>>),
+        ) {
+            operate(self);
+        }
+
+        fn custom(
+            &mut self,
+            id: Option<&widget::Id>,
+            bounds: Rectangle,
+            _state: &mut dyn std::any::Any,
+        ) {
+            if id.is_some_and(|id| *id == widget::Id::from(self.key.clone()))
+                && self.best.is_none_or(|best| bounds.x >= best.x)
+            {
+                self.best = Some(bounds);
+            }
+        }
+
+        fn finish(&self) -> operation::Outcome<Option<Rectangle>> {
+            operation::Outcome::Some(self.best)
+        }
+    }
+
+    struct Open {
+        key: String,
+        target: Rectangle,
+    }
+
+    impl Operation<()> for Open {
+        fn container(
+            &mut self,
+            _id: Option<&widget::Id>,
+            _bounds: Rectangle,
+            _viewport: &Rectangle,
+        ) {
+        }
+
+        fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation<()>)) {
+            operate(self);
+        }
+
+        fn custom(
+            &mut self,
+            id: Option<&widget::Id>,
+            bounds: Rectangle,
+            state: &mut dyn std::any::Any,
+        ) {
+            if id.is_some_and(|id| *id == widget::Id::from(self.key.clone()))
+                && bounds == self.target
+                && let Some(state) = state.downcast_mut::<State>()
+            {
+                let position =
+                    Point::new(bounds.x + 40.0, bounds.center_y() + 5.0);
+                state.status = Status::Open {
+                    position,
+                    keep_open_bounds: Some((
+                        bounds.position() - position,
+                        bounds.size(),
+                    )),
+                    needs_relayout: true,
+                };
+            }
+        }
+    }
+
+    let found = widget::operate(Find {
+        key: key.clone(),
+        best: None,
+    });
+
+    found.then(move |target| match target {
+        Some(target) => widget::operate::<()>(Open {
+            key: key.clone(),
+            target,
+        })
+        .discard(),
+        None => Task::none(),
     })
 }
 
