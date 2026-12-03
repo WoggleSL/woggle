@@ -1,0 +1,66 @@
+name: Wiki images
+
+# Keeps the wiki's "Images" page (every picture, where it is used, what keeps it
+# current) and the app icons the pages embed up to date. Runs when someone edits
+# the wiki, after the screenshot workflow, and by hand. Pushes made here use
+# GITHUB_TOKEN, which doesn't trigger new wiki events, so it can't loop.
+
+on:
+  gollum:
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- runs only trusted main-branch code, never PR code
+    workflows: ["Wiki screenshots"]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "assets/*.svg"
+      - "tools/wiki-scenes.toml"
+      - ".github/scripts/wiki-images.py"
+      - ".github/workflows/wiki-images.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wiki-images
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Update the Images page
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Clone the wiki
+        env:
+          TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          git -c credential.helper= -c "http.extraheader=Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            clone --quiet "https://github.com/$GH_REPO.wiki.git" "$RUNNER_TEMP/wiki"
+
+      - name: Update icons and the Images page
+        run: python3 .github/scripts/wiki-images.py "$RUNNER_TEMP/wiki" . | tee "$RUNNER_TEMP/changed.txt"
+
+      - name: Push to the wiki
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -s "$RUNNER_TEMP/changed.txt" ]; then
+            echo "The Images page is already up to date."
+            exit 0
+          fi
+          cd "$RUNNER_TEMP/wiki"
+          git add -A Images.md assets
+          git -c user.name="WoggleSL Wiki Bot" -c user.email="wiki-bot@users.noreply.github.com" \
+            commit --quiet -m "Update the Images page"
+          git -c credential.helper= -c "http.extraheader=Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            push --quiet origin HEAD
