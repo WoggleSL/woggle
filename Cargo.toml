@@ -1,7 +1,7 @@
 [package]
 name = "woggle"
-description = "Halloy IRC Client"
-documentation = "https://halloy.chat/"
+description = "IRC client for ScoutLink channel operators"
+documentation = "https://github.com/WoggleSL/woggle/wiki"
 version.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -180,7 +180,7 @@ iced_wgpu = { git = "https://github.com/squidowl/iced", rev = "138b1d0ddc86e108f
 cosmic-text = { git = "https://github.com/squidowl/cosmic-text", rev = "f959ab5f753a911ce3c3649c22494b07da5d5340" }
 
 # Faster local rebuilds: only our own crates are incremental, deps stay as is.
-[profile.release.package.halloy]
+[profile.release.package.woggle]
 incremental = true
 codegen-units = 256
 
