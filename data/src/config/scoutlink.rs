@@ -364,10 +364,10 @@ pub fn text(language: &str, key: &str) -> &'static str {
         ],
         "list_line" => ["linje", "linje", "rad", "line"],
         "list_syntax" => [
-            "Ett ord eller uttrykk per linje: ord, ord*, *ord eller re:regex. Legg til  # forklaring  og  !1-3  for alvorlighet. Linjer som starter med # er kommentarer.",
-            "Ét ord eller udtryk pr. linje: ord, ord*, *ord eller re:regex. Tilføj  # forklaring  og  !1-3  for alvorlighed. Linjer der starter med # er kommentarer.",
-            "Ett ord eller uttryck per rad: ord, ord*, *ord eller re:regex. Lägg till  # förklaring  och  !1-3  för allvarlighet. Rader som börjar med # är kommentarer.",
-            "One word or phrase per line: word, word*, *word or re:regex. Add  # meaning  and  !1-3  for severity. Lines starting with # are comments.",
+            "Ett ord eller uttrykk per linje: ord, ord*, *ord eller re:regex. Legg til «# forklaring» og «!1-3» for alvorlighet. Linjer som starter med # er kommentarer.",
+            "Ét ord eller udtryk pr. linje: ord, ord*, *ord eller re:regex. Tilføj «# forklaring» og «!1-3» for alvorlighed. Linjer der starter med # er kommentarer.",
+            "Ett ord eller uttryck per rad: ord, ord*, *ord eller re:regex. Lägg till «# förklaring» och «!1-3» för allvarlighet. Rader som börjar med # är kommentarer.",
+            "One word or phrase per line: word, word*, *word or re:regex. Add \"# meaning\" and \"!1-3\" for severity. Lines starting with # are comments.",
         ],
         "list_plain" => [
             "En oppføring per linje. Tomme linjer hoppes over.",

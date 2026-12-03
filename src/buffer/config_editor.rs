@@ -745,6 +745,8 @@ enum Code {
 
 #[derive(Debug, Clone, Copy)]
 enum ListCode {
+    /// Text without a colour of its own.
+    Plain,
     Comment,
     Meaning,
     /// `word*` or `*word`
@@ -753,6 +755,30 @@ enum ListCode {
     Severity,
     Duplicate,
     Invalid,
+}
+
+/// Covers the whole line: what no part claims is plain text, so it is drawn
+/// in the normal text colour.
+fn fill_gaps(
+    line: &str,
+    mut parts: Vec<(Range<usize>, ListCode)>,
+) -> Vec<(Range<usize>, ListCode)> {
+    parts.sort_by_key(|(range, _)| range.start);
+
+    let mut out = Vec::new();
+    let mut at = 0;
+    for (range, code) in parts {
+        if range.start > at {
+            out.push((at..range.start, ListCode::Plain));
+        }
+        at = at.max(range.end);
+        out.push((range, code));
+    }
+    if at < line.len() {
+        out.push((at..line.len(), ListCode::Plain));
+    }
+
+    out
 }
 
 /// The coloured parts of one line of a word list.
@@ -832,6 +858,7 @@ impl ConfigParser {
             } else {
                 Vec::new()
             };
+            let parts = fill_gaps(line, parts);
 
             return Box::new(
                 parts
@@ -910,6 +937,7 @@ fn config_highlight(output: Code, theme: &Theme) -> Style {
         Code::List(code) => {
             let text = theme.styles().text;
             let color = match code {
+                ListCode::Plain => text.primary.color,
                 ListCode::Comment | ListCode::Meaning => text.secondary.color,
                 ListCode::Affix => {
                     text.info.color.unwrap_or(text.primary.color)

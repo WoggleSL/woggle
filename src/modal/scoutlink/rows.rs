@@ -166,11 +166,6 @@ pub fn list_row<'a>(
         row![
             icon::config().width(13).height(13),
             text(settings.t("fv_edit")),
-            container(
-                text(settings.t("fv_recommended")).size(theme::TEXT_SIZE - 3.0)
-            )
-            .padding([1, 7])
-            .style(move |theme: &Theme| theme::container::chip(theme, info)),
         ]
         .spacing(7)
         .align_y(Alignment::Center),
@@ -178,6 +173,11 @@ pub fn list_row<'a>(
     .padding([5, 12])
     .style(theme::button::action_primary)
     .on_press(Message::ScoutLink(Action::EditList(kind)));
+    let recommended = container(
+        text(settings.t("fv_recommended")).size(theme::TEXT_SIZE - 3.0),
+    )
+    .padding([1, 7])
+    .style(move |theme: &Theme| theme::container::chip(theme, info));
 
     row![
         iced::widget::column![
@@ -191,6 +191,7 @@ pub fn list_row<'a>(
         ]
         .spacing(2)
         .width(iced::Length::Fill),
+        recommended,
         edit,
     ]
     .spacing(10)
