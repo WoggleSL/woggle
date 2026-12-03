@@ -9,7 +9,10 @@ bf # boyfriend (abbrev.)
 boyfriend
 bumble # dating app
 crush # a romantic interest
-cute
+so cute # cute
+you are cute # cute
+youre cute # cute
+ur cute # cute
 date
 date me
 dating
@@ -21,7 +24,10 @@ go on a date
 go out with me
 hook up # casual sex / meet for sex
 hookup # casual sex / meet for sex
-hot
+so hot # hot
+you are hot # hot
+youre hot # hot
+ur hot # hot
 i love you
 in love
 kiss

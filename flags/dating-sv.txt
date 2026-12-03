@@ -25,7 +25,8 @@ pojkvän # boyfriend
 relation # relationship
 saknar dig # I miss you
 snygg # good-looking
-söt # cute
+du är söt # you are cute
+så söt # so cute
 tinder # dating app
 vacker # beautiful
 valentine # valentine

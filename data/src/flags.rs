@@ -847,6 +847,51 @@ mod tests {
         }
     }
 
+    fn built_in(categories: &[&str]) -> Matcher {
+        let mut m = Matcher::default();
+        for c in categories {
+            for l in ["no", "da", "sv", "en"] {
+                for e in default_list(c, l) {
+                    m.add(0, &e, category_severity(c));
+                }
+            }
+        }
+        m
+    }
+
+    #[test]
+    fn single_dating_words_do_not_flag() {
+        let m = built_in(&["dating"]);
+        for t in ["it's hot today", "cute dog", "en søt hund", "en sød hund", "en söt hund", "det er hot"] {
+            assert!(texts(&m, t).is_empty(), "{t}");
+        }
+        for t in ["you are hot", "so cute", "du er søt", "du er sød", "du är söt", "så hot"] {
+            assert_eq!(texts(&m, t).len(), 1, "{t}");
+        }
+    }
+
+    #[test]
+    fn fan_alone_is_not_a_swear() {
+        let m = built_in(&["swear"]);
+        for t in ["i am a football fan", "han er fan av laget", "hon är fan av oss"] {
+            assert!(texts(&m, t).is_empty(), "{t}");
+        }
+        assert_eq!(texts(&m, "fy fan").len(), 1);
+        assert_eq!(texts(&m, "vad fan gör du").len(), 1);
+        assert_eq!(texts(&m, "hva fan").len(), 1);
+    }
+
+    #[test]
+    fn phone_regex_skips_dates() {
+        let m = built_in(&["personal"]);
+        for t in ["den 20261202", "19991231 var fint", "ref 2026-12-02", "id 123456789012345"] {
+            assert!(texts(&m, t).is_empty(), "{t}");
+        }
+        for t in ["ring 91234567", "ring 912 34 567", "ring +4791234567", "ring 004791234567"] {
+            assert_eq!(texts(&m, t).len(), 1, "{t}");
+        }
+    }
+
     fn model() -> lang::Model {
         build_lang_model()
     }

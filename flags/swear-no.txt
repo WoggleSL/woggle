@@ -12,7 +12,9 @@ faan # damn (strong swear)
 faen # damn (strong swear)
 faens # damned (swear)
 faenskap # damn stuff
-fan # damn (mild swear)
+fy fan # damn it
+for fan # for god's sake
+hva fan # what the hell
 fanden # the devil / damn
 fandens # damned (adj.)
 fanskap # damn (noun)

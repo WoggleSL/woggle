@@ -15,7 +15,8 @@ er du singel # are you single
 forelsket # in love
 forhold # relationship
 har du kjæreste # do you have a boyfriend/girlfriend
-hot # hot
+du er hot # you are hot
+så hot # so hot
 jeg elsker deg # I love you
 kjekk # good-looking
 kjæreste # boyfriend/girlfriend
@@ -31,7 +32,8 @@ kysse meg # kiss me
 mingle # mingle (socialise)
 savner deg # I miss you
 sexy # sexy
-søt # cute
+du er søt # you are cute
+så søt # so cute
 tenner på deg # I'm into you
 tinder # dating app
 vakker # beautiful
