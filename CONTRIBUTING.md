@@ -32,6 +32,8 @@ Build with:
 python3 tools/build.py
 ```
 
+Every pull request also runs the automated checks (formatting, clippy, tests, dependency and secret scans and more). [docs/checks.md](docs/checks.md) lists them and how to run each one locally.
+
 Test only against the local test server, never against the real ScoutLink network. Don't join real channels, send panel or quick-chat messages, or trigger bans and kicks there to try something out.
 
 ## Code review
@@ -60,7 +62,7 @@ The reviewer reads the whole diff, not only the description. A pull request is r
 - Documentation lives in the [wiki](https://github.com/WoggleSL/woggle/wiki). When a change is visible to users, update the wiki page (and its screenshots in the wiki's `images/` folder) after merging.
 
 **Code and history**
-- The code follows the style of the files around it, and `cargo clippy` adds no new warnings.
+- The code follows the style of the files around it, and `cargo clippy` adds no new warnings (CI fails on any).
 - Comments explain why something is done, not what the next line does. No decorative banners, leftover debug output or duplicated doc comments.
 - IPv6 stays enabled; the IPv4 fallback is the fix for broken IPv6 networks.
 - Commits are authored by the person submitting them, with no AI co-author or "generated with" lines (see below).

@@ -4,7 +4,9 @@ name: PR review commands
 # comments. Only maintainers and above can use it; the script checks that.
 
 on:
-  issue_comment:
+  # Safe here: only the default branch's own script runs, never code from the pull request,
+  # and the script checks that the commenter is a maintainer before doing anything.
+  issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [created]
 
 permissions:
@@ -22,6 +24,7 @@ jobs:
       # Checks out the default branch only, never the pull request's code.
       - uses: actions/checkout@v5
         with:
+          persist-credentials: false
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts
       - name: Review app token
@@ -31,6 +34,12 @@ jobs:
           app-id: ${{ vars.REVIEW_APP_ID }}
           private-key: ${{ secrets.REVIEW_APP_KEY }}
           owner: WoggleSL
+          # Only the repositories on the review board, and only what reviewing and merging needs.
+          repositories: woggle,woggle-scripts,wogglesl.github.io
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-checks: read
       - name: Run the command
         env:
           GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}

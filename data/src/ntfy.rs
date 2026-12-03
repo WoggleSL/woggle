@@ -378,7 +378,10 @@ mod tests {
     fn filter(mode: FilterMode, channels: &[&str]) -> ChannelFilter {
         ChannelFilter {
             mode,
-            channels: channels.iter().map(|c| c.to_string()).collect(),
+            channels: channels
+                .iter()
+                .map(std::string::ToString::to_string)
+                .collect(),
         }
     }
 

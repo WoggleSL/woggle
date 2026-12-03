@@ -368,8 +368,9 @@ impl Client {
         // Identify
         let nick = &self.config.nickname;
         let user = self.config.username.as_ref().unwrap_or(nick);
-        let mut real = self.config.realname.clone().unwrap_or_else(|| nick.clone());
-        if config::scoutlink::share_woggle(&self.server.name.to_string()) {
+        let mut real =
+            self.config.realname.clone().unwrap_or_else(|| nick.clone());
+        if config::scoutlink::share_woggle(self.server.name.as_ref()) {
             real = format!("{real} {}", config::scoutlink::WOGGLE_MARK);
         }
         let real = &real;
@@ -1911,7 +1912,7 @@ impl Client {
                                     if let Some(p) = query.params {
                                         if crate::woggle_mod::is_command(p) {
                                             crate::woggle_mod::handle(
-                                                &self.server.name.to_string(),
+                                                self.server.name.as_ref(),
                                                 &nick,
                                                 p,
                                                 crate::woggle_mod::Via::Reply,
@@ -1923,7 +1924,7 @@ impl Client {
                                             .contains(&nick.to_lowercase())
                                         {
                                             crate::woggle_ctcp::record(
-                                                &self.server.name.to_string(),
+                                                self.server.name.as_ref(),
                                                 &nick,
                                                 p,
                                             );
@@ -2185,7 +2186,7 @@ impl Client {
                                                 at.elapsed() < WOGGLE_REPLY_INTERVAL
                                             });
                                         if config::scoutlink::share_woggle(
-                                            &self.server.name.to_string(),
+                                            self.server.name.as_ref(),
                                         ) && !recently_replied
                                             && !self
                                                 .user_channels(user.nickname())
@@ -2335,7 +2336,7 @@ impl Client {
                     self.woggle_asked.remove(&old);
                     self.woggle_asked.remove(&new);
                     crate::woggle_ctcp::rename(
-                        &self.server.name.to_string(),
+                        self.server.name.as_ref(),
                         &old,
                         &new,
                     );
@@ -5566,18 +5567,14 @@ impl Client {
         &self,
         channel: &target::Channel,
     ) -> Vec<String> {
-        let mut users = self
-            .chanmap
-            .get(channel)
-            .map(|channel| {
-                channel
-                    .typing
-                    .iter()
-                    .filter(|(_, updated_at)| !is_typing_expired(**updated_at))
-                    .map(|(nick, _)| nick.to_string())
-                    .collect_vec()
-            })
-            .unwrap_or_default();
+        let mut users = self.chanmap.get(channel).map_or_default(|channel| {
+            channel
+                .typing
+                .iter()
+                .filter(|(_, updated_at)| !is_typing_expired(**updated_at))
+                .map(|(nick, _)| nick.to_string())
+                .collect_vec()
+        });
 
         users.sort_unstable();
         users
@@ -5597,8 +5594,7 @@ impl Client {
             .get(query)
             .and_then(|query_state| query_state.typing)
             .filter(|updated_at| !is_typing_expired(*updated_at))
-            .map(|_| vec![query.as_str().to_string()])
-            .unwrap_or_default()
+            .map_or_default(|_| vec![query.as_str().to_string()])
     }
 
     pub fn has_query_typing_users(&self, query: &target::Query) -> bool {
@@ -5788,10 +5784,7 @@ impl Client {
         // One CTCP WOGGLE per second to Woggle users we have not asked yet.
         {
             let me = self.nickname().to_string().to_lowercase();
-            crate::woggle_ctcp::set_own_nick(
-                &self.server.name.to_string(),
-                &me,
-            );
+            crate::woggle_ctcp::set_own_nick(self.server.name.as_ref(), &me);
             let casemapping = self.casemapping();
             let next = self
                 .woggle_nicks
@@ -5809,7 +5802,7 @@ impl Client {
             if generation != self.woggle_push_seen {
                 self.woggle_push_seen = generation;
                 self.woggle_push_queue = if config::scoutlink::share_woggle(
-                    &self.server.name.to_string(),
+                    self.server.name.as_ref(),
                 ) {
                     self.woggle_nicks
                         .iter()
@@ -5832,25 +5825,23 @@ impl Client {
             }
             if next.is_none()
                 && let Some(nick) = self.woggle_push_queue.pop()
-            {
-                if !self
+                && !self
                     .user_channels(&Nick::from_str(&nick, casemapping))
                     .is_empty()
-                {
-                    log::info!(target: "woggle", "WOGGLE \u{2192} {nick} (ny info)");
-                    self.send(
-                        None,
-                        ctcp::response_message(
-                            &ctcp::Command::Unknown(
-                                crate::woggle_ctcp::COMMAND.to_string(),
-                            ),
-                            nick,
-                            Some(crate::woggle_ctcp::reply()),
-                        )
-                        .into(),
-                        TokenPriority::Low,
-                    );
-                }
+            {
+                log::info!(target: "woggle", "WOGGLE \u{2192} {nick} (ny info)");
+                self.send(
+                    None,
+                    ctcp::response_message(
+                        &ctcp::Command::Unknown(
+                            crate::woggle_ctcp::COMMAND.to_string(),
+                        ),
+                        nick,
+                        Some(crate::woggle_ctcp::reply()),
+                    )
+                    .into(),
+                    TokenPriority::Low,
+                );
             }
             if let Some(nick) = next {
                 log::info!(target: "woggle", "WOGGLE \u{2192} {nick} (sp\u{f8}r)");
@@ -5899,21 +5890,23 @@ impl Client {
                     )
                 })
                 .collect();
-            let ops_in = move |channel: &str, only_known: bool| -> Vec<String> {
-                snapshot
-                    .get(&channel.to_lowercase())
-                    .map(|nicks| {
-                        nicks
-                            .iter()
-                            .filter(|n| {
-                                let lc = n.to_lowercase();
-                                !only_known || lc == me_lc || known.contains(&lc)
-                            })
-                            .cloned()
-                            .collect()
-                    })
-                    .unwrap_or_default()
-            };
+            let ops_in =
+                move |channel: &str, only_known: bool| -> Vec<String> {
+                    snapshot.get(&channel.to_lowercase()).map_or_default(
+                        |nicks| {
+                            nicks
+                                .iter()
+                                .filter(|n| {
+                                    let lc = n.to_lowercase();
+                                    !only_known
+                                        || lc == me_lc
+                                        || known.contains(&lc)
+                                })
+                                .cloned()
+                                .collect()
+                        },
+                    )
+                };
             let me_lc = me.to_lowercase();
             let due = crate::woggle_mod::due(
                 &server,

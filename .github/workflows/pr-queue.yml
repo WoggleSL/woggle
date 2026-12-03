@@ -12,7 +12,8 @@ on:
   pull_request_review:
     types: [submitted, dismissed]
   # Builds started by Actions don't send check_suite events, so listen for the build itself.
-  workflow_run:
+  # Safe here: it only reads the board and the PRs through the API; no code from the run is used.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [Woggle build]
     types: [completed]
   schedule:
@@ -34,6 +35,7 @@ jobs:
       # Checks out the default branch only, never the pull request's code.
       - uses: actions/checkout@v5
         with:
+          persist-credentials: false
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts
       # Optional: the "WoggleSL Review" app approves and merges in the org's name.
@@ -45,6 +47,12 @@ jobs:
           app-id: ${{ vars.REVIEW_APP_ID }}
           private-key: ${{ secrets.REVIEW_APP_KEY }}
           owner: WoggleSL
+          # Only the repositories on the review board, and only what reviewing and merging needs.
+          repositories: woggle,woggle-scripts,wogglesl.github.io
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-checks: read
       - name: Sync the queue
         env:
           GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}

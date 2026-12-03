@@ -1,0 +1,9 @@
+# Config for zizmor, the Actions security lint (checks.yml, job "workflows").
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # Official actions and the Rust toolchain installer may use version tags.
+        actions/*: ref-pin
+        dtolnay/*: ref-pin
+        "*": hash-pin

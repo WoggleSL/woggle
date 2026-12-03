@@ -187,8 +187,7 @@ impl Settings {
     fn flag_dir(&self) -> std::path::PathBuf {
         self.path
             .parent()
-            .map(std::path::Path::to_path_buf)
-            .unwrap_or_default()
+            .map_or_default(std::path::Path::to_path_buf)
     }
 
     fn load_flag_list(&mut self) {
