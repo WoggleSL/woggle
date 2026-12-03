@@ -3,12 +3,12 @@
 //! A tab is a list of rows. Search keeps the rows whose label or hint
 //! contains what was typed, from every tab.
 
-use iced::widget::{button, container, row, text};
 use iced::Alignment;
+use iced::widget::{button, container, row, text};
 
 use super::{Action, Tab};
-use crate::widget::Element;
 use crate::modal::Message;
+use crate::widget::Element;
 use crate::{Theme, font, icon, theme};
 
 pub struct Row<'a> {

@@ -12,7 +12,10 @@ use crate::widget::tooltip;
 use crate::{Theme, icon, theme};
 
 impl Settings {
-    pub(super) fn keyboard_rows<'a>(&'a self, theme: &'a Theme) -> Vec<Row<'a>> {
+    pub(super) fn keyboard_rows<'a>(
+        &'a self,
+        theme: &'a Theme,
+    ) -> Vec<Row<'a>> {
         let msg = Message::ScoutLink;
         let small = theme::TEXT_SIZE - 1.0;
         let mut rows = Rows::new(theme);
@@ -50,9 +53,7 @@ impl Settings {
             rows.add(
                 &[label_text, value],
                 row![
-                    text(label_text)
-                        .size(small)
-                        .width(Length::FillPortion(5)),
+                    text(label_text).size(small).width(Length::FillPortion(5)),
                     text_input("", value)
                         .on_input(move |v| msg(Action::Keybind(i, v)))
                         .padding(5)

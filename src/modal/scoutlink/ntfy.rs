@@ -1,9 +1,7 @@
 //! Varsler: push alerts to the phone through ntfy, as four steps.
 
 use data::config::scoutlink::FilterMode;
-use iced::widget::{
-    Space, button, column, container, row, text, text_input,
-};
+use iced::widget::{Space, button, column, container, row, text, text_input};
 use iced::{Alignment, Length};
 
 use super::rows::{
@@ -86,9 +84,10 @@ impl Settings {
         let result: Option<Element<'a, Message>> = match &self.ntfy_test {
             Some(Ok(())) => Some(
                 row![
-                    icon::check().width(11).height(11).style(
-                        theme::text::success
-                    ),
+                    icon::check()
+                        .width(11)
+                        .height(11)
+                        .style(theme::text::success),
                     text(self.t("ntfy_test_ok"))
                         .size(theme::TEXT_SIZE - 1.0)
                         .style(theme::text::success),
@@ -175,7 +174,7 @@ impl Settings {
                 container(cats.wrap().vertical_spacing(6)).width(Length::Fill),
                 all_none
             ]
-                .spacing(10),
+            .spacing(10),
             self.toggle(
                 theme,
                 self.t("ntfy_mentions"),
@@ -192,7 +191,10 @@ impl Settings {
                     .on_submit(msg(Action::NtfyKeywordAdd))
                     .padding(5)
                     .width(Length::Fill),
-                action_button(self.t("flags_add"), Some(Action::NtfyKeywordAdd)),
+                action_button(
+                    self.t("flags_add"),
+                    Some(Action::NtfyKeywordAdd)
+                ),
             ]
             .spacing(6),
             self.ntfy_filter(false, self.t("ntfy_flag_filter"), theme),
@@ -307,11 +309,14 @@ impl Settings {
             hint(self.t("ntfy_where_hint"), theme),
             list,
             row![
-                text_input("#channel", &self.ntfy_chan_new[usize::from(mention)])
-                    .on_input(move |v| msg(Action::NtfyChanNew(mention, v)))
-                    .on_submit(msg(Action::NtfyChanAdd(mention)))
-                    .padding(5)
-                    .width(Length::Fill),
+                text_input(
+                    "#channel",
+                    &self.ntfy_chan_new[usize::from(mention)]
+                )
+                .on_input(move |v| msg(Action::NtfyChanNew(mention, v)))
+                .on_submit(msg(Action::NtfyChanAdd(mention)))
+                .padding(5)
+                .width(Length::Fill),
                 action_button(
                     self.t("flags_add"),
                     Some(Action::NtfyChanAdd(mention))
@@ -341,7 +346,11 @@ fn step<'a>(
     };
 
     let marker: Element<'a, Message> = if done {
-        icon::check().width(11).height(11).style(theme::text::success).into()
+        icon::check()
+            .width(11)
+            .height(11)
+            .style(theme::text::success)
+            .into()
     } else {
         text(number.to_string())
             .size(theme::TEXT_SIZE - 1.0)

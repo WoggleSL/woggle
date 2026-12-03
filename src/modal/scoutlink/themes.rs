@@ -63,16 +63,8 @@ impl Settings {
 
         let modes = segmented(
             vec![
-                (
-                    self.t("mode_dark"),
-                    dark,
-                    msg(Action::ThemeMode(true)),
-                ),
-                (
-                    self.t("mode_light"),
-                    !dark,
-                    msg(Action::ThemeMode(false)),
-                ),
+                (self.t("mode_dark"), dark, msg(Action::ThemeMode(true))),
+                (self.t("mode_light"), !dark, msg(Action::ThemeMode(false))),
             ],
             theme,
         );
@@ -94,12 +86,9 @@ impl Settings {
 
         let folder = row![
             button(
-                row![
-                    icon::open(),
-                    text(self.t("theme_folder")),
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
+                row![icon::open(), text(self.t("theme_folder")),]
+                    .spacing(6)
+                    .align_y(Alignment::Center),
             )
             .padding([5, 12])
             .style(|theme, status| theme::button::secondary(
@@ -130,7 +119,11 @@ impl Settings {
         theme: &'a Theme,
     ) -> Element<'a, Message> {
         let styles = card.styles;
-        let accent = styles.text.warning.color.unwrap_or(styles.text.primary.color);
+        let accent = styles
+            .text
+            .warning
+            .color
+            .unwrap_or(styles.text.primary.color);
         let swatch = |color: Color, w: f32| -> Element<'a, Message> {
             container(Space::new().width(w).height(5))
                 .style(move |_: &Theme| container::Style {
@@ -259,8 +252,7 @@ mod tests {
     #[test]
     fn built_in_cards_come_first_in_the_agreed_order() {
         let all = data::appearance::theme::built_in();
-        let keys: Vec<_> =
-            cards(&all).into_iter().map(|c| c.key).collect();
+        let keys: Vec<_> = cards(&all).into_iter().map(|c| c.key).collect();
         assert_eq!(
             keys,
             ["woggle-night", "scoutlink-dark", "scoutlink-light", "ferra"]
@@ -276,11 +268,8 @@ mod tests {
                 Styles::default(),
             ));
         }
-        let keys: Vec<_> = cards(&all)
-            .into_iter()
-            .skip(4)
-            .map(|c| c.key)
-            .collect();
+        let keys: Vec<_> =
+            cards(&all).into_iter().skip(4).map(|c| c.key).collect();
         assert_eq!(keys, ["apple", "zebra"]);
     }
 }

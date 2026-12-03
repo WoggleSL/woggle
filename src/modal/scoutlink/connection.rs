@@ -56,8 +56,8 @@ impl Settings {
             .spacing(6),
         );
 
-        let mut channels = column![label(self.t("conn_channels"), theme)]
-            .spacing(6);
+        let mut channels =
+            column![label(self.t("conn_channels"), theme)].spacing(6);
         for (i, name) in self.extra.channels.iter().enumerate() {
             channels = channels.push(
                 row![
@@ -82,7 +82,10 @@ impl Settings {
             ]
             .spacing(6),
         );
-        rows.add(&[self.t("conn_channels"), self.t("conn_add_channel")], channels);
+        rows.add(
+            &[self.t("conn_channels"), self.t("conn_add_channel")],
+            channels,
+        );
 
         rows.add(
             &[self.t("servers"), self.t("servers_hint")],
