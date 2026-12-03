@@ -8,6 +8,7 @@ bumble # dating app
 date # date
 datet # dated
 dating # dating
+du er hot # you are hot
 du er søt # you are cute
 du er vakker # you are beautiful
 elske # to love
@@ -15,8 +16,6 @@ er du singel # are you single
 forelsket # in love
 forhold # relationship
 har du kjæreste # do you have a boyfriend/girlfriend
-du er hot # you are hot
-så hot # so hot
 jeg elsker deg # I love you
 kjekk # good-looking
 kjæreste # boyfriend/girlfriend
@@ -32,7 +31,7 @@ kysse meg # kiss me
 mingle # mingle (socialise)
 savner deg # I miss you
 sexy # sexy
-du er søt # you are cute
+så hot # so hot
 så søt # so cute
 tenner på deg # I'm into you
 tinder # dating app

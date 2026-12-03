@@ -12,9 +12,6 @@ faan # damn (strong swear)
 faen # damn (strong swear)
 faens # damned (swear)
 faenskap # damn stuff
-fy fan # damn it
-for fan # for god's sake
-hva fan # what the hell
 fanden # the devil / damn
 fandens # damned (adj.)
 fanskap # damn (noun)
@@ -23,6 +20,7 @@ fitta # cunt (vulgar) !2
 fitte # cunt (vulgar) !2
 fittene # the cunts (vulgar, plural) !2
 fitter # cunts (vulgar, plural) !2
+for fan # for god's sake
 fuck # fuck !2
 fucka # fucker (spelling variant) !2
 fucker # fucker !2
@@ -30,6 +28,7 @@ fucking # fucking !2
 fuk # fuck (spelling variant) !2
 fuking # fucking (spelling variant) !2
 fukk # fuck (spelling variant) !2
+fy fan # damn it
 helvete # hell
 helvetes # hell's (swear)
 helvette # hell (spelling variant)
@@ -38,6 +37,7 @@ hore # whore !2
 horer # whores !2
 horeunge # whore child (insult) !2
 horungen # the whore child (insult) !2
+hva fan # what the hell
 hvorunge # whore child (insult) !2
 jævel # bastard / devil
 jævla # damned (adj.)
