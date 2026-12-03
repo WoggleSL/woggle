@@ -53,8 +53,18 @@ image = "chat-logs.png"
 crop = "610x575+335+113"
 
 [[scene]]
-scene = "settings:general"
+scene = "settings:appearance"
 image = "settings.png"
+crop = "680x640+300+80"
+
+[[scene]]
+scene = "settings:moderation"
+image = "settings-moderation.png"
+crop = "680x640+300+80"
+
+[[scene]]
+scene = "settings:autoreply"
+image = "settings-autoreply.png"
 crop = "680x640+300+80"
 
 [[scene]]

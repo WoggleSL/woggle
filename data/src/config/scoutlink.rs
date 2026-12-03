@@ -17,7 +17,7 @@ pub const LANGUAGES: [(&str, &str); 4] = [
     ("en", "English"),
 ];
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct ScoutLink {
     pub language: String,
@@ -62,7 +62,7 @@ impl Default for ScoutLink {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct FlagSettings {
     pub enabled: bool,
@@ -95,7 +95,7 @@ pub enum FilterMode {
     Whitelist,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct ChannelFilter {
     pub mode: FilterMode,
@@ -103,7 +103,7 @@ pub struct ChannelFilter {
 }
 
 /// `[scoutlink.ntfy]`: push moderation notifications to the user's topic.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct NtfySettings {
     pub enabled: bool,
@@ -136,7 +136,7 @@ impl Default for NtfySettings {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct AutoReply {
     pub enabled: bool,
@@ -555,6 +555,307 @@ pub fn text(language: &str, key: &str) -> &'static str {
             "Ogiltig tangent",
             "Invalid key",
         ],
+        "tab_appearance" => ["Utseende", "Udseende", "Utseende", "Appearance"],
+        "tab_moderation" => {
+            ["Moderasjon", "Moderation", "Moderering", "Moderation"]
+        }
+        "tab_flags" => ["Flagging", "Flagning", "Flaggning", "Flagging"],
+        "tab_alerts" => ["Varsler", "Beskeder", "Aviseringar", "Alerts"],
+        "tab_keys" => ["Taster", "Taster", "Tangenter", "Keys"],
+        "search_settings" => [
+            "Søk i innstillinger",
+            "Søg i indstillinger",
+            "Sök i inställningar",
+            "Search settings",
+        ],
+        "search_none" => [
+            "Ingen innstillinger passer",
+            "Ingen indstillinger passer",
+            "Inga inställningar passar",
+            "No settings match",
+        ],
+        "badge_default_on" => [
+            "standard: på",
+            "standard: til",
+            "standard: på",
+            "default: on",
+        ],
+        "badge_default_off" => [
+            "standard: av",
+            "standard: fra",
+            "standard: av",
+            "default: off",
+        ],
+        "badge_affects_bans" => [
+            "Påvirker alle ban",
+            "Påvirker alle ban",
+            "Påverkar alla ban",
+            "Affects every ban",
+        ],
+        "badge_reconnect" => [
+            "Trenger ny tilkobling",
+            "Kræver ny forbindelse",
+            "Kräver ny anslutning",
+            "Needs reconnect",
+        ],
+        "unsaved" => [
+            "endringer ikke lagret",
+            "ændringer ikke gemt",
+            "ändringar inte sparade",
+            "unsaved changes",
+        ],
+        "unsaved_one" => [
+            "endring ikke lagret",
+            "ændring ikke gemt",
+            "ändring inte sparad",
+            "unsaved change",
+        ],
+        "discard_q" => [
+            "Forkaste endringene?",
+            "Kassere ændringerne?",
+            "Förkasta ändringarna?",
+            "Discard the changes?",
+        ],
+        "discard" => ["Forkast", "Kassér", "Förkasta", "Discard"],
+        "keep_editing" => [
+            "Fortsett å redigere",
+            "Fortsæt med at redigere",
+            "Fortsätt redigera",
+            "Keep editing",
+        ],
+        "sec_panel" => [
+            "Moderasjonspanelet",
+            "Moderationspanelet",
+            "Modereringspanelen",
+            "The moderation panel",
+        ],
+        "sec_actions" => [
+            "Hvordan handlinger sendes",
+            "Hvordan handlinger sendes",
+            "Hur åtgärder skickas",
+            "How actions are sent",
+        ],
+        "sec_nicklist" => {
+            ["Nicklisten", "Nicklisten", "Nicklistan", "The nick list"]
+        }
+        "sec_you" => ["Deg", "Dig", "Dig", "You"],
+        "panel_hint" => [
+            "Panelet har knapper for advarsel, kick og ban med ferdige begrunnelser.",
+            "Panelet har knapper til advarsel, kick og ban med færdige begrundelser.",
+            "Panelen har knappar för varning, kick och ban med färdiga motiveringar.",
+            "The panel has buttons for warn, kick and ban with ready-made reasons.",
+        ],
+        "only_when_op_hint" => [
+            "Skjuler panelet der du ikke kan bruke det (du har ikke @ foran nicket ditt).",
+            "Skjuler panelet, hvor du ikke kan bruge det (du har ikke @ foran dit nick).",
+            "Döljer panelen där du inte kan använda den (du har inte @ framför ditt nick).",
+            "Hides the panel where you cannot use it (you have no @ in front of your nick).",
+        ],
+        "nicklist_groups_hint" => [
+            "IRCop, operatører, voice (kan snakke i modererte kanaler) og vanlige brukere.",
+            "IRCop, operatører, voice (kan skrive i modererede kanaler) og almindelige brugere.",
+            "IRCop, operatörer, voice (kan skriva i modererade kanaler) och vanliga användare.",
+            "IRCops, operators, voiced users (can talk in moderated channels) and everyone else.",
+        ],
+        "sidebar_sections_hint" => [
+            "Kanaler og brukere får hver sin del i sidepanelet.",
+            "Kanaler og brugere får hver deres del i sidepanelet.",
+            "Kanaler och användare får var sin del i sidopanelen.",
+            "Channels and users get their own section in the sidebar.",
+        ],
+        "language_hint" => [
+            "Språket på knapper, ferdige meldinger og innstillinger.",
+            "Sproget på knapper, færdige beskeder og indstillinger.",
+            "Språket på knappar, färdiga meddelanden och inställningar.",
+            "The language of buttons, ready-made messages and settings.",
+        ],
+        "theme_title" => ["Tema", "Tema", "Tema", "Theme"],
+        "theme_hint" => [
+            "Trykk på et kort for å prøve temaet med en gang. Lagre for å beholde det.",
+            "Tryk på et kort for at prøve temaet med det samme. Gem for at beholde det.",
+            "Klicka på ett kort för att prova temat direkt. Spara för att behålla det.",
+            "Click a card to try the theme straight away. Save to keep it.",
+        ],
+        "mode_dark" => {
+            ["Mørk modus", "Mørk tilstand", "Mörkt läge", "Dark mode"]
+        }
+        "mode_light" => {
+            ["Lys modus", "Lys tilstand", "Ljust läge", "Light mode"]
+        }
+        "theme_in_use" => ["Valgt", "Valgt", "Vald", "Selected"],
+        "theme_folder" => [
+            "Åpne temamappe",
+            "Åbn temamappe",
+            "Öppna temamappen",
+            "Open theme folder",
+        ],
+        "theme_folder_hint" => [
+            "Egne temaer legges som .toml-filer i denne mappen.",
+            "Egne temaer lægges som .toml-filer i denne mappe.",
+            "Egna teman läggs som .toml-filer i den här mappen.",
+            "Put your own themes in this folder as .toml files.",
+        ],
+        "font_size_hint" => [
+            "Mellom 6 og 72.",
+            "Mellem 6 og 72.",
+            "Mellan 6 och 72.",
+            "Between 6 and 72.",
+        ],
+        "unit_pt" => ["punkt", "punkt", "punkt", "points"],
+        "timestamp_hint" => [
+            "For eksempel %H:%M gir 14:05. Tomt = standard.",
+            "For eksempel %H:%M giver 14:05. Tomt = standard.",
+            "Till exempel %H:%M ger 14:05. Tomt = standard.",
+            "For example %H:%M gives 14:05. Empty = default.",
+        ],
+        "unit_seconds" => ["sekunder", "sekunder", "sekunder", "seconds"],
+        "flags_what" => [
+            "Et flagg er bare et merke bak meldingen. Ingenting slettes eller skjules, og ingen andre ser det.",
+            "Et flag er kun et mærke bag beskeden. Intet slettes eller skjules, og ingen andre ser det.",
+            "En flagga är bara ett märke bakom meddelandet. Inget raderas eller döljs, och ingen annan ser den.",
+            "A flag is only a mark behind the message. Nothing is deleted or hidden and nobody else sees it.",
+        ],
+        "flags_lang_hint" => [
+            "Språk med hake er på. Hvert språk har egne ordlister.",
+            "Sprog med flueben er til. Hvert sprog har egne ordlister.",
+            "Språk med bock är på. Varje språk har egna ordlistor.",
+            "Languages with a tick are on. Each language has its own word lists.",
+        ],
+        "flags_list_for" => [
+            "Ordliste for",
+            "Ordliste for",
+            "Ordlista för",
+            "Word list for",
+        ],
+        "flags_words" => ["ord", "ord", "ord", "words"],
+        "ntfy_step1" => [
+            "Installer appen ntfy",
+            "Installer appen ntfy",
+            "Installera appen ntfy",
+            "Install the ntfy app",
+        ],
+        "ntfy_step1_hint" => [
+            "Gratis, på telefonen din. Last ned fra ntfy.sh.",
+            "Gratis, på din telefon. Hent den fra ntfy.sh.",
+            "Gratis, till din telefon. Ladda ner från ntfy.sh.",
+            "Free, on your phone. Get it from ntfy.sh.",
+        ],
+        "ntfy_step2" => [
+            "Velg et hemmelig kanalnavn",
+            "Vælg et hemmeligt kanalnavn",
+            "Välj ett hemligt kanalnamn",
+            "Pick a secret channel name",
+        ],
+        "ntfy_step2_hint" => [
+            "Skriv samme navn i appen. Bruk noe ingen kan gjette.",
+            "Skriv samme navn i appen. Brug noget ingen kan gætte.",
+            "Skriv samma namn i appen. Använd något ingen kan gissa.",
+            "Type the same name in the app. Use something nobody can guess.",
+        ],
+        "ntfy_random" => [
+            "Lag tilfeldig",
+            "Lav tilfældigt",
+            "Skapa slumpmässigt",
+            "Make a random one",
+        ],
+        "ntfy_step3" => [
+            "Send en prøve",
+            "Send en prøve",
+            "Skicka ett prov",
+            "Send a test",
+        ],
+        "ntfy_step3_hint" => [
+            "Kom den fram på telefonen?",
+            "Kom den frem på telefonen?",
+            "Kom den fram till telefonen?",
+            "Did it arrive on your phone?",
+        ],
+        "ntfy_step4" => [
+            "Hva skal du få varsel om?",
+            "Hvad skal du have besked om?",
+            "Vad ska du få avisering om?",
+            "What should you be notified about?",
+        ],
+        "select_all" => ["Velg alle", "Vælg alle", "Välj alla", "Select all"],
+        "select_none" => ["Ingen", "Ingen", "Inga", "None"],
+        "ntfy_where" => [
+            "I hvilke kanaler?",
+            "I hvilke kanaler?",
+            "I vilka kanaler?",
+            "In which channels?",
+        ],
+        "ntfy_all_except" => {
+            ["Alle unntatt", "Alle undtagen", "Alla utom", "All except"]
+        }
+        "ntfy_only" => ["Bare disse", "Kun disse", "Bara dessa", "Only these"],
+        "ntfy_where_hint" => [
+            "Alle unntatt, med tom liste, betyr alle kanaler.",
+            "Alle undtagen, med tom liste, betyder alle kanaler.",
+            "Alla utom, med tom lista, betyder alla kanaler.",
+            "All except, with an empty list, means every channel.",
+        ],
+        "ntfy_advanced" => [
+            "Avansert: egen ntfy-server og tilgangstoken",
+            "Avanceret: egen ntfy-server og adgangstoken",
+            "Avancerat: egen ntfy-server och åtkomsttoken",
+            "Advanced: own ntfy server and access token",
+        ],
+        "ntfy_channel_name" => [
+            "Kanalnavn i ntfy",
+            "Kanalnavn i ntfy",
+            "Kanalnamn i ntfy",
+            "Channel name in ntfy",
+        ],
+        "autoreply_hint" => [
+            "Woggle svarer i ditt navn. Bruk det når du er opptatt som operatør.",
+            "Woggle svarer i dit navn. Brug det, når du er optaget som operatør.",
+            "Woggle svarar i ditt namn. Använd det när du är upptagen som operatör.",
+            "Woggle replies in your name. Use it when you are busy as an operator.",
+        ],
+        "autoreply_skip" => [
+            "Svar ikke til",
+            "Svar ikke til",
+            "Svara inte till",
+            "Do not reply to",
+        ],
+        "cooldown_title" => [
+            "Vent før samme person får svar igjen",
+            "Vent før samme person får svar igen",
+            "Vänta innan samma person får svar igen",
+            "Wait before the same person gets a reply again",
+        ],
+        "cooldown_range" => [
+            "Mellom 0 og 86400 sekunder",
+            "Mellem 0 og 86400 sekunder",
+            "Mellan 0 och 86400 sekunder",
+            "Between 0 and 86400 seconds",
+        ],
+        "autoreply_preview" => [
+            "Slik ser svaret ut for Nora:",
+            "Sådan ser svaret ud for Nora:",
+            "Så här ser svaret ut för Nora:",
+            "This is what Nora gets:",
+        ],
+        "conn_hint" => [
+            "Endringer her brukes neste gang du kobler til.",
+            "Ændringer her bruges næste gang du forbinder.",
+            "Ändringar här används nästa gång du ansluter.",
+            "Changes here are used the next time you connect.",
+        ],
+        "servers_hint" => [
+            "Navnene i config.toml som ScoutLink-funksjonene gjelder for.",
+            "Navnene i config.toml, som ScoutLink-funktionerne gælder for.",
+            "Namnen i config.toml som ScoutLink-funktionerna gäller för.",
+            "Names in config.toml that the ScoutLink features apply to.",
+        ],
+        "kb_reset_tip" => [
+            "Tilbake til standard",
+            "Tilbage til standard",
+            "Tillbaka till standard",
+            "Back to default",
+        ],
+        "show_advanced" => ["Vis", "Vis", "Visa", "Show"],
+        "hide_advanced" => ["Skjul", "Skjul", "Dölj", "Hide"],
         _ => ["", "", "", ""],
     };
     row[i]
@@ -868,6 +1169,18 @@ pub fn valid_timestamp(format: &str) -> bool {
 /// Font size the settings window accepts.
 pub fn parse_font_size(size: &str) -> Option<i64> {
     size.trim().parse::<i64>().ok().filter(|n| (6..=72).contains(n))
+}
+
+/// A hard to guess ntfy topic name, e.g. `woggle-k3x9m2qd7a4f`.
+pub fn random_topic() -> String {
+    use rand::prelude::*;
+
+    const CHARS: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    let mut rng = rand::rng();
+    let tail: String = (0..12)
+        .map(|_| char::from(CHARS[rng.random_range(0..CHARS.len())]))
+        .collect();
+    format!("woggle-{tail}")
 }
 
 /// Current binding of a keyboard action, as config text.

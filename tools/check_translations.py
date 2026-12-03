@@ -20,7 +20,7 @@ def err(msg):
 
 STR = r'"(?:[^"\\]|\\.)*"'
 TABLE = re.compile(r"let \w+: \[&[^;]*; 4\] = match")
-ARM = re.compile(r'^\s*"(\w+)"\s*=>\s*\[(.*?)\],?\s*$', re.S | re.M)
+ARM = re.compile(r'^\s*"(\w+)"\s*=>\s*\{?\s*\[(.*?)\]\s*\}?,?\s*$', re.S | re.M)
 
 
 def rust_files():

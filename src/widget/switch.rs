@@ -12,6 +12,7 @@ pub struct Switch<'a, Message> {
     on: bool,
     default_chip: Option<&'a str>,
     danger_chip: Option<&'a str>,
+    note_chip: Option<&'a str>,
     on_toggle: Option<Box<dyn Fn(bool) -> Message + 'a>>,
     theme: &'a Theme,
 }
@@ -27,6 +28,7 @@ pub fn switch<'a, Message>(
         on,
         default_chip: None,
         danger_chip: None,
+        note_chip: None,
         on_toggle: None,
         theme,
     }
@@ -50,6 +52,12 @@ impl<'a, Message> Switch<'a, Message> {
         self
     }
 
+    /// Blue chip for a side note, e.g. "Trenger ny tilkobling".
+    pub fn note(mut self, label: &'a str) -> Self {
+        self.note_chip = Some(label);
+        self
+    }
+
     pub fn on_toggle(mut self, f: impl Fn(bool) -> Message + 'a) -> Self {
         self.on_toggle = Some(Box::new(f));
         self
@@ -64,6 +72,7 @@ impl<'a, Message: 'a> From<Switch<'a, Message>> for Element<'a, Message> {
             on,
             default_chip,
             danger_chip,
+            note_chip,
             on_toggle,
             theme,
         } = switch;
@@ -79,6 +88,12 @@ impl<'a, Message: 'a> From<Switch<'a, Message>> for Element<'a, Message> {
 
         if let Some(label) = default_chip {
             heading = heading.push(chip(label, colors.secondary.color));
+        }
+        if let Some(label) = note_chip {
+            heading = heading.push(chip(
+                label,
+                colors.info.color.unwrap_or(colors.primary.color),
+            ));
         }
         if let Some(label) = danger_chip {
             heading = heading.push(chip(label, colors.error.color));

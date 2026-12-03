@@ -90,6 +90,11 @@ pub enum Event {
     ConfirmFileUpload,
     KeyringPasswordStored,
     ScoutLinkSaved,
+    /// Show a theme choice before it is saved.
+    PreviewTheme {
+        dark: String,
+        light: String,
+    },
     Quit,
     SendModes {
         server: Server,
@@ -167,7 +172,13 @@ impl Modal {
         message: Message,
     ) -> (Task<Message>, Option<Event>) {
         match message {
-            Message::Cancel => (Task::none(), Some(Event::CloseModal)),
+            Message::Cancel => {
+                if let Self::ScoutLink(settings) = self {
+                    settings.update(scoutlink::Action::Cancel)
+                } else {
+                    (Task::none(), Some(Event::CloseModal))
+                }
+            }
             Message::ConfirmFileUpload => {
                 (Task::none(), Some(Event::ConfirmFileUpload))
             }
@@ -300,6 +311,7 @@ impl Modal {
         &'a self,
         font: &'a config::Font,
         theme: &'a Theme,
+        window_height: f32,
     ) -> Element<'a, Message> {
         match self {
             Modal::ReloadConfigurationError(error) => {
@@ -326,7 +338,9 @@ impl Modal {
             Modal::KeyringPassword(keyring_password) => {
                 keyring_password.view(font, theme)
             }
-            Modal::ScoutLink(settings) => settings.view(font, theme),
+            Modal::ScoutLink(settings) => {
+                settings.view(font, theme, window_height)
+            }
             Modal::ChatLogs(logs) => logs.view(theme),
             Modal::Update(update) => update.view(theme),
             Modal::Moderation(m) => m.view(theme),

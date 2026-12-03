@@ -1468,11 +1468,38 @@ impl Halloy {
                         modal::Event::Quit => {
                             return self.exit();
                         }
+                        modal::Event::PreviewTheme { dark, light } => {
+                            let find = |name: &str| {
+                                self.config
+                                    .appearance
+                                    .all
+                                    .iter()
+                                    .find(|t| t.name.eq_ignore_ascii_case(name))
+                                    .cloned()
+                            };
+                            if let (Some(dark), Some(light)) =
+                                (find(&dark), find(&light))
+                            {
+                                let selected =
+                                    data::appearance::Selected::dynamic(
+                                        light, dark,
+                                    );
+                                self.theme =
+                                    self.current_mode.theme(&selected).into();
+                            }
+                        }
                         modal::Event::CloseModal => {
                             let cancel_upload = matches!(
                                 self.modal,
                                 Some(Modal::ConfirmFileUpload { .. })
                             );
+                            // Drop a theme that was only being tried out.
+                            if matches!(self.modal, Some(Modal::ScoutLink(_))) {
+                                self.theme = self
+                                    .current_mode
+                                    .theme(&self.config.appearance.selected)
+                                    .into();
+                            }
                             self.modal = None;
                             if cancel_upload
                                 && let Screen::Dashboard(_) = &self.screen
@@ -2079,7 +2106,11 @@ impl Halloy {
                 })
                 .map(|modal| {
                     modal
-                        .view(&self.config.font, &self.theme)
+                        .view(
+                            &self.config.font,
+                            &self.theme,
+                            self.main_window.size.height,
+                        )
                         .map(Message::Modal)
                 });
 
@@ -2130,7 +2161,11 @@ impl Halloy {
                 .filter(|modal| modal.window_id() == Some(id))
                 .map(|modal| {
                     modal
-                        .view(&self.config.font, &self.theme)
+                        .view(
+                            &self.config.font,
+                            &self.theme,
+                            self.main_window.size.height,
+                        )
                         .map(Message::Modal)
                 });
 

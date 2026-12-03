@@ -359,7 +359,9 @@ pub fn open(
                 pane::Message::OpenChannelModes(pane),
             ))
         }
-        "settings:general" => settings_tab(Tab::General),
+        "settings:appearance" => settings_tab(Tab::Appearance),
+        "settings:moderation" => settings_tab(Tab::Moderation),
+        "settings:autoreply" => settings_tab(Tab::AutoReply),
         "settings:flags" => settings_tab(Tab::Flags),
         "settings:ntfy" => settings_tab(Tab::Ntfy),
         "settings:connection" => settings_tab(Tab::Connection),
