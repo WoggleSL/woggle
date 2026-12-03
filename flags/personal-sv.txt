@@ -26,7 +26,8 @@ mobilnummer # mobile number
 när har du födelsedag # when is your birthday
 postnummer # postcode
 radera ditt konto # delete your account
-re:\b\d(?: ?\d){7,}\b # phone number, 8 or more numbers
+re:(?:\+|\b00)[0-9](?: ?[0-9]){7,11}\b # phone number, 8 or more numbers
+re:\b(?:1[0-8]|2[1-9]|[3-9][0-9]|0[0-9])(?: ?[0-9]){6,11}\b # phone number, 8 or more numbers
 skicka en selfie # send a selfie
 snap mig # snap me (Snapchat)
 swishnumret ditt # your Swish number

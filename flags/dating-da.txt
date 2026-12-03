@@ -13,7 +13,8 @@ er du single # are you single
 forelsket # in love
 forhold # relationship
 har du kæreste # do you have a boyfriend/girlfriend
-hot # hot
+du er hot # you are hot
+så hot # so hot
 jeg elsker dig # I love you
 kys # kiss
 kys mig # kiss me
@@ -25,7 +26,8 @@ mingle # mingle (socialise)
 savner dig # I miss you
 sexet # sexy
 smuk # beautiful
-sød # cute
+du er sød # you are cute
+så sød # so cute
 tinder # dating app
 valentine # valentine
 vil du date # do you want to date

@@ -10,7 +10,10 @@ djävulen # the devil
 dra åt helvete # go to hell
 dumjävel # stupid bastard
 dumjäveln # the stupid bastard
-fan # damn (mild swear)
+fy fan # damn it
+vad fan # what the hell
+fan ta # damn
+fan vad # damn, what
 fan i helvete # damn it to hell
 fan också # damn it too
 fanskap # damn (noun)
