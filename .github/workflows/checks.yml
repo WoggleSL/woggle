@@ -20,9 +20,55 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      rust: ${{ steps.files.outputs.rust }}
+      deps: ${{ steps.files.outputs.deps }}
+      workflows: ${{ steps.files.outputs.workflows }}
+      flags: ${{ steps.files.outputs.flags }}
+    steps:
+      - id: files
+        name: Which files changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # Tags, manual runs, new branches and very large diffs: treat everything as changed.
+          all=false
+          case "$EVENT:$REF" in workflow_dispatch:*|schedule:*|*:refs/tags/*) all=true ;; esac
+          [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ] && all=true
+          if [ "$all" = false ]; then
+            gh api "repos/$REPO/compare/$BASE...$HEAD" --jq '.files | length, .[].filename' > files.txt || all=true
+            [ "$(head -n1 files.txt)" -ge 300 ] 2>/dev/null && all=true
+            tail -n +2 files.txt > changed.txt
+          fi
+          rust=$all; deps=$all; workflows=$all; flags=$all
+          if [ "$all" = false ]; then
+            while IFS= read -r f; do
+              case "$f" in
+                *.rs|*Cargo.toml|Cargo.lock|rustfmt.toml|clippy.toml|.github/unsafe-allowlist.txt|tools/check_*.py) rust=true ;;
+              esac
+              case "$f" in *Cargo.toml|Cargo.lock|deny.toml) deps=true ;; esac
+              case "$f" in .github/workflows/*|.github/zizmor.yml|.github/actions/*) workflows=true ;; esac
+              case "$f" in flags/*|tools/check_flag_lists.py) flags=true ;; esac
+            done < changed.txt
+          fi
+          {
+            echo "rust=$rust"; echo "deps=$deps"; echo "workflows=$workflows"; echo "flags=$flags"
+          } >> "$GITHUB_OUTPUT"
+
   fmt:
     name: fmt
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: (github.event_name == 'pull_request') && (needs.changes.outputs.rust == 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Summary
@@ -50,7 +96,8 @@ jobs:
 
   clippy:
     name: clippy
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: (github.event_name == 'pull_request') && (needs.changes.outputs.rust == 'true')
     runs-on: ubuntu-22.04
     steps:
       - name: Summary
@@ -79,7 +126,8 @@ jobs:
 
   test:
     name: test
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: (github.event_name == 'pull_request') && (needs.changes.outputs.rust == 'true')
     runs-on: ubuntu-22.04
     steps:
       - name: Summary
@@ -107,6 +155,8 @@ jobs:
 
   cargo-deny:
     name: cargo-deny
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Summary
@@ -128,7 +178,8 @@ jobs:
 
   unsafe:
     name: unsafe
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: (github.event_name == 'pull_request') && (needs.changes.outputs.rust == 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Summary
@@ -150,7 +201,8 @@ jobs:
     name: dependency-review
     # Needs the dependency graph, which GitHub only offers private repositories with Advanced
     # Security. Runs by itself once the repository is public.
-    if: github.event_name == 'pull_request' && !github.event.repository.private
+    needs: changes
+    if: (github.event_name == 'pull_request' && !github.event.repository.private) && (needs.changes.outputs.deps == 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Summary
@@ -202,7 +254,8 @@ jobs:
 
   workflows:
     name: workflows
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: (github.event_name == 'pull_request') && (needs.changes.outputs.workflows == 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Summary
@@ -246,7 +299,8 @@ jobs:
 
   translations:
     name: translations
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: (github.event_name == 'pull_request') && (needs.changes.outputs.rust == 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Summary
@@ -266,7 +320,8 @@ jobs:
 
   flag-lists:
     name: flag-lists
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: (github.event_name == 'pull_request') && (needs.changes.outputs.flags == 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Summary
