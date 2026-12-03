@@ -12,7 +12,8 @@ on:
   pull_request_review:
     types: [submitted, dismissed]
   # Builds started by Actions don't send check_suite events, so listen for the build itself.
-  workflow_run:
+  # Safe here: it only reads the board and the PRs through the API; no code from the run is used.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [Woggle build]
     types: [completed]
   schedule:
