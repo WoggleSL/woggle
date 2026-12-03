@@ -75,27 +75,55 @@ def review(pr, event, body):
     return r["errors"][0].get("message", "unknown error") if "errors" in r else None
 
 
-def checks(pr):
-    """Return (overall, passed, failed, pending) for the PR's latest commit."""
+_required = {}
+
+
+def required_checks(repo):
+    """Status checks the repository's rules require on its default branch (empty: none set)."""
+    if repo not in _required:
+        rules = rest(f"repos/{ORG}/{repo}/rules/branches/main", token=REVIEW_TOKEN) or []
+        _required[repo] = {c["context"] for r in rules if r.get("type") == "required_status_checks"
+                           for c in r["parameters"]["required_status_checks"]}
+    return _required[repo]
+
+
+def _results(pr):
     roll = ((pr["commits"]["nodes"] or [{}])[0].get("commit") or {}).get("statusCheckRollup") or {}
-    passed, failed, pending = [], [], []
     for c in (roll.get("contexts") or {}).get("nodes", []):
         name = c.get("name") or c.get("context") or "check"
         result = c.get("conclusion") or c.get("state")
         if c.get("status") not in (None, "COMPLETED") or result in ("PENDING", "EXPECTED", None):
-            pending.append(name)
+            yield name, "pending"
         elif result in ("SUCCESS", "NEUTRAL", "SKIPPED"):
-            passed.append(name)
+            yield name, "passed"
         else:
-            failed.append(name)
+            yield name, "failed"
+
+
+def checks(pr):
+    """Return (overall, passed, failed, pending). Only required checks decide the overall result;
+    repositories without required checks use every build-like check (housekeeping jobs ignored)."""
+    required = required_checks(pr["repository"]["name"])
+    housekeeping = {"dispatch", "sync", "order", "command", "stats"}
+    passed, failed, pending = [], [], []
+    for name, state in _results(pr):
+        counts = name in required if required else name not in housekeeping
+        if counts:
+            {"passed": passed, "failed": failed, "pending": pending}[state].append(name)
+    for name in required - {n for n, _ in _results(pr)}:
+        pending.append(name)  # required but not reported yet
     overall = "FAILURE" if failed else "PENDING" if pending else "SUCCESS"
     return overall, passed, failed, pending
 
 
 def check_list(pr):
     overall, passed, failed, pending = checks(pr)
-    lines = [f"- ✅ {n}" for n in passed] + [f"- ❌ {n}" for n in failed] + [f"- ⏳ {n}" for n in pending]
-    return overall, ("\n".join(lines) or "- no checks configured")
+    decisive = set(passed) | set(failed) | set(pending)
+    icon = {"passed": "✅", "failed": "❌", "pending": "⏳"}
+    lines = [f"- {icon['passed']} {n}" for n in passed] + [f"- {icon['failed']} {n}" for n in failed] + \
+            [f"- {icon['pending']} {n}" for n in pending]
+    other = [f"- {icon[s]} {n} (not required)" for n, s in _results(pr) if n not in decisive]
+    return overall, ("\n".join(lines + other) or "- no checks configured")
 
 
 def signature(actor, via):
