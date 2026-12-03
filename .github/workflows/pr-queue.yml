@@ -1,7 +1,7 @@
 name: PR review queue
 
 # Keeps the "PR review queue" org project in sync with the open pull requests in
-# woggle, woggle-scripts and the website. Cards a maintainer moves to "Approve" are
+# woggle, woggle-scripts, the website and the org .github repo. Cards a maintainer moves to "Approve" are
 # checked, approved and squash-merged one at a time; "Deny" requests changes.
 # Runs on pull request activity, right after each Woggle build finishes, and every
 # 5 minutes for board moves and the other repositories.
@@ -47,8 +47,8 @@ jobs:
           app-id: ${{ vars.REVIEW_APP_ID }}
           private-key: ${{ secrets.REVIEW_APP_KEY }}
           owner: WoggleSL
-          # Only the repositories on the review board, and only what reviewing and merging needs.
-          repositories: woggle,woggle-scripts,wogglesl.github.io
+          # Only the repositories on the review board (incl. the org .github repo), and only what reviewing and merging needs.
+          repositories: woggle,woggle-scripts,wogglesl.github.io,.github
           permission-contents: write
           permission-pull-requests: write
           permission-issues: write
