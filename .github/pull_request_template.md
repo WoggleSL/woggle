@@ -22,4 +22,4 @@ Wiki: <link to the wiki page, or "not needed - reason">
 - [ ] Bans, kicks, unbans and `CTCP WOGGLE` handling still follow the review rules in `CONTRIBUTING.md`
 - [ ] New flag entries have a meaning, the right severity and no false positives on ordinary words
 - [ ] Generated files were regenerated, not edited by hand
-- [ ] No real ScoutLink data, no AI co-author or "generated with" lines
+- [ ] No real ScoutLink data (chat logs, nicks, hostnames, screenshots of real channels)
