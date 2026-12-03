@@ -198,7 +198,7 @@ impl Pane {
                 .wrapping(Wrapping::None)
                 .ellipsis(text::Ellipsis::End)
                 .into(),
-            Buffer::ConfigEditor(_) => text("Config Editor")
+            Buffer::ConfigEditor(state) => text(state.title().to_string())
                 .wrapping(Wrapping::None)
                 .ellipsis(text::Ellipsis::End)
                 .into(),
@@ -1014,8 +1014,8 @@ impl From<Pane> for data::Pane {
             Buffer::ChannelDiscovery(state) => data::Buffer::Internal(
                 buffer::Internal::ChannelDiscovery(state.server.clone()),
             ),
-            Buffer::ConfigEditor(_) => {
-                data::Buffer::Internal(buffer::Internal::ConfigEditor)
+            Buffer::ConfigEditor(state) => {
+                data::Buffer::Internal(state.internal())
             }
             Buffer::Search(state) => {
                 data::Buffer::Internal(buffer::Internal::Search(

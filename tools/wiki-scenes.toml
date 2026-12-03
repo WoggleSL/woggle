@@ -86,3 +86,18 @@ crop = "680x640+300+80"
 scene = "settings:keyboard"
 image = "settings-keyboard.png"
 crop = "680x640+300+80"
+
+[[scene]]
+scene = "flag-viewer"
+image = "flag-viewer.png"
+crop = "760x560+260+120"
+
+[[scene]]
+scene = "flag-viewer:list"
+image = "flag-viewer-list.png"
+crop = "760x640+260+80"
+
+[[scene]]
+scene = "list-editor"
+image = "list-editor.png"
+crop = "1280x800+0+0"

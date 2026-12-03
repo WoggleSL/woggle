@@ -1,11 +1,10 @@
 //! Tilkobling: nick, channels to join and which servers Woggle applies to.
 
+use data::lists::ListKind;
+use iced::Alignment;
 use iced::widget::{column, row, text, text_input};
-use iced::{Alignment, Length};
 
-use super::rows::{
-    Row, Rows, action_button, hint, label, note_chip, remove_button,
-};
+use super::rows::{Row, Rows, hint, label, list_row, note_chip};
 use super::{Action, Settings};
 use crate::modal::Message;
 use crate::{Theme, theme};
@@ -46,45 +45,28 @@ impl Settings {
             .spacing(6),
         );
         rows.add(
-            &[self.t("conn_alt_nicks")],
-            column![
-                label(self.t("conn_alt_nicks"), theme),
-                text_input("", &self.extra.alt_nicks)
-                    .on_input(move |v| msg(Action::AltNicks(v)))
-                    .padding(6),
-            ]
-            .spacing(6),
-        );
-
-        let mut channels =
-            column![label(self.t("conn_channels"), theme)].spacing(6);
-        for (i, name) in self.extra.channels.iter().enumerate() {
-            channels = channels.push(
-                row![
-                    text(name.clone()).width(Length::Fill),
-                    remove_button(Action::RemoveChannel(i)),
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-            );
-        }
-        channels = channels.push(
-            row![
-                text_input("#scandinavia", &self.new_channel)
-                    .on_input(move |v| msg(Action::NewChannel(v)))
-                    .on_submit(msg(Action::AddChannel))
-                    .padding(6)
-                    .width(Length::Fill),
-                action_button(
-                    self.t("conn_add_channel"),
-                    Some(Action::AddChannel)
-                ),
-            ]
-            .spacing(6),
+            &[self.t("conn_alt_nicks"), self.t("list_altnicks")],
+            list_row(
+                self.t("list_altnicks"),
+                self.extra
+                    .alt_nicks
+                    .split([',', ' '])
+                    .filter(|n| !n.trim().is_empty())
+                    .count(),
+                ListKind::AltNicks,
+                self,
+                theme,
+            ),
         );
         rows.add(
-            &[self.t("conn_channels"), self.t("conn_add_channel")],
-            channels,
+            &[self.t("conn_channels"), self.t("list_autojoin")],
+            list_row(
+                self.t("conn_channels"),
+                self.extra.channels.len(),
+                ListKind::AutoJoin,
+                self,
+                theme,
+            ),
         );
 
         rows.add(

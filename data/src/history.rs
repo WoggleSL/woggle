@@ -169,7 +169,8 @@ impl Kind {
                 Some(Kind::ChannelMonitor)
             }
             Buffer::Internal(buffer::Internal::ChannelDiscovery(_)) => None,
-            Buffer::Internal(buffer::Internal::ConfigEditor) => None,
+            Buffer::Internal(buffer::Internal::ConfigEditor)
+            | Buffer::Internal(buffer::Internal::ListEditor(_)) => None,
             Buffer::Internal(buffer::Internal::Search(_)) => None,
         }
     }

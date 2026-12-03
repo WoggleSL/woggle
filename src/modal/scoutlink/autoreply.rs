@@ -1,9 +1,10 @@
 //! Autosvar: reply for you when someone writes privately.
 
-use iced::widget::{column, container, row, text, text_input};
-use iced::{Alignment, Length};
+use data::lists::ListKind;
+use iced::Length;
+use iced::widget::{column, container, text};
 
-use super::rows::{Row, Rows, action_button, label, remove_button};
+use super::rows::{Row, Rows, label, list_row};
 use super::{Action, COOLDOWN_MAX, Settings, Toggle};
 use crate::modal::Message;
 use crate::widget::field::{number_field, range_hint};
@@ -55,14 +56,14 @@ impl Settings {
             );
         }
         rows.add(
-            &[self.t("exempt")],
-            column![
-                label(self.t("exempt"), theme),
-                text_input("ChanServ, NickServ", &self.exempt)
-                    .on_input(move |v| msg(Action::Exempt(v)))
-                    .padding(6),
-            ]
-            .spacing(6),
+            &[self.t("exempt"), self.t("list_exempt")],
+            list_row(
+                self.t("exempt"),
+                a.exempt.len(),
+                ListKind::AutoReplyExempt,
+                self,
+                theme,
+            ),
         );
 
         rows.heading(self.t("cooldown_title"));
@@ -95,22 +96,16 @@ impl Settings {
         );
 
         rows.heading(self.t("lines"));
-        let mut lines = column![label(self.t("lines"), theme)].spacing(6);
-        for (i, line) in a.lines.iter().enumerate() {
-            lines = lines.push(
-                row![
-                    text_input("", line)
-                        .on_input(move |v| msg(Action::Line(i, v)))
-                        .padding(6)
-                        .width(Length::Fill),
-                    remove_button(Action::RemoveLine(i)),
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-            );
-        }
-        lines = lines.push(action_button("+", Some(Action::AddLine)));
-        rows.add(&[self.t("lines")], lines);
+        rows.add(
+            &[self.t("lines"), self.t("list_replies")],
+            list_row(
+                self.t("lines"),
+                a.lines.len(),
+                ListKind::AutoReplyLines,
+                self,
+                theme,
+            ),
+        );
 
         let mut preview = column![
             text(self.t("autoreply_preview"))

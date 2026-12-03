@@ -148,30 +148,84 @@ pub struct Entry {
 
 /// Entries of a list: full-line comments and blanks removed, lowercased words.
 pub fn parse(text: &str) -> Vec<Entry> {
+    numbered(text).into_iter().map(|(_, entry)| entry).collect()
+}
+
+/// Like `parse`, with the zero-indexed line each entry came from.
+pub fn numbered(text: &str) -> Vec<(usize, Entry)> {
     text.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        .map(|line| {
-            let (line, severity) = match line.rsplit_once(" !") {
-                Some((rest, n)) if matches!(n.trim(), "1" | "2" | "3") => {
-                    (rest.trim_end(), n.trim().parse().unwrap_or(0))
-                }
-                _ => (line, 0),
-            };
-            match line.split_once(" # ") {
-                Some((w, m)) => Entry {
-                    word: fold(w.trim()),
-                    meaning: m.trim().to_string(),
-                    severity,
-                },
-                None => Entry {
-                    word: fold(line),
-                    meaning: String::new(),
-                    severity,
-                },
-            }
-        })
+        .enumerate()
+        .map(|(i, line)| (i, line.trim()))
+        .filter(|(_, l)| !l.is_empty() && !l.starts_with('#'))
+        .map(|(i, line)| (i, parse_line(line)))
         .collect()
+}
+
+fn parse_line(line: &str) -> Entry {
+    let (line, severity) = match line.rsplit_once(" !") {
+        Some((rest, n)) if matches!(n.trim(), "1" | "2" | "3") => {
+            (rest.trim_end(), n.trim().parse().unwrap_or(0))
+        }
+        _ => (line, 0),
+    };
+    match line.split_once(" # ") {
+        Some((w, m)) => Entry {
+            word: fold(w.trim()),
+            meaning: m.trim().to_string(),
+            severity,
+        },
+        None => Entry {
+            word: fold(line),
+            meaning: String::new(),
+            severity,
+        },
+    }
+}
+
+/// What is wrong with a list text, by zero-indexed line.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Issues {
+    pub entries: usize,
+    /// Lines whose word already appeared higher up.
+    pub duplicates: Vec<usize>,
+    /// Lines with a regex that does not compile, with the reason.
+    pub invalid: Vec<(usize, String)>,
+}
+
+/// Checks a list text: counts entries, finds duplicates and bad regexes.
+pub fn validate(text: &str) -> Issues {
+    let mut issues = Issues::default();
+    let mut seen = HashSet::new();
+    for (line, entry) in numbered(text) {
+        issues.entries += 1;
+        if !seen.insert(entry.word.clone()) {
+            issues.duplicates.push(line);
+        }
+        if let Some(pattern) = entry.word.strip_prefix("re:")
+            && let Err(reason) = compile_regex(pattern)
+        {
+            issues.invalid.push((line, reason));
+        }
+    }
+    issues
+}
+
+/// The built-in text of a list, as shipped.
+pub fn default_text(category: &str, language: &str) -> &'static str {
+    DEFAULTS
+        .iter()
+        .find(|(c, l, _)| *c == category && *l == language)
+        .map_or("", |(_, _, text)| text)
+}
+
+/// The built-in allow list.
+pub fn default_allow() -> Vec<Entry> {
+    parse(DEFAULT_ALLOW)
+}
+
+/// The local allow list: phrases added on top of the built-in ones.
+pub fn allow_path(dir: &Path) -> PathBuf {
+    dir.join("flags").join("allow.txt")
 }
 
 /// The part of a meaning written for `lang`. A meaning without language
@@ -389,6 +443,87 @@ fn word_hits(state: &State, text: &str) -> Flags {
     Flags {
         hits: by_category.into_values().collect(),
         spans,
+    }
+}
+
+/// A copy of every list of every language, for trying a message against
+/// them without touching what is in use.
+pub struct Tester {
+    matcher: Matcher,
+    allow: HashSet<String>,
+    allow_phrases: Matcher,
+    /// What each tag of the matcher stands for: (category, language).
+    tags: Vec<(&'static str, &'static str)>,
+}
+
+/// One entry that matched in `Tester::check`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestHit {
+    pub category: &'static str,
+    pub language: &'static str,
+    pub word: String,
+    pub meaning: String,
+    pub severity: u8,
+}
+
+impl Tester {
+    pub fn new(dir: &Path) -> Self {
+        let mut matcher = Matcher::default();
+        let mut tags = Vec::new();
+        for category in CATEGORIES {
+            let default = category_severity(category);
+            for language in LANGUAGES {
+                let tag = tags.len();
+                tags.push((category, language));
+                for entry in list(dir, category, language) {
+                    matcher.add(tag, &entry, default);
+                }
+            }
+        }
+        let local = std::fs::read_to_string(allow_path(dir)).ok();
+        let mut allow = HashSet::new();
+        let mut allow_phrases = Matcher::default();
+        for entry in &merged_allow(local.as_deref()) {
+            if tokens(&entry.word).len() > 1 {
+                allow_phrases.add(0, entry, 1);
+            } else {
+                allow.extend(tokens(&entry.word));
+            }
+        }
+        Self {
+            matcher,
+            allow,
+            allow_phrases,
+            tags,
+        }
+    }
+
+    pub fn check(&self, text: &str) -> Vec<TestHit> {
+        let allowed: Vec<Range<usize>> = self
+            .allow_phrases
+            .find(text, None)
+            .into_iter()
+            .map(|f| f.span)
+            .collect();
+        self.matcher
+            .find(text, Some(&self.allow))
+            .into_iter()
+            .filter(|f| {
+                !allowed
+                    .iter()
+                    .any(|a| a.start <= f.span.start && f.span.end <= a.end)
+            })
+            .map(|f| {
+                let (category, language) = self.tags[f.tag];
+                TestHit {
+                    category,
+                    language,
+                    word: f.text,
+                    meaning: f.meaning,
+                    severity: f.severity,
+                }
+            })
+            .collect()
     }
 }
 

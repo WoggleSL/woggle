@@ -150,3 +150,50 @@ pub fn note_chip<'a>(label: &'a str, theme: &'a Theme) -> Element<'a, Message> {
         .style(move |theme: &Theme| theme::container::chip(theme, color))
         .into()
 }
+
+/// A list kept in the editor pane: its name, how many entries it has and the
+/// recommended way to change it.
+pub fn list_row<'a>(
+    title: impl Into<String>,
+    count: usize,
+    kind: data::lists::ListKind,
+    settings: &'a super::Settings,
+    theme: &'a Theme,
+) -> Element<'a, Message> {
+    let colors = theme.styles().text;
+    let info = colors.info.color.unwrap_or(colors.primary.color);
+    let edit = button(
+        row![
+            icon::config().width(13).height(13),
+            text(settings.t("fv_edit")),
+            container(
+                text(settings.t("fv_recommended")).size(theme::TEXT_SIZE - 3.0)
+            )
+            .padding([1, 7])
+            .style(move |theme: &Theme| theme::container::chip(theme, info)),
+        ]
+        .spacing(7)
+        .align_y(Alignment::Center),
+    )
+    .padding([5, 12])
+    .style(theme::button::action_primary)
+    .on_press(Message::ScoutLink(Action::EditList(kind)));
+
+    row![
+        iced::widget::column![
+            text(title.into())
+                .style(theme::text::primary)
+                .font_maybe(theme::font_style::primary(theme).map(font::get)),
+            text(format!("{count} {}", settings.t("list_entries")))
+                .size(theme::TEXT_SIZE - 1.0)
+                .style(theme::text::secondary)
+                .font_maybe(theme::font_style::secondary(theme).map(font::get)),
+        ]
+        .spacing(2)
+        .width(iced::Length::Fill),
+        edit,
+    ]
+    .spacing(10)
+    .align_y(Alignment::Center)
+    .into()
+}

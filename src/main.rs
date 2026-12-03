@@ -957,6 +957,13 @@ impl Halloy {
 
                         Task::none()
                     }
+                    Some(dashboard::Event::OpenFlagLists) => {
+                        self.modal = Some(Modal::FlagViewer(
+                            modal::flag_viewer::FlagViewer::new(&self.config),
+                        ));
+
+                        Task::none()
+                    }
                     Some(dashboard::Event::OpenModeration) => {
                         data::woggle_mod::want_peer_stats();
                         self.modal = Some(Modal::Moderation(
@@ -1541,6 +1548,47 @@ impl Halloy {
                             };
 
                             return command.map(Message::Modal).chain(reload);
+                        }
+                        modal::Event::OpenFlagViewer => {
+                            self.modal = Some(Modal::FlagViewer(
+                                modal::flag_viewer::FlagViewer::new(
+                                    &self.config,
+                                ),
+                            ));
+                        }
+                        modal::Event::OpenListEditor { kind, saved } => {
+                            self.modal = None;
+
+                            let open = Task::done(Message::Dashboard(
+                                dashboard::Message::OpenListEditor(kind),
+                            ));
+
+                            if saved {
+                                let reload =
+                                    if let Screen::Dashboard(dashboard) =
+                                        &mut self.screen
+                                    {
+                                        dashboard
+                                            .reload_config()
+                                            .map(Message::Dashboard)
+                                    } else {
+                                        Task::perform(
+                                            Config::load(),
+                                            Message::ScreenConfigReloaded,
+                                        )
+                                    };
+
+                                return Task::batch(vec![
+                                    command.map(Message::Modal),
+                                    reload,
+                                    open,
+                                ]);
+                            }
+
+                            return Task::batch(vec![
+                                command.map(Message::Modal),
+                                open,
+                            ]);
                         }
                         modal::Event::AcceptNewServer => {
                             if let Some(Modal::ServerConnect {

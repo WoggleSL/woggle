@@ -86,6 +86,8 @@ pub enum Message {
     SendFileSelected(Server, User, Option<PathBuf>),
     CloseContextMenu(window::Id, bool),
     ThemeEditor(theme_editor::Message),
+    /// Edit one list as text in a pane.
+    OpenListEditor(data::lists::ListKind),
     ConfigReloaded(Result<Config, config::Error>),
     ConfigEditorReloaded(Result<Config, config::Error>),
     ServerIcon(server_icon::Message),
@@ -103,6 +105,7 @@ pub enum Message {
 pub enum Event {
     OpenScoutLinkSettings,
     OpenChatLogs,
+    OpenFlagLists,
     OpenUpdate,
     OpenModeration,
     OpenChannelModes(data::Server, data::target::Channel),
@@ -724,6 +727,9 @@ impl Dashboard {
                     }
                     sidebar::Event::OpenChatLogs => {
                         (Task::none(), Some(Event::OpenChatLogs))
+                    }
+                    sidebar::Event::OpenFlagLists => {
+                        (Task::none(), Some(Event::OpenFlagLists))
                     }
                     sidebar::Event::OpenDocumentation => {
                         let _ = open_url::open(WIKI_WEBSITE);
@@ -1551,6 +1557,18 @@ impl Dashboard {
                 }
 
                 return (Task::batch(tasks), event);
+            }
+            Message::OpenListEditor(kind) => {
+                return (
+                    self.open_buffer(
+                        buffer::Internal::ListEditor(kind).into(),
+                        config.actions.buffer.open_internal,
+                        clients,
+                        storage,
+                        config,
+                    ),
+                    None,
+                );
             }
             Message::ConfigReloaded(config_result) => {
                 for (_, _, state) in self.panes.iter_mut() {
@@ -3735,6 +3753,7 @@ impl Dashboard {
                 | buffer::Internal::Highlights
                 | buffer::Internal::ChannelDiscovery(_)
                 | buffer::Internal::ConfigEditor
+                | buffer::Internal::ListEditor(_)
                 | buffer::Internal::Search(_) => (),
             }
         }
