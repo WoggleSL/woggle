@@ -29,6 +29,14 @@ pub const TEXT_SIZE: f32 = 13.0;
 pub const ICON_SIZE: f32 = 12.0;
 pub const ICON_SPACE: f32 = 2.0;
 
+// Spacing scale (px) and the one corner radius shared by buttons and cards.
+pub const SPACE_XS: f32 = 4.0;
+pub const SPACE_S: f32 = 8.0;
+pub const SPACE_M: f32 = 12.0;
+pub const SPACE_L: f32 = 16.0;
+pub const MODAL_PADDING: f32 = 20.0;
+pub const RADIUS: f32 = 6.0;
+
 #[derive(Debug, Clone)]
 pub enum Theme {
     Selected(data::Theme),
@@ -108,10 +116,7 @@ impl iced::theme::Base for Theme {
 impl combo_box::Catalog for Theme {}
 
 pub fn line_height(config: &config::Font) -> LineHeight {
-    config
-        .line_height
-        .map(LineHeight::Relative)
-        .unwrap_or_default()
+    config.line_height.map_or_default(LineHeight::Relative)
 }
 
 pub fn resolve_line_height(config: &config::Font) -> f32 {

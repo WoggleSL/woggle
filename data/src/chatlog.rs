@@ -288,12 +288,10 @@ pub struct Exported {
 fn create_unique(out: &Path) -> std::io::Result<(fs::File, PathBuf)> {
     let stem = out
         .file_stem()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_default();
+        .map_or_default(|s| s.to_string_lossy().into_owned());
     let extension = out
         .extension()
-        .map(|e| format!(".{}", e.to_string_lossy()))
-        .unwrap_or_default();
+        .map_or_default(|e| format!(".{}", e.to_string_lossy()));
     let mut path = out.to_path_buf();
     for n in 2..1000 {
         match fs::OpenOptions::new().write(true).create_new(true).open(&path) {

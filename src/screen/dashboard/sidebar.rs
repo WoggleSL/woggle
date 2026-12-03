@@ -648,7 +648,7 @@ impl Sidebar {
         );
 
         if menu.is_empty() {
-            base.into()
+            base
         } else {
             let key_bind_font_size =
                 config.font.size.map_or(theme::TEXT_SIZE, f32::from) - 2.0;
@@ -1856,12 +1856,12 @@ fn chat_logs_button<'a>(
     .into()
 }
 
-fn scoutlink_logo() -> iced::widget::image::Handle {
+fn scoutlink_logo() -> iced::widget::svg::Handle {
     use std::sync::OnceLock;
-    static LOGO: OnceLock<iced::widget::image::Handle> = OnceLock::new();
+    static LOGO: OnceLock<iced::widget::svg::Handle> = OnceLock::new();
     LOGO.get_or_init(|| {
-        iced::widget::image::Handle::from_bytes(
-            include_bytes!("../../../assets/scoutlink-logo-96.png").as_slice(),
+        iced::widget::svg::Handle::from_memory(
+            include_bytes!("../../../assets/scoutlink-logo.svg").as_slice(),
         )
     })
     .clone()
@@ -1910,7 +1910,7 @@ fn section_heading<'a>(
         .align_y(iced::alignment::Vertical::Center),
     )
     .padding(Padding::default().left(left).right(6).top(4).bottom(2))
-    .style(|theme, status| theme::button::bare(theme, status))
+    .style(theme::button::bare)
     .on_press(on_press)
     .into()
 }
@@ -2753,7 +2753,7 @@ fn internal_buffer_button<'a>(
 }
 
 enum Icon<'a> {
-    Logo(iced::widget::image::Handle),
+    Logo(iced::widget::svg::Handle),
     Upstream(&'a Image),
     Internal(TextColorSvg<'a, Theme>),
 }
@@ -2780,7 +2780,7 @@ fn sidebar_icon<'a>(
                 .height(dimensions.icon_size)
                 .into(),
                 Icon::Logo(handle) => container(
-                    iced::widget::image(handle)
+                    iced::widget::svg(handle)
                         .content_fit(ContentFit::Contain),
                 )
                 .width(dimensions.icon_size)

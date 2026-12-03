@@ -34,6 +34,7 @@ BOT = "WoggleSL Review"
 PR_FIELDS = """id number title state isDraft reviewDecision mergeable mergeStateStatus headRefOid url baseRefName
   changedFiles additions deletions author{login} repository{name} commits_total: commits{totalCount}
   closingIssuesReferences(first:10){nodes{id number state}}
+  labels(first:20){nodes{name}}
   commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:50){nodes{
     ... on CheckRun{name conclusion status} ... on StatusContext{context state}}}}}}}
   latestReviews(last:10){nodes{state commit{oid}}}
@@ -127,7 +128,21 @@ def check_list(pr):
 
 
 def signature(actor, via):
-    return f"\n\n<sub>{BOT} · requested by @{actor} from {via}</sub>"
+    who = f"@{actor}" if actor else "a maintainer"
+    return f"\n\n<sub>{BOT} · requested by {who} from {via}</sub>"
+
+
+def board_mover(value):
+    """Who put the card in its current column, when GitHub lets us know.
+
+    The API only records who first set a card's Status, not who changed it last. That is only
+    the mover when the value was never changed since, and only if it was a person. Otherwise
+    return None: the board is private to maintainers, so any move there is a maintainer's."""
+    login = (value.get("creator") or {}).get("login", "")
+    fresh = value.get("createdAt") and value.get("createdAt") == value.get("updatedAt")
+    if not fresh or not login or login.endswith("[bot]") or login.startswith("github-"):
+        return None
+    return login
 
 
 def fetch_pr(repo, number):
@@ -174,7 +189,7 @@ def do_approve(pr, actor, via, after=None):
         comment(pr, f"Queued for approval, waiting for the checks:\n\n{listing}" + signature(actor, via))
         return APPROVE
     if pr["reviewDecision"] != "APPROVED":
-        err = review(pr, "APPROVE", f"Approved by @{actor}.\n\n{summary(pr, listing)}" + signature(actor, via))
+        err = review(pr, "APPROVE", f"Approved by {f'@{actor}' if actor else 'a maintainer on the review board'}.\n\n{summary(pr, listing)}" + signature(actor, via))
         if err:
             comment(pr, f"Couldn't submit the approval: {err}" + signature(actor, via))
             return WAITING
@@ -217,14 +232,38 @@ def board():
     return gql("""query($n:Int!){organization(login:"%s"){projectV2(number:$n){id
       field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}
       items(first:100){nodes{id isArchived
-        fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name updatedAt creator{login}}}
+        fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name createdAt updatedAt creator{login}}}
         content{... on PullRequest{%s}}}}}}}""" % (ORG, PR_FIELDS), n=PROJECT)["data"]["organization"]["projectV2"]
 
 
-def set_status(p, item_id, name):
+LABEL = "In-Review"
+
+
+def sync_label(pr, status):
+    """Keep the In-Review label in step with the board: on while the PR is open and waiting
+    for review or approval, off once it is merged, closed or back with its author."""
+    if "labels" not in pr:
+        return
+    want = pr.get("state") == "OPEN" and status in (WAITING, APPROVE)
+    has = any(l["name"] == LABEL for l in pr["labels"]["nodes"])
+    if want == has:
+        return
+    path = f"repos/{ORG}/{pr['repository']['name']}/issues/{pr['number']}/labels"
+    args = ["-X", "POST", path, "-f", f"labels[]={LABEL}"] if want else ["-X", "DELETE", f"{path}/{LABEL}"]
+    for token in (REVIEW_TOKEN, None):
+        env = dict(os.environ, GH_TOKEN=token) if token else None
+        if subprocess.run(["gh", "api", *args], capture_output=True, env=env).returncode == 0:
+            others = [l for l in pr["labels"]["nodes"] if l["name"] != LABEL]
+            pr["labels"]["nodes"] = others + ([{"name": LABEL}] if want else [])
+            break
+
+
+def set_status(p, item_id, name, pr=None):
     gql('mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,'
         'value:{singleSelectOptionId:$o}}){clientMutationId}}', p=p["id"], i=item_id, f=p["field"]["id"],
         o=next(o["id"] for o in p["field"]["options"] if o["name"] == name))
+    if pr is not None:
+        sync_label(pr, name)
 
 
 def sync():
@@ -234,41 +273,48 @@ def sync():
     for item in items.values():
         pr = item["content"]
         sv = item["fieldValueByName"] or {}
-        status, mover, moved_at = sv.get("name"), (sv.get("creator") or {}).get("login", "unknown"), sv.get("updatedAt", "")
+        status, moved_at = sv.get("name"), sv.get("updatedAt", "")
+        mover = board_mover(sv)
         name = f"{pr['repository']['name']}#{pr['number']}"
         if pr["state"] == "MERGED":
             if status != MERGED:
-                set_status(p, item["id"], MERGED)
+                set_status(p, item["id"], MERGED, pr)
+            else:
+                sync_label(pr, MERGED)
             continue
         if pr["state"] == "CLOSED" or pr["isDraft"]:
+            sync_label(pr, None)
             if not item["isArchived"]:
                 gql('mutation($p:ID!,$i:ID!){archiveProjectV2Item(input:{projectId:$p,itemId:$i}){item{id}}}', p=p["id"], i=item["id"])
             continue
         asked = [r["commit"]["oid"] for r in pr["latestReviews"]["nodes"] if r["state"] == "CHANGES_REQUESTED" and r["commit"]]
+        sync_label(pr, status or WAITING)
         if status is None:
-            set_status(p, item["id"], WAITING)
+            set_status(p, item["id"], WAITING, pr)
         elif status in (APPROVE, DENY):
             if not REVIEW_TOKEN:
                 print(name, status, "left for the review app (no REVIEW_TOKEN here)")
                 continue
-            if not is_maintainer(pr["repository"]["name"], mover):
+            if mover and not is_maintainer(pr["repository"]["name"], mover):
                 comment(pr, f"WoggleSL review is only for maintainers and above. (@{mover} moved this card.)")
-                set_status(p, item["id"], WAITING)
+                set_status(p, item["id"], WAITING, pr)
                 continue
             if status == DENY:
                 reason = next((c["body"] for c in reversed(pr["comments"]["nodes"])
-                               if (c["author"] or {}).get("login") == mover and c["createdAt"] >= moved_at[:10]), "")
+                               if c["createdAt"] >= moved_at[:10] and (
+                                   (c["author"] or {}).get("login") == mover if mover else
+                                   is_maintainer(pr["repository"]["name"], (c["author"] or {}).get("login", "")))), "")
                 new = do_deny(pr, mover, "the review board", reason)
             else:
                 train.append((moved_at, item, pr, mover))
                 continue
             if new != status:
-                set_status(p, item["id"], new)
+                set_status(p, item["id"], new, pr)
             print(name, status, "->", new)
         elif status == AUTHOR and asked and pr["headRefOid"] not in asked:
-            set_status(p, item["id"], WAITING)
+            set_status(p, item["id"], WAITING, pr)
         elif status == WAITING and pr["headRefOid"] in asked:
-            set_status(p, item["id"], AUTHOR)
+            set_status(p, item["id"], AUTHOR, pr)
     # Merge train: approved cards in the order they were moved, each checked against the
     # main left by the merge before it. Cards still waiting for checks are left alone.
     last = {}
@@ -280,7 +326,7 @@ def sync():
             continue
         new = do_approve(pr, mover, "the review board", after=last.get(repo))
         if new != APPROVE:
-            set_status(p, item["id"], new)
+            set_status(p, item["id"], new, pr)
         if new == MERGED:
             last[repo] = f"#{pr['number']}"
         if new != APPROVE:
@@ -336,7 +382,9 @@ def command():
     p = board()
     item = next((i for i in p["items"]["nodes"] if i["content"] and i["content"]["id"] == pr["id"]), None)
     if item:
-        set_status(p, item["id"], new)
+        set_status(p, item["id"], new, pr)
+    else:
+        sync_label(pr, new)
 
 
 if __name__ == "__main__":

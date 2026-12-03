@@ -1225,7 +1225,7 @@ pub fn flag_tag<'a>(
     config: &'a Config,
     theme: &'a Theme,
 ) -> Element<'a, Message> {
-    let entries = |_: ()| {
+    let entries = |(): ()| {
         Entry::user_list(
             channel.is_some(),
             current_user,

@@ -102,7 +102,7 @@ async fn get_json(
         .header(reqwest::header::ACCEPT, "application/vnd.github+json")
         .send()
         .await
-        .and_then(|r| r.error_for_status())
+        .and_then(reqwest::Response::error_for_status)
         .map_err(|e| e.to_string())?
         .json()
         .await
@@ -183,7 +183,7 @@ async fn download(
         .header(reqwest::header::USER_AGENT, "woggle")
         .send()
         .await
-        .and_then(|r| r.error_for_status())
+        .and_then(reqwest::Response::error_for_status)
         .map_err(|e| e.to_string())?;
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())?
@@ -341,45 +341,6 @@ pub fn cleanup_old() {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const NAME: &str = "woggle-linux-x86_64.tar.gz";
-    // sha256("abc")
-    const ABC: &str =
-        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-
-    #[test]
-    fn accepts_matching_hash() {
-        let sums = format!("{ABC}  {NAME}\n");
-        assert!(verify(b"abc", &sums, NAME).is_ok());
-        let sums = format!("{}  *{NAME}\n", ABC.to_uppercase());
-        assert!(verify(b"abc", &sums, NAME).is_ok());
-    }
-
-    #[test]
-    fn refuses_mismatch_and_missing_entry() {
-        let sums = format!("{ABC}  {NAME}\n");
-        assert!(verify(b"abd", &sums, NAME).is_err());
-        assert!(verify(b"abc", &sums, "other.zip").is_err());
-        assert!(verify(b"abc", "", NAME).is_err());
-    }
-
-    #[test]
-    fn asset_is_one_the_workflow_uploads() {
-        let workflow =
-            include_str!("../../.github/workflows/scoutlink-build.yml");
-        if let Some(asset) = ASSET {
-            let stem = asset
-                .trim_end_matches(".tar.gz")
-                .trim_end_matches(".zip")
-                .trim_start_matches("woggle-");
-            assert!(workflow.contains(&format!("name: {stem}")), "{asset}");
-        }
-    }
-}
-
 /// Start a fresh copy of Woggle (the caller exits afterwards)
 pub fn relaunch(exe: &Path) -> Result<(), String> {
     let exe = exe
@@ -452,5 +413,44 @@ pub fn advertised_chanmodes(
             Some(kinds.iter().flat_map(|k| k.modes.chars()).collect())
         }
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NAME: &str = "woggle-linux-x86_64.tar.gz";
+    // sha256("abc")
+    const ABC: &str =
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+    #[test]
+    fn accepts_matching_hash() {
+        let sums = format!("{ABC}  {NAME}\n");
+        assert!(verify(b"abc", &sums, NAME).is_ok());
+        let sums = format!("{}  *{NAME}\n", ABC.to_uppercase());
+        assert!(verify(b"abc", &sums, NAME).is_ok());
+    }
+
+    #[test]
+    fn refuses_mismatch_and_missing_entry() {
+        let sums = format!("{ABC}  {NAME}\n");
+        assert!(verify(b"abd", &sums, NAME).is_err());
+        assert!(verify(b"abc", &sums, "other.zip").is_err());
+        assert!(verify(b"abc", "", NAME).is_err());
+    }
+
+    #[test]
+    fn asset_is_one_the_workflow_uploads() {
+        let workflow =
+            include_str!("../../.github/workflows/scoutlink-build.yml");
+        if let Some(asset) = ASSET {
+            let stem = asset
+                .trim_end_matches(".tar.gz")
+                .trim_end_matches(".zip")
+                .trim_start_matches("woggle-");
+            assert!(workflow.contains(&format!("name: {stem}")), "{asset}");
+        }
     }
 }

@@ -1,6 +1,6 @@
 use data::Config;
 use data::environment::WIKI_WEBSITE;
-use iced::widget::{button, column, container, image, row, space, text};
+use iced::widget::{button, column, container, row, space, svg, text};
 use iced::{Length, alignment};
 
 use crate::widget::Element;
@@ -20,7 +20,7 @@ pub enum Event {
 
 #[derive(Debug, Clone)]
 pub struct Welcome {
-    logo: image::Handle,
+    logo: svg::Handle,
 }
 
 impl Welcome {
@@ -28,8 +28,9 @@ impl Welcome {
         // Create initial config file.
         Config::create_initial_config();
 
-        let logo_bytes = include_bytes!("../../assets/logo-256.png").to_vec();
-        let logo = image::Handle::from_bytes(logo_bytes);
+        let logo = svg::Handle::from_memory(
+            include_bytes!("../../assets/woggle-logo.svg").as_slice(),
+        );
 
         Welcome { logo }
     }
@@ -85,7 +86,7 @@ impl Welcome {
 
         let content = column![]
             .spacing(1)
-            .push(image(self.logo.clone()).width(128))
+            .push(svg(self.logo.clone()).width(128).height(128))
             .push(space::vertical().height(10))
             .push(text("Welcome to Halloy!").font(font::PRIMARY_BOLD.clone()))
             .push(space::vertical().height(4))

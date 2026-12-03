@@ -15,7 +15,7 @@ on:
         options: [all, desktop, macos, flatpak]
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -52,7 +52,9 @@ jobs:
         with:
           toolchain: stable
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # Release builds start from a clean slate, so a poisoned cache can't reach a published binary.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3 # zizmor: ignore[cache-poisoning]
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
       - name: Build
         run: cargo build --release --locked
@@ -123,7 +125,9 @@ jobs:
           m["modules"][0].setdefault("build-options", {}).setdefault("env", {})["WOGGLE_VERSION"] = os.environ["WOGGLE_VERSION"]
           json.dump(m, open(p, "w"), indent=4)
           PY
-      - uses: actions/cache@v5
+      # Not on release builds, see the Rust cache above.
+      - uses: actions/cache@v5 # zizmor: ignore[cache-poisoning]
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
           path: .flatpak-builder
           key: flatpak-builder-${{ hashFiles('Cargo.lock', 'assets/flatpak/*.json') }}
@@ -143,6 +147,8 @@ jobs:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build, macos, flatpak]
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

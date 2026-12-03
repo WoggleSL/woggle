@@ -892,13 +892,13 @@ mod nick_list {
                     container(
                         text(format!("{} · {}", labels[idx], group.len()))
                             .size(size)
-                            .style(theme::text::secondary)
+                            .style(theme::text::primary)
                             .font_maybe(
                                 theme::font_style::secondary(theme)
                                     .map(font::get),
                             ),
                     )
-                    .padding(Padding::default().top(6).bottom(2).left(2)),
+                    .padding(Padding::default().top(8).bottom(2).left(2)),
                 );
                 for (user, display) in group {
                     let el = row_for(user, display);

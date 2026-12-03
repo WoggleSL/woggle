@@ -134,8 +134,8 @@ static STATE: RwLock<Option<State>> = RwLock::new(None);
 static UNREAD: Mutex<Option<HashMap<String, usize>>> = Mutex::new(None);
 /// Results of `check`, which the message view calls on every redraw.
 /// Cleared when the lists reload.
-static CHECK_CACHE: Mutex<Option<HashMap<(String, Option<String>), Option<Flags>>>> =
-    Mutex::new(None);
+type CheckCache = HashMap<(String, Option<String>), Option<Flags>>;
+static CHECK_CACHE: Mutex<Option<CheckCache>> = Mutex::new(None);
 const CHECK_CACHE_MAX: usize = 4096;
 
 /// One list entry. `severity` 0 means the category default.
@@ -214,8 +214,7 @@ pub fn default_list(category: &str, language: &str) -> Vec<Entry> {
     DEFAULTS
         .iter()
         .find(|(c, l, _)| *c == category && *l == language)
-        .map(|(_, _, text)| parse(text))
-        .unwrap_or_default()
+        .map_or_default(|(_, _, text)| parse(text))
 }
 
 pub fn local_path(dir: &Path, category: &str, language: &str) -> PathBuf {
@@ -438,8 +437,7 @@ fn words_text(list: &str) -> String {
 pub fn enabled() -> bool {
     STATE
         .read()
-        .ok()
-        .is_some_and(|g| g.as_ref().is_some_and(|s| s.enabled))
+        .is_ok_and(|g| g.as_ref().is_some_and(|s| s.enabled))
 }
 
 /// All flags on a text. `channel` (normalized) enables the language flag.

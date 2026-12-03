@@ -741,41 +741,39 @@ fn maybe_our_user<'a>(
     theme: &'a Theme,
 ) -> impl IntoIterator<Item = Element<'a, Message>> {
     if config.buffer.text_input.nickname.enabled {
-        our_user
-            .map(|user| {
-                let user_display = UserDisplay::new(
-                    user,
-                    config.buffer.text_input.nickname.show_access_levels,
-                    config.buffer.nickname.show_bot_icon,
-                    false,
-                    registry,
-                    &config.display.nickname,
-                    None,
-                    config.display.truncation_character,
-                    None,
-                    true,
-                );
+        our_user.map_or_default(|user| {
+            let user_display = UserDisplay::new(
+                user,
+                config.buffer.text_input.nickname.show_access_levels,
+                config.buffer.nickname.show_bot_icon,
+                false,
+                registry,
+                &config.display.nickname,
+                None,
+                config.display.truncation_character,
+                None,
+                true,
+            );
 
-                vec![
-                    container(user_display.into_element(
-                        user,
-                        Some(server),
-                        user.is_away(),
-                        false,
-                        None,
-                        None,
-                        false,
-                        false,
-                        false,
-                        theme,
-                        config,
-                    ))
-                    .padding(padding::right(4))
-                    .into(),
-                    rule::vertical(1.0).into(),
-                ]
-            })
-            .unwrap_or_default()
+            vec![
+                container(user_display.into_element(
+                    user,
+                    Some(server),
+                    user.is_away(),
+                    false,
+                    None,
+                    None,
+                    false,
+                    false,
+                    false,
+                    theme,
+                    config,
+                ))
+                .padding(padding::right(4))
+                .into(),
+                rule::vertical(1.0).into(),
+            ]
+        })
     } else {
         vec![]
     }
@@ -3036,8 +3034,7 @@ impl State {
 
         self.input_content
             .line(cursor_position.line)
-            .map(|line| line.text.to_string())
-            .unwrap_or_default()
+            .map_or_default(|line| line.text.to_string())
     }
 
     fn reset_typing(&mut self) {
@@ -3484,6 +3481,64 @@ fn reset_undo_history(content: &mut text_editor::Content) {
     content.move_to(cursor);
 }
 
+/// Longest timed `/slban`, one year.
+const MAX_BAN_MINUTES: u64 = 525_600;
+
+/// `/slban <nick> <minutes|perm> [reason]` in a channel: the same steps as the
+/// official ScoutLink scripts' timed ban: `+b *!ident@host`, ChanServ KICK,
+/// then `-b` after the given minutes (`perm` keeps the ban).
+fn slban_lines(
+    text: &str,
+    buffer: &Upstream,
+    clients: &client::Map,
+    config: &Config,
+) -> Option<(Vec<String>, bool)> {
+    let rest = text.strip_prefix("/slban ")?;
+    let channel = buffer.as_channel()?;
+    let mut parts = rest.trim().splitn(3, ' ');
+    let nick = parts.next().filter(|n| !n.is_empty())?;
+    let minutes: u64 = match parts.next()?.to_lowercase().as_str() {
+        "perm" | "permanent" | "0" => 0,
+        value => value
+            .parse::<u64>()
+            .ok()
+            .filter(|m| *m > 0)?
+            .min(MAX_BAN_MINUTES),
+    };
+    let rules = match config.scoutlink.language.as_str() {
+        "da" => "( Læs vores regler på www.scoutlink.net/rules )",
+        "sv" => "( Läs våra regler på www.scoutlink.net/rules )",
+        "en" => "( Read our rules at www.scoutlink.net/rules )",
+        _ => "( Les reglene våre på www.scoutlink.net/rules )",
+    };
+    let reason = match parts.next().map(str::trim).filter(|r| !r.is_empty()) {
+        Some(reason) => format!("{reason} {rules}"),
+        None => rules.to_string(),
+    };
+    let user = clients
+        .get_channel_users(buffer.as_server(), channel)
+        .and_then(|users| {
+            users
+                .iter()
+                .find(|u| u.nickname().to_string().eq_ignore_ascii_case(nick))
+        });
+    let (mask, nick_only) = match user.map(|u| (u.username(), u.hostname())) {
+        Some((Some(ident), Some(host))) => (format!("*!{ident}@{host}"), false),
+        Some((None, Some(host))) => (format!("*!*@{host}"), false),
+        _ => (format!("{nick}!*@*"), true),
+    };
+    let mut lines = vec![
+        format!("/mode {channel} +b {mask}"),
+        format!("/raw PRIVMSG ChanServ :KICK {channel} {nick} {reason}"),
+    ];
+    if minutes > 0 {
+        lines.push(format!("/delay {}", minutes * 60));
+        lines.push(format!("/mode {channel} -b {mask}"));
+    }
+    log::info!(target: "woggle", "slban: {nick} i {channel}, {mask}, {minutes} min");
+    Some((lines, nick_only))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3711,58 +3766,4 @@ mod tests {
             );
         }
     }
-}
-
-/// Longest timed `/slban`, one year.
-const MAX_BAN_MINUTES: u64 = 525_600;
-
-/// `/slban <nick> <minutes|perm> [reason]` in a channel: the same steps as the
-/// official ScoutLink scripts' timed ban: `+b *!ident@host`, ChanServ KICK,
-/// then `-b` after the given minutes (`perm` keeps the ban).
-fn slban_lines(
-    text: &str,
-    buffer: &Upstream,
-    clients: &client::Map,
-    config: &Config,
-) -> Option<(Vec<String>, bool)> {
-    let rest = text.strip_prefix("/slban ")?;
-    let channel = buffer.as_channel()?;
-    let mut parts = rest.trim().splitn(3, ' ');
-    let nick = parts.next().filter(|n| !n.is_empty())?;
-    let minutes: u64 = match parts.next()?.to_lowercase().as_str() {
-        "perm" | "permanent" | "0" => 0,
-        value => value.parse::<u64>().ok().filter(|m| *m > 0)?.min(MAX_BAN_MINUTES),
-    };
-    let rules = match config.scoutlink.language.as_str() {
-        "da" => "( Læs vores regler på www.scoutlink.net/rules )",
-        "sv" => "( Läs våra regler på www.scoutlink.net/rules )",
-        "en" => "( Read our rules at www.scoutlink.net/rules )",
-        _ => "( Les reglene våre på www.scoutlink.net/rules )",
-    };
-    let reason = match parts.next().map(str::trim).filter(|r| !r.is_empty()) {
-        Some(reason) => format!("{reason} {rules}"),
-        None => rules.to_string(),
-    };
-    let user = clients
-        .get_channel_users(buffer.as_server(), channel)
-        .and_then(|users| {
-            users
-                .iter()
-                .find(|u| u.nickname().to_string().eq_ignore_ascii_case(nick))
-        });
-    let (mask, nick_only) = match user.map(|u| (u.username(), u.hostname())) {
-        Some((Some(ident), Some(host))) => (format!("*!{ident}@{host}"), false),
-        Some((None, Some(host))) => (format!("*!*@{host}"), false),
-        _ => (format!("{nick}!*@*"), true),
-    };
-    let mut lines = vec![
-        format!("/mode {channel} +b {mask}"),
-        format!("/raw PRIVMSG ChanServ :KICK {channel} {nick} {reason}"),
-    ];
-    if minutes > 0 {
-        lines.push(format!("/delay {}", minutes * 60));
-        lines.push(format!("/mode {channel} -b {mask}"));
-    }
-    log::info!(target: "woggle", "slban: {nick} i {channel}, {mask}, {minutes} min");
-    Some((lines, nick_only))
 }

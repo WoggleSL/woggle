@@ -1,0 +1,124 @@
+# Which wiki pages and screenshots a source change can make out of date.
+# Used by .github/scripts/wiki-check.py (pull requests) and
+# .github/scripts/wiki-stale.py (weekly screenshot report).
+#
+# Wiki: https://github.com/WoggleSL/woggle/wiki (repository WoggleSL/woggle.wiki)
+#
+# paths:      git pathspecs (globs) in this repository
+# pages:      English wiki page names; the no-, da- and sv- copies follow them
+# images:     files under images/ in the wiki
+# added_only: only count files that are new in the pull request
+
+[[map]]
+name = "ScoutLink panel"
+paths = ["scoutlink/panel-*.toml", "src/buffer/context_menu.rs"]
+pages = ["Windows-and-Menus", "Features"]
+images = ["panel.png"]
+
+[[map]]
+name = "Quick chat"
+paths = ["scoutlink/quick.toml"]
+pages = ["Windows-and-Menus", "Features"]
+images = ["quick-chat.png"]
+
+[[map]]
+name = "Settings window"
+paths = ["src/modal/scoutlink.rs", "data/src/config/scoutlink.rs", "scoutlink/autoreply.toml"]
+pages = ["Windows-and-Menus", "Features"]
+images = [
+    "settings.png",
+    "settings-connection.png",
+    "settings-flags.png",
+    "settings-ntfy.png",
+    "settings-keyboard.png",
+]
+
+[[map]]
+name = "Keyboard shortcuts"
+paths = ["data/src/shortcut.rs", "data/src/config/keys.rs"]
+pages = ["Keybinds", "Keyboard"]
+images = ["settings-keyboard.png"]
+
+[[map]]
+name = "Flags"
+paths = ["data/src/flags.rs", "data/src/flags/*.rs", "flags/README.md"]
+pages = ["Flag-Lists", "Features"]
+images = ["flags.png", "settings-flags.png"]
+
+[[map]]
+name = "New flag list"
+paths = ["flags/*.txt"]
+added_only = true
+pages = ["Flag-Lists"]
+images = ["settings-flags.png"]
+
+[[map]]
+name = "Moderation and CTCP WOGGLE"
+paths = [
+    "data/src/woggle_mod.rs",
+    "data/src/woggle_ctcp.rs",
+    "src/modal/moderation.rs",
+    "data/src/behaviour.rs",
+]
+pages = ["Features", "Windows-and-Menus", "CTCP"]
+images = []
+
+[[map]]
+name = "ntfy"
+paths = ["data/src/ntfy.rs"]
+pages = ["Notifications", "Windows-and-Menus"]
+images = ["settings-ntfy.png"]
+
+[[map]]
+name = "Chat logs"
+paths = ["src/modal/chat_logs.rs", "data/src/chatlog.rs"]
+pages = ["Windows-and-Menus", "Features", "Logs"]
+images = ["chat-logs.png"]
+
+[[map]]
+name = "Channel modes"
+paths = ["src/modal/channel_modes.rs"]
+pages = ["Windows-and-Menus"]
+images = ["channel-modes.png"]
+
+[[map]]
+name = "WHOIS card"
+paths = ["src/modal/whois.rs"]
+pages = ["Windows-and-Menus", "Features"]
+images = ["whois.png"]
+
+[[map]]
+name = "Woglog"
+paths = ["src/buffer/logs.rs"]
+pages = ["Windows-and-Menus"]
+images = ["woglog.png"]
+
+[[map]]
+name = "Sidebar, nick list and burger menu"
+paths = ["src/screen/dashboard/sidebar.rs", "src/screen/dashboard/sidebar/*.rs"]
+pages = ["Windows-and-Menus", "Features", "Sidebar"]
+images = ["menu.png", "nicklist.png"]
+
+[[map]]
+name = "Update window"
+paths = ["src/modal/update.rs", "data/src/woggle_update.rs"]
+pages = ["Check-for-Update-on-Launch", "Features"]
+images = []
+
+[[map]]
+name = "Configuration keys"
+paths = ["config.toml", "data/src/config.rs", "data/src/config/*.rs"]
+pages = ["Configuration"]
+images = []
+
+[[map]]
+name = "Install and packaging"
+paths = [
+    "scripts/install-linux.sh",
+    "scripts/package-linux.sh",
+    "scripts/build-windows-installer.sh",
+    "inno/*",
+    "assets/flatpak/*",
+]
+pages = ["Installation", "Building-for-Flatpak", "Uninstallation"]
+images = []
