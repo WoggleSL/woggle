@@ -9,6 +9,15 @@ Woggle is not an official ScoutLink product. It is not made, endorsed or support
 
 The logo is only used to mark ScoutLink inside the client. It is not used for Woggle's own logo, icons, release pages or anything that suggests Woggle comes from ScoutLink.
 
+## ScoutLink branding
+
+Where Woggle's documentation and website use ScoutLink's colours, they follow the ScoutLink Brand Guidelines (June 2014):
+
+- **Palette:** Purple `#1D1756`, Gold `#ECAC00`, Pink `#DE1C85`, Green `#BED600`. Headings use the palette colours. Body text is black or white.
+- **Fonts:** Verdana, Calibri and Arial.
+- **The ScoutLink logo is never recoloured or greyscaled.** Where it is shown, it is reproduced from the master artwork, with a minimum width of 71px and a 16px exclusion zone.
+- **Inside the client, the old ScoutLink IRC logo is allowed.** The badge (`assets/scoutlink-logo-96.png`) and small icon sizes in the sidebar, settings and WHOIS are fine in an IRC client. The 71px minimum is for publications, not interface icons.
+
 ## If ScoutLink wants it changed or removed
 
 If you represent ScoutLink and want the logo or the name removed or used differently, [open an issue](https://github.com/WoggleSL/woggle/issues/new) titled **"ScoutLink logo usage"** with:
