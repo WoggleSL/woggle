@@ -624,7 +624,7 @@ impl Settings {
             .padding([6, 12])
             .width(Length::Fill)
             .style(move |theme, status| {
-                theme::button::secondary(theme, status, selected)
+                theme::button::tab(theme, status, selected)
             })
             .on_press(msg(Action::Tab(tab)))
         };
@@ -1373,18 +1373,14 @@ impl Settings {
         footer = footer
             .push(
                 button(text(self.t("cancel")))
-                    .padding([6, 16])
-                    .style(|theme, status| {
-                        theme::button::secondary(theme, status, false)
-                    })
+                    .padding([theme::SPACE_S, 20.0])
+                    .style(theme::button::action_secondary)
                     .on_press_maybe((!self.saving).then_some(Message::Cancel)),
             )
             .push(
                 button(text(self.t("save")))
-                    .padding([6, 20])
-                    .style(|theme, status| {
-                        theme::button::secondary(theme, status, true)
-                    })
+                    .padding([theme::SPACE_S, 20.0])
+                    .style(theme::button::action_primary)
                     .on_press_maybe(
                         (!self.saving).then_some(msg(Action::Save)),
                     ),
@@ -1403,8 +1399,8 @@ impl Settings {
 
         container(content)
             .width(680)
-            .padding(22)
-            .style(theme::container::tooltip)
+            .padding(theme::MODAL_PADDING)
+            .style(theme::container::card)
             .into()
     }
 }
