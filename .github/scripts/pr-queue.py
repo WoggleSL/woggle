@@ -238,6 +238,23 @@ def board():
 
 LABEL = "In-Review"
 
+HELP = """@{actor} here's what WoggleSL Review can do. Mention `@WoggleSL/review` (or `@wogglesl-review`) at the start of a comment on a pull request, followed by a command:
+
+| Command | What it does | Who |
+|---|---|---|
+| `help` | Shows this list | anyone |
+| `review` (or `status`, `checks`, or just the mention) | Lists every check with ✅ ❌ ⏳, which ones are required, and whether the PR conflicts with `main` | maintainers |
+| `approve` | Checks CI and conflicts, approves on your behalf and squash-merges. If checks are still running it waits and merges when the required ones pass; on a conflict or failing check it requests changes instead | maintainers |
+| `deny <reason>` | Requests changes with your reason and moves the card to *Waiting on author* | maintainers |
+| `run` | Runs the whole review queue now: every card in *Approve* is merged one at a time, each rechecked against the `main` the previous merge left | maintainers |
+
+**On the board** ([PR review queue](https://github.com/orgs/WoggleSL/projects/4)) the same works by dragging cards:
+- *Approve* → same as `approve`
+- *Deny* → same as `deny`, using your latest comment on the PR as the reason
+- *Waiting on author* → the PR comes back to *Waiting for review* by itself when the author pushes
+
+The bot also closes the issues a merged PR says it `Closes`, keeps the `In-Review` label in step with the board, and runs after every build and every few minutes."""
+
 
 def sync_label(pr, status):
     """Keep the In-Review label in step with the board: on while the PR is open and waiting
@@ -352,8 +369,11 @@ def command():
     verb, rest_text = (m.group(1) or "review").lower(), (m.group(2) or "").strip()
     pr = gql("query($r:String!,$n:Int!){repository(owner:\"%s\",name:$r){pullRequest(number:$n){%s}}}" % (ORG, PR_FIELDS),
              r=repo, n=number)["data"]["repository"]["pullRequest"]
+    if verb in ("help", "commands"):
+        comment(pr, HELP.format(actor=actor) + signature(actor, "a comment"))
+        return
     if not is_maintainer(repo, actor):
-        comment(pr, f"@{actor} WoggleSL review is only for maintainers and above.")
+        comment(pr, f"@{actor} WoggleSL review is only for maintainers and above. Comment `@WoggleSL/review help` to see the commands.")
         return
     via = "a comment"
     if verb in ("run", "sync", "all"):
@@ -376,7 +396,7 @@ def command():
         comment(pr, f"{state} {merge}\n\n{listing}" + signature(actor, via))
         return
     else:
-        comment(pr, f"@{actor} I know `approve`, `deny <reason>`, `review`, `status` and `run` (the whole queue)." + signature(actor, via))
+        comment(pr, f"@{actor} I don't know `{verb}`. Comment `@WoggleSL/review help` for the list of commands." + signature(actor, via))
         return
     # Keep the board in step
     p = board()
