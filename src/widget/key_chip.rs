@@ -26,6 +26,18 @@ pub fn parts(binding: &str) -> Vec<String> {
     parts
         .into_iter()
         .map(|part| {
+            let named = match part.to_lowercase().as_str() {
+                "pageup" => Some("Page Up"),
+                "pagedown" => Some("Page Down"),
+                "up" => Some("\u{2191}"),
+                "down" => Some("\u{2193}"),
+                "left" => Some("\u{2190}"),
+                "right" => Some("\u{2192}"),
+                _ => None,
+            };
+            if let Some(named) = named {
+                return named.to_string();
+            }
             let mut chars = part.chars();
             match chars.next() {
                 Some(first) => {
@@ -88,6 +100,8 @@ mod tests {
     fn splits_and_capitalises() {
         assert_eq!(parts("ctrl+shift+tab"), ["Ctrl", "Shift", "Tab"]);
         assert_eq!(parts("f11"), ["F11"]);
+        assert_eq!(parts("ctrl+pageup"), ["Ctrl", "Page Up"]);
+        assert_eq!(parts("alt+left"), ["Alt", "\u{2190}"]);
         assert_eq!(parts("shift+ctrl+tab"), ["Ctrl", "Shift", "Tab"]);
         assert!(parts("").is_empty());
     }

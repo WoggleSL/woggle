@@ -341,7 +341,8 @@ fn settings_tab(tab: Tab) -> Task<Message> {
 /// The Keys tab with Ctrl+Shift+Tab pressed on the first row, which another
 /// action already uses.
 fn keyboard_conflict() -> Task<Message> {
-    use iced::keyboard::{Key, Modifiers, key::Named};
+    use iced::keyboard::key::Named;
+    use iced::keyboard::{Key, Modifiers};
 
     let settings =
         |action| Task::done(Message::Modal(modal::Message::ScoutLink(action)));
