@@ -150,7 +150,8 @@ impl Settings {
 
         let mut swatches = row![].spacing(4).align_y(Alignment::Center);
         for hex in data::woggle_ctcp::SWATCHES {
-            let [r, g, b] = data::woggle_ctcp::parse_rgb(hex).unwrap_or_default();
+            let [r, g, b] =
+                data::woggle_ctcp::parse_rgb(hex).unwrap_or_default();
             let selected = current.as_deref() == Some(hex);
             swatches = swatches.push(
                 button(Space::new().width(16).height(16))

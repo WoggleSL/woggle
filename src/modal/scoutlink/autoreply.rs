@@ -3,9 +3,7 @@
 use iced::widget::{column, container, row, text, text_input};
 use iced::{Alignment, Length};
 
-use super::rows::{
-    Row, Rows, action_button, label, remove_button,
-};
+use super::rows::{Row, Rows, action_button, label, remove_button};
 use super::{Action, COOLDOWN_MAX, Settings, Toggle};
 use crate::modal::Message;
 use crate::widget::field::{number_field, range_hint};
@@ -91,7 +89,10 @@ impl Settings {
         ) {
             cooldown = cooldown.push(bad);
         }
-        rows.add(&[self.t("cooldown_title"), self.t("unit_seconds")], cooldown);
+        rows.add(
+            &[self.t("cooldown_title"), self.t("unit_seconds")],
+            cooldown,
+        );
 
         rows.heading(self.t("lines"));
         let mut lines = column![label(self.t("lines"), theme)].spacing(6);
