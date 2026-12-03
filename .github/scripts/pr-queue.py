@@ -33,6 +33,7 @@ REVIEW_TOKEN = os.environ.get("REVIEW_TOKEN") or None
 BOT = "WoggleSL Review"
 PR_FIELDS = """id number title state isDraft reviewDecision mergeable mergeStateStatus headRefOid url baseRefName
   changedFiles additions deletions author{login} repository{name} commits_total: commits{totalCount}
+  closingIssuesReferences(first:10){nodes{id number state}}
   commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:50){nodes{
     ... on CheckRun{name conclusion status} ... on StatusContext{context state}}}}}}}
   latestReviews(last:10){nodes{state commit{oid}}}
@@ -157,8 +158,23 @@ def do_approve(pr, actor, via, after=None):
         comment(pr, f"Approved, but merging failed: {r['errors'][0].get('message', 'unknown error')}" + signature(actor, via))
         return AUTHOR
     oid = (((r.get("data") or {}).get("mergePullRequest") or {}).get("pullRequest") or {}).get("mergeCommit") or {}
+    close_linked(pr)
     comment(pr, f"Squash-merged into `{base}`" + (f" as {oid['oid'][:7]}" if oid.get("oid") else "") + "." + signature(actor, via))
     return MERGED
+
+
+def close_linked(pr):
+    """Close the issues the PR says it closes. GitHub does not do this itself when an app merges."""
+    for issue in pr["closingIssuesReferences"]["nodes"]:
+        if issue["state"] != "OPEN":
+            continue
+        for token in (REVIEW_TOKEN, None):
+            r = gql('mutation($i:ID!){closeIssue(input:{issueId:$i,stateReason:COMPLETED}){issue{state}}}',
+                    check=False, token=token, i=issue["id"])
+            if "errors" not in r:
+                gql('mutation($i:ID!,$b:String!){addComment(input:{subjectId:$i,body:$b}){clientMutationId}}',
+                    check=False, token=token, i=issue["id"], b=f"Fixed in #{pr['number']}.")
+                break
 
 
 def do_deny(pr, actor, via, reason):
