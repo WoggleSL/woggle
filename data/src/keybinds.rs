@@ -1,9 +1,9 @@
 //! One registry of every key combination the app reacts to, so the UI can
 //! tell the user when a combination is already taken.
 
-use crate::config::keys::Keyboard;
 use strum::IntoEnumIterator;
 
+use crate::config::keys::Keyboard;
 use crate::shortcut::{Command, FocusCommand, KeyBind};
 
 /// Who owns a key combination.

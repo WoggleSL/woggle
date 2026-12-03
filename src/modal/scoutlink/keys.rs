@@ -7,9 +7,8 @@ use std::time::{Duration, Instant};
 use data::config::scoutlink::{KEYBOARD_ACTIONS, keybind_label};
 use data::keybinds::{self, Owner};
 use data::shortcut::KeyBind;
-use iced::keyboard;
 use iced::widget::{Space, button, column, container, row, text, text_input};
-use iced::{Alignment, Length, Subscription};
+use iced::{Alignment, Length, Subscription, keyboard};
 
 use super::rows::{Row, Rows, note_chip};
 use super::{Action, Settings};
