@@ -1,28 +1,42 @@
-"""Run the "PR review queue" org project (WoggleSL project 4) from its board.
+"""WoggleSL review queue: run pull request reviews from the "PR review queue" board
+(org project 4) or from PR comments.
 
-Columns:
+Board columns:
   Waiting for review  new PRs, and PRs with new commits after changes were requested
-  Approve             a maintainer dragged it here: the review app approves, then the PR is
-                      squash-merged once its checks pass
-  Deny                a maintainer dragged it here: the review app requests changes, using the
-                      maintainer's latest comment on the PR as the reason, then moves it on
-  Waiting on author   changes requested; goes back to Waiting for review when new commits arrive
-  Merged              merged PRs
+  Approve             review the checks, approve, then squash-merge once they pass
+  Deny                request changes, using the mover's latest PR comment as the reason
+  Waiting on author   changes requested; back to Waiting for review when new commits arrive
+  Merged              merged PRs (closed and draft PRs are archived)
 
-Closed (unmerged) and draft PRs are archived.
+Comment commands (maintainers and above only):
+  @wogglesl-review approve | deny <reason> | review | status | run     (@WoggleSL/review is the team mention that autocompletes; @WoggleSL works too)
+  run processes every approved card on the board, not just this PR.
 
-GH_TOKEN needs org project write. REVIEW_TOKEN is a token for the "WoggleSL Review" GitHub App,
-used for reviews and merges; without it, Deny only comments and Approve merges with GH_TOKEN.
+Usage:
+  pr-queue.py               sync the board and act on moved cards
+  pr-queue.py command       act on a PR comment (COMMENT_BODY, COMMENT_AUTHOR, PR_NUMBER, REPO_NAME)
+
+Tokens: REVIEW_TOKEN (WoggleSL Review app) for reviews, comments and merges; GH_TOKEN for the
+board. Without REVIEW_TOKEN, GH_TOKEN is used for everything.
 """
 import json
 import os
+import re
 import subprocess
+import sys
 
 ORG = "WoggleSL"
 PROJECT = int(os.environ.get("QUEUE_PROJECT", "4"))
 REPOS = ["woggle", "woggle-scripts", "wogglesl" + ".github.io"]
 WAITING, APPROVE, DENY, AUTHOR, MERGED = "Waiting for review", "Approve", "Deny", "Waiting on author", "Merged"
-REVIEW_TOKEN = os.environ.get("REVIEW_TOKEN", "")
+REVIEW_TOKEN = os.environ.get("REVIEW_TOKEN") or None
+BOT = "WoggleSL Review"
+PR_FIELDS = """id number title state isDraft reviewDecision mergeable mergeStateStatus headRefOid url baseRefName
+  changedFiles additions deletions author{login} repository{name} commits_total: commits{totalCount}
+  commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:50){nodes{
+    ... on CheckRun{name conclusion status} ... on StatusContext{context state}}}}}}}
+  latestReviews(last:10){nodes{state commit{oid}}}
+  comments(last:20){nodes{author{login} body createdAt}}"""
 
 
 def gql(query, check=True, token=None, **v):
@@ -37,127 +51,242 @@ def gql(query, check=True, token=None, **v):
     return data
 
 
-p = gql("""query($n:Int!){organization(login:"%s"){projectV2(number:$n){id
-  field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}
-  items(first:100){nodes{id isArchived
-    fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name updatedAt creator{login}}}
-    content{... on PullRequest{id number state isDraft reviewDecision mergeable headRefOid author{login}
-      repository{name}
-      commits(last:1){nodes{commit{committedDate statusCheckRollup{state}}}}
-      latestReviews(last:10){nodes{state commit{oid}}}
-      comments(last:20){nodes{author{login} body createdAt}}}}}}}}}""" % ORG, n=PROJECT)["data"]["organization"]["projectV2"]
-opts = {o["name"]: o["id"] for o in p["field"]["options"]}
-items = {i["content"]["id"]: i for i in p["items"]["nodes"] if i["content"]}
+def rest(path, token=None):
+    env = dict(os.environ, GH_TOKEN=token) if token else None
+    r = subprocess.run(["gh", "api", path], capture_output=True, text=True, env=env)
+    return json.loads(r.stdout) if r.returncode == 0 else {}
 
 
-def set_status(item_id, name):
-    gql('mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,'
-        'value:{singleSelectOptionId:$o}}){clientMutationId}}', p=p["id"], i=item_id, f=p["field"]["id"], o=opts[name])
+def is_maintainer(repo, login):
+    perm = rest(f"repos/{ORG}/{repo}/collaborators/{login}/permission", token=REVIEW_TOKEN)
+    return perm.get("role_name") in ("admin", "maintain")
 
 
-def archive(item_id):
-    gql('mutation($p:ID!,$i:ID!){archiveProjectV2Item(input:{projectId:$p,itemId:$i}){item{id}}}', p=p["id"], i=item_id)
-
-
-def comment(pr_id, body, token=None):
-    gql('mutation($s:ID!,$b:String!){addComment(input:{subjectId:$s,body:$b}){clientMutationId}}', token=token, s=pr_id, b=body)
+def comment(pr, body):
+    gql('mutation($s:ID!,$b:String!){addComment(input:{subjectId:$s,body:$b}){clientMutationId}}',
+        token=REVIEW_TOKEN, s=pr["id"], b=body)
 
 
 def review(pr, event, body):
-    """Submit a review from the app. Returns an error message or None."""
-    if not REVIEW_TOKEN:
-        return "the WoggleSL Review app is not set up"
     r = gql('mutation($i:ID!,$c:GitObjectID!,$e:PullRequestReviewEvent!,$b:String!){addPullRequestReview(input:'
             '{pullRequestId:$i,commitOID:$c,event:$e,body:$b}){pullRequestReview{state}}}',
             check=False, token=REVIEW_TOKEN, i=pr["id"], c=pr["headRefOid"], e=event, b=body)
     return r["errors"][0].get("message", "unknown error") if "errors" in r else None
 
 
-for cid, item in items.items():
-    pr = item["content"]
-    sv = item["fieldValueByName"] or {}
-    status, mover, moved_at = sv.get("name"), (sv.get("creator") or {}).get("login", "a maintainer"), sv.get("updatedAt", "")
-    name = f"{pr['repository']['name']}#{pr['number']}"
-
-    if pr["state"] == "MERGED":
-        if status != MERGED:
-            set_status(item["id"], MERGED)
-            print("merged", name)
-        continue
-    if pr["state"] == "CLOSED" or pr["isDraft"]:
-        if not item["isArchived"]:
-            archive(item["id"])
-            print("archived", name)
-        continue
-    if status is None:
-        set_status(item["id"], WAITING)
-        print("waiting", name)
-        continue
-
-    if status == DENY:
-        reason = next((c["body"] for c in reversed(pr["comments"]["nodes"])
-                       if (c["author"] or {}).get("login") == mover and c["createdAt"] >= moved_at[:10]), "")
-        body = f"Changes requested by @{mover} from the review queue." + (f"\n\n{reason}" if reason else
-                                                                         " See the comments on this pull request.")
-        err = review(pr, "REQUEST_CHANGES", body)
-        if err:
-            comment(pr["id"], body)
-            print("deny (comment only)", name, err)
+def checks(pr):
+    """Return (overall, passed, failed, pending) for the PR's latest commit."""
+    roll = ((pr["commits"]["nodes"] or [{}])[0].get("commit") or {}).get("statusCheckRollup") or {}
+    passed, failed, pending = [], [], []
+    for c in (roll.get("contexts") or {}).get("nodes", []):
+        name = c.get("name") or c.get("context") or "check"
+        result = c.get("conclusion") or c.get("state")
+        if c.get("status") not in (None, "COMPLETED") or result in ("PENDING", "EXPECTED", None):
+            pending.append(name)
+        elif result in ("SUCCESS", "NEUTRAL", "SKIPPED"):
+            passed.append(name)
         else:
-            print("denied", name)
-        set_status(item["id"], AUTHOR)
-        continue
+            failed.append(name)
+    overall = "FAILURE" if failed else "PENDING" if pending else "SUCCESS"
+    return overall, passed, failed, pending
 
-    if status == AUTHOR:
-        # Back in the queue once the author pushed after the last requested change
-        asked = [r["commit"]["oid"] for r in pr["latestReviews"]["nodes"] if r["state"] == "CHANGES_REQUESTED" and r["commit"]]
-        if asked and pr["headRefOid"] not in asked:
-            set_status(item["id"], WAITING)
-            print("new commits, back to waiting", name)
-        continue
 
-    if status == WAITING and pr["reviewDecision"] == "CHANGES_REQUESTED":
-        asked = [r["commit"]["oid"] for r in pr["latestReviews"]["nodes"] if r["state"] == "CHANGES_REQUESTED" and r["commit"]]
-        if pr["headRefOid"] in asked:
-            set_status(item["id"], AUTHOR)
-        continue
+def check_list(pr):
+    overall, passed, failed, pending = checks(pr)
+    lines = [f"- ✅ {n}" for n in passed] + [f"- ❌ {n}" for n in failed] + [f"- ⏳ {n}" for n in pending]
+    return overall, ("\n".join(lines) or "- no checks configured")
 
-    if status != APPROVE:
-        continue
 
-    # Approve: review first, then merge when checks pass
+def signature(actor, via):
+    return f"\n\n<sub>{BOT} · requested by @{actor} from {via}</sub>"
+
+
+def fetch_pr(repo, number):
+    """Fetch a PR, waiting until GitHub has worked out whether it merges cleanly into main."""
+    import time
+    for _ in range(10):
+        pr = gql("query($r:String!,$n:Int!){repository(owner:\"%s\",name:$r){pullRequest(number:$n){%s}}}" % (ORG, PR_FIELDS),
+                 r=repo, n=number)["data"]["repository"]["pullRequest"]
+        if pr["mergeable"] != "UNKNOWN":
+            return pr
+        time.sleep(3)
+    return pr
+
+
+def summary(pr, listing):
+    return (f"**Checks**\n{listing}\n\n"
+            f"**Change**: {pr['changedFiles']} files, +{pr['additions']} / -{pr['deletions']}, "
+            f"{pr['commits_total']['totalCount']} commit(s) by @{(pr['author'] or {}).get('login', 'unknown')}\n"
+            f"**Merges into**: `{pr['baseRefName']}` without conflicts")
+
+
+def do_approve(pr, actor, via, after=None):
+    """Check CI and conflicts against the current main, approve, then squash-merge.
+    Returns the board status to use. `after` names the PR merged just before this one."""
+    pr = fetch_pr(pr["repository"]["name"], pr["number"])
+    overall, listing = check_list(pr)
+    base = pr["baseRefName"]
+    if pr["mergeable"] == "CONFLICTING":
+        why = f"it conflicts with `{base}`" + (f" since {after} was merged" if after else "")
+        msg = f"Not approved: {why}. Merge or rebase on the latest `{base}` and push; it comes back to the queue by itself."
+        if review(pr, "REQUEST_CHANGES", msg + signature(actor, via)):
+            comment(pr, msg + signature(actor, via))
+        return AUTHOR
+    if overall == "FAILURE":
+        msg = f"Not approved: some checks failed.\n\n{listing}\n\nPush a fix and it comes back to the queue by itself."
+        if review(pr, "REQUEST_CHANGES", msg + signature(actor, via)):
+            comment(pr, msg + signature(actor, via))
+        return AUTHOR
+    if overall == "PENDING":
+        comment(pr, f"Queued for approval, waiting for the checks:\n\n{listing}" + signature(actor, via))
+        return APPROVE
     if pr["reviewDecision"] != "APPROVED":
-        err = review(pr, "APPROVE", f"Approved by @{mover} from the review queue.")
-        print("approve failed" if err else "approved", name, err or "")
-    checks = ((pr["commits"]["nodes"] or [{}])[0].get("commit") or {}).get("statusCheckRollup") or {}
-    state = checks.get("state", "SUCCESS")  # no checks configured counts as passed
-    if pr["mergeable"] == "CONFLICTING" or state in ("FAILURE", "ERROR"):
-        why = "it has merge conflicts with main" if pr["mergeable"] == "CONFLICTING" else "its checks failed"
-        comment(pr["id"], f"Approved, but it can't be merged yet because {why}. Moved to Waiting on author.", token=REVIEW_TOKEN or None)
-        set_status(item["id"], AUTHOR)
-        print("blocked", name, why)
-        continue
-    if state != "SUCCESS" or pr["mergeable"] != "MERGEABLE":
-        print("approved, waiting for checks", name, state, pr["mergeable"])
-        continue
-    r = gql('mutation($i:ID!){mergePullRequest(input:{pullRequestId:$i,mergeMethod:SQUASH}){pullRequest{state}}}',
-            check=False, token=REVIEW_TOKEN or None, i=pr["id"])
+        err = review(pr, "APPROVE", f"Approved by @{actor}.\n\n{summary(pr, listing)}" + signature(actor, via))
+        if err:
+            comment(pr, f"Couldn't submit the approval: {err}" + signature(actor, via))
+            return WAITING
+    r = gql('mutation($i:ID!){mergePullRequest(input:{pullRequestId:$i,mergeMethod:SQUASH}){pullRequest{mergeCommit{oid}}}}',
+            check=False, token=REVIEW_TOKEN, i=pr["id"])
     if "errors" in r:
-        msg = r["errors"][0].get("message", "unknown error")
-        comment(pr["id"], f"Approved, but merging failed: {msg}", token=REVIEW_TOKEN or None)
-        print("merge failed", name, msg)
-    else:
-        set_status(item["id"], MERGED)
-        print("merged by queue", name)
+        comment(pr, f"Approved, but merging failed: {r['errors'][0].get('message', 'unknown error')}" + signature(actor, via))
+        return AUTHOR
+    oid = (((r.get("data") or {}).get("mergePullRequest") or {}).get("pullRequest") or {}).get("mergeCommit") or {}
+    comment(pr, f"Squash-merged into `{base}`" + (f" as {oid['oid'][:7]}" if oid.get("oid") else "") + "." + signature(actor, via))
+    return MERGED
 
-# Open PRs not on the board yet
-for repo in REPOS:
-    prs = gql("""query($r:String!){repository(owner:"%s",name:$r){pullRequests(states:OPEN,first:100){nodes{
-      id number isDraft}}}}""" % ORG, r=repo)["data"]["repository"]["pullRequests"]["nodes"]
-    for pr in prs:
-        if pr["isDraft"] or pr["id"] in items:
+
+def do_deny(pr, actor, via, reason):
+    body = "Changes requested." + (f"\n\n{reason}" if reason else " See the comments above.") + signature(actor, via)
+    if review(pr, "REQUEST_CHANGES", body):
+        comment(pr, body)
+    return AUTHOR
+
+
+# ---------------------------------------------------------------- board
+def board():
+    return gql("""query($n:Int!){organization(login:"%s"){projectV2(number:$n){id
+      field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}
+      items(first:100){nodes{id isArchived
+        fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name updatedAt creator{login}}}
+        content{... on PullRequest{%s}}}}}}}""" % (ORG, PR_FIELDS), n=PROJECT)["data"]["organization"]["projectV2"]
+
+
+def set_status(p, item_id, name):
+    gql('mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,'
+        'value:{singleSelectOptionId:$o}}){clientMutationId}}', p=p["id"], i=item_id, f=p["field"]["id"],
+        o=next(o["id"] for o in p["field"]["options"] if o["name"] == name))
+
+
+def sync():
+    p = board()
+    items = {i["content"]["id"]: i for i in p["items"]["nodes"] if i["content"]}
+    train = []
+    for item in items.values():
+        pr = item["content"]
+        sv = item["fieldValueByName"] or {}
+        status, mover, moved_at = sv.get("name"), (sv.get("creator") or {}).get("login", "unknown"), sv.get("updatedAt", "")
+        name = f"{pr['repository']['name']}#{pr['number']}"
+        if pr["state"] == "MERGED":
+            if status != MERGED:
+                set_status(p, item["id"], MERGED)
             continue
-        item_id = gql('mutation($p:ID!,$c:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$c}){item{id}}}',
-                      p=p["id"], c=pr["id"])["data"]["addProjectV2ItemById"]["item"]["id"]
-        set_status(item_id, WAITING)
-        print(f"added {repo}#{pr['number']}")
+        if pr["state"] == "CLOSED" or pr["isDraft"]:
+            if not item["isArchived"]:
+                gql('mutation($p:ID!,$i:ID!){archiveProjectV2Item(input:{projectId:$p,itemId:$i}){item{id}}}', p=p["id"], i=item["id"])
+            continue
+        asked = [r["commit"]["oid"] for r in pr["latestReviews"]["nodes"] if r["state"] == "CHANGES_REQUESTED" and r["commit"]]
+        if status is None:
+            set_status(p, item["id"], WAITING)
+        elif status in (APPROVE, DENY):
+            if not REVIEW_TOKEN:
+                print(name, status, "left for the review app (no REVIEW_TOKEN here)")
+                continue
+            if not is_maintainer(pr["repository"]["name"], mover):
+                comment(pr, f"WoggleSL review is only for maintainers and above. (@{mover} moved this card.)")
+                set_status(p, item["id"], WAITING)
+                continue
+            if status == DENY:
+                reason = next((c["body"] for c in reversed(pr["comments"]["nodes"])
+                               if (c["author"] or {}).get("login") == mover and c["createdAt"] >= moved_at[:10]), "")
+                new = do_deny(pr, mover, "the review board", reason)
+            else:
+                train.append((moved_at, item, pr, mover))
+                continue
+            if new != status:
+                set_status(p, item["id"], new)
+            print(name, status, "->", new)
+        elif status == AUTHOR and asked and pr["headRefOid"] not in asked:
+            set_status(p, item["id"], WAITING)
+        elif status == WAITING and pr["headRefOid"] in asked:
+            set_status(p, item["id"], AUTHOR)
+    # Merge train: approved cards in the order they were moved, each checked against the
+    # main left by the merge before it. Cards still waiting for checks are left alone.
+    last = {}
+    for _, item, pr, mover in sorted(train, key=lambda x: x[0]):
+        repo = pr["repository"]["name"]
+        if checks(pr)[0] == "PENDING" and any(
+                (c["author"] or {}).get("login", "").startswith("wogglesl-review") and c["body"].startswith("Queued for approval")
+                for c in pr["comments"]["nodes"][-3:]):
+            continue
+        new = do_approve(pr, mover, "the review board", after=last.get(repo))
+        if new != APPROVE:
+            set_status(p, item["id"], new)
+        if new == MERGED:
+            last[repo] = f"#{pr['number']}"
+        print(f"{repo}#{pr['number']} Approve -> {new}")
+    for repo in REPOS:
+        prs = gql("""query($r:String!){repository(owner:"%s",name:$r){pullRequests(states:OPEN,first:100){nodes{id number isDraft}}}}"""
+                  % ORG, r=repo)["data"]["repository"]["pullRequests"]["nodes"]
+        for pr in prs:
+            if not pr["isDraft"] and pr["id"] not in items:
+                item_id = gql('mutation($p:ID!,$c:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$c}){item{id}}}',
+                              p=p["id"], c=pr["id"])["data"]["addProjectV2ItemById"]["item"]["id"]
+                set_status(p, item_id, WAITING)
+                print("added", repo, pr["number"])
+
+
+# ---------------------------------------------------------------- comments
+def command():
+    body, actor = os.environ["COMMENT_BODY"], os.environ["COMMENT_AUTHOR"]
+    repo, number = os.environ["REPO_NAME"], int(os.environ["PR_NUMBER"])
+    m = re.search(r"@(?:wogglesl/review|wogglesl-review|wogglesl)\b[\s:,]*(\w+)?(.*)", body, re.I | re.S)
+    if not m:
+        return
+    verb, rest_text = (m.group(1) or "review").lower(), (m.group(2) or "").strip()
+    pr = gql("query($r:String!,$n:Int!){repository(owner:\"%s\",name:$r){pullRequest(number:$n){%s}}}" % (ORG, PR_FIELDS),
+             r=repo, n=number)["data"]["repository"]["pullRequest"]
+    if not is_maintainer(repo, actor):
+        comment(pr, f"@{actor} WoggleSL review is only for maintainers and above.")
+        return
+    via = "a comment"
+    if verb in ("run", "sync", "all"):
+        import io
+        from contextlib import redirect_stdout
+        out = io.StringIO()
+        with redirect_stdout(out):
+            sync()
+        done = "\n".join(f"- {l}" for l in out.getvalue().splitlines() if "->" in l) or "- nothing to do"
+        comment(pr, f"Ran the review queue for every approved PR:\n\n{done}" + signature(actor, via))
+        return
+    if verb == "approve":
+        new = do_approve(pr, actor, via)
+    elif verb == "deny":
+        new = do_deny(pr, actor, via, rest_text)
+    elif verb in ("review", "status", "check", "checks"):
+        overall, listing = check_list(pr)
+        state = {"SUCCESS": "All checks passed.", "FAILURE": "Some checks failed.", "PENDING": "Checks are still running."}[overall]
+        merge = {"MERGEABLE": "No conflicts with main.", "CONFLICTING": "Has conflicts with main."}.get(pr["mergeable"], "")
+        comment(pr, f"{state} {merge}\n\n{listing}" + signature(actor, via))
+        return
+    else:
+        comment(pr, f"@{actor} I know `approve`, `deny <reason>`, `review`, `status` and `run` (the whole queue)." + signature(actor, via))
+        return
+    # Keep the board in step
+    p = board()
+    item = next((i for i in p["items"]["nodes"] if i["content"] and i["content"]["id"] == pr["id"]), None)
+    if item:
+        set_status(p, item["id"], new)
+
+
+if __name__ == "__main__":
+    command() if sys.argv[1:] == ["command"] else sync()
