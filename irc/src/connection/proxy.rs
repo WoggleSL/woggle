@@ -1,5 +1,3 @@
-#[cfg(feature = "tor")]
-use arti_client::{TorClient, TorClientConfig};
 use async_http_proxy::{
     http_connect_tokio, http_connect_tokio_with_basic_auth,
 };
@@ -23,8 +21,6 @@ pub enum Proxy {
         username: Option<String>,
         password: Option<String>,
     },
-    #[cfg(feature = "tor")]
-    Tor,
 }
 
 impl Proxy {
@@ -65,10 +61,6 @@ impl Proxy {
                     password.to_owned(),
                 )
                 .await
-            }
-            #[cfg(feature = "tor")]
-            Proxy::Tor => {
-                connect_tor(target_server.to_string(), target_port).await
             }
         }
     }
@@ -131,19 +123,6 @@ pub async fn connect_socks5(
     Ok(IrcStream::Tcp(stream))
 }
 
-#[cfg(feature = "tor")]
-pub async fn connect_tor(
-    target_server: String,
-    target_port: u16,
-) -> Result<IrcStream, Error> {
-    let config = TorClientConfig::default();
-    let tor_client = TorClient::create_bootstrapped(config).await?;
-
-    let stream = tor_client.connect((target_server, target_port)).await?;
-
-    Ok(IrcStream::Tor(stream))
-}
-
 #[derive(Debug, Error)]
 pub enum Error {
     #[error("http error: {0}")]
@@ -152,7 +131,4 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("socks5 error: {0}")]
     Socks5(#[from] fast_socks5::SocksError),
-    #[cfg(feature = "tor")]
-    #[error("tor error: {0}")]
-    Tor(#[from] arti_client::Error),
 }

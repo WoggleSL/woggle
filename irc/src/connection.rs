@@ -5,8 +5,6 @@ use std::pin::Pin;
 use std::sync::Once;
 use std::time::Duration;
 
-#[cfg(feature = "tor")]
-use arti_client::DataStream as TorStream;
 use futures::{Sink, SinkExt, Stream, StreamExt};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -100,8 +98,6 @@ pub fn prepare() {
 
 pub enum IrcStream {
     Tcp(TcpStream),
-    #[cfg(feature = "tor")]
-    Tor(TorStream),
 }
 
 pub enum Connection<Codec> {
@@ -327,8 +323,6 @@ impl IrcStream {
             IrcStream::Tcp(stream) => {
                 stream.local_addr().ok().map(|addr| addr.ip())
             }
-            #[cfg(feature = "tor")]
-            IrcStream::Tor(_) => None,
         }
     }
 }
@@ -341,8 +335,6 @@ impl AsyncRead for IrcStream {
     ) -> std::task::Poll<std::io::Result<()>> {
         match self.get_mut() {
             IrcStream::Tcp(s) => Pin::new(s).poll_read(cx, buf),
-            #[cfg(feature = "tor")]
-            IrcStream::Tor(s) => Pin::new(s).poll_read(cx, buf),
         }
     }
 }
@@ -351,8 +343,6 @@ impl AsyncWrite for IrcStream {
     fn is_write_vectored(&self) -> bool {
         match self {
             IrcStream::Tcp(s) => s.is_write_vectored(),
-            #[cfg(feature = "tor")]
-            IrcStream::Tor(s) => s.is_write_vectored(),
         }
     }
     fn poll_flush(
@@ -361,8 +351,6 @@ impl AsyncWrite for IrcStream {
     ) -> std::task::Poll<Result<(), std::io::Error>> {
         match self.get_mut() {
             IrcStream::Tcp(s) => Pin::new(s).poll_flush(cx),
-            #[cfg(feature = "tor")]
-            IrcStream::Tor(s) => Pin::new(s).poll_flush(cx),
         }
     }
     fn poll_shutdown(
@@ -371,8 +359,6 @@ impl AsyncWrite for IrcStream {
     ) -> std::task::Poll<Result<(), std::io::Error>> {
         match self.get_mut() {
             IrcStream::Tcp(s) => Pin::new(s).poll_shutdown(cx),
-            #[cfg(feature = "tor")]
-            IrcStream::Tor(s) => Pin::new(s).poll_shutdown(cx),
         }
     }
     fn poll_write(
@@ -382,8 +368,6 @@ impl AsyncWrite for IrcStream {
     ) -> std::task::Poll<Result<usize, std::io::Error>> {
         match self.get_mut() {
             IrcStream::Tcp(s) => Pin::new(s).poll_write(cx, buf),
-            #[cfg(feature = "tor")]
-            IrcStream::Tor(s) => Pin::new(s).poll_write(cx, buf),
         }
     }
     fn poll_write_vectored(
@@ -393,8 +377,6 @@ impl AsyncWrite for IrcStream {
     ) -> std::task::Poll<Result<usize, std::io::Error>> {
         match self.get_mut() {
             IrcStream::Tcp(s) => Pin::new(s).poll_write_vectored(cx, bufs),
-            #[cfg(feature = "tor")]
-            IrcStream::Tor(s) => Pin::new(s).poll_write_vectored(cx, bufs),
         }
     }
 }

@@ -1,6 +1,6 @@
 use std::fmt;
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 use crate::config::{self, keyring};
 
@@ -23,8 +23,75 @@ pub enum Proxy {
         #[serde(default)]
         password_keyring: keyring::Password,
     },
-    #[cfg(feature = "tor")]
-    Tor,
+}
+
+/// Reads an optional proxy. The removed `tor` proxy type is ignored with a
+/// warning so older config files keep loading and connect without a proxy.
+pub fn deserialize_optional<'de, D>(
+    deserializer: D,
+) -> Result<Option<Proxy>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    enum Compat {
+        Http {
+            host: String,
+            port: u16,
+            username: Option<String>,
+            password: Option<String>,
+            #[serde(default)]
+            password_keyring: keyring::Password,
+        },
+        Socks5 {
+            host: String,
+            port: u16,
+            username: Option<String>,
+            password: Option<String>,
+            #[serde(default)]
+            password_keyring: keyring::Password,
+        },
+        Tor,
+    }
+
+    Ok(
+        match Option::<Compat>::deserialize(deserializer)? {
+            None => None,
+            Some(Compat::Http {
+                host,
+                port,
+                username,
+                password,
+                password_keyring,
+            }) => Some(Proxy::Http {
+                host,
+                port,
+                username,
+                password,
+                password_keyring,
+            }),
+            Some(Compat::Socks5 {
+                host,
+                port,
+                username,
+                password,
+                password_keyring,
+            }) => Some(Proxy::Socks5 {
+                host,
+                port,
+                username,
+                password,
+                password_keyring,
+            }),
+            Some(Compat::Tor) => {
+                log::warn!(
+                    "[config.toml] The tor proxy is no longer supported, ignoring it and connecting without a proxy"
+                );
+                None
+            }
+        },
+    )
 }
 
 impl Proxy {
@@ -62,8 +129,6 @@ impl Proxy {
                 )
                 .await
             }
-            #[cfg(feature = "tor")]
-            Proxy::Tor => Ok(()),
         }
     }
 }
@@ -95,8 +160,6 @@ impl From<Proxy> for irc::connection::Proxy {
                 username,
                 password,
             },
-            #[cfg(feature = "tor")]
-            Proxy::Tor => irc::connection::Proxy::Tor,
         }
     }
 }
@@ -110,8 +173,6 @@ impl fmt::Display for Proxy {
             Proxy::Socks5 { host, port, .. } => {
                 write!(f, "socks5://{host}:{port}")
             }
-            #[cfg(feature = "tor")]
-            Proxy::Tor => write!(f, "tor"),
         }
     }
 }
@@ -158,10 +219,6 @@ pub fn build_client(
 
             reqwest::Client::builder().proxy(proxy)
         }
-        #[cfg(feature = "tor")]
-        Some(Proxy::Tor) => {
-            return Err(BuildError::Tor);
-        }
     };
 
     if let Some(identity) = identity {
@@ -173,8 +230,6 @@ pub fn build_client(
 
 #[derive(Debug, thiserror::Error)]
 pub enum BuildError {
-    #[error("disabled when Tor proxy provided by Arti")]
-    Tor,
     #[error("reqwest error: {0}")]
     Reqwest(#[from] reqwest::Error),
 }
@@ -208,4 +263,38 @@ async fn set_password(
     *password = Some(pass);
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use serde::Deserialize;
+
+    use super::*;
+
+    #[derive(Deserialize)]
+    struct Holder {
+        #[serde(default, deserialize_with = "deserialize_optional")]
+        proxy: Option<Proxy>,
+    }
+
+    #[test]
+    fn removed_tor_proxy_is_ignored() {
+        for src in ["proxy = \"tor\"", "[proxy.tor]"] {
+            let holder: Holder = toml::from_str(src).unwrap();
+            assert_eq!(holder.proxy, None, "{src}");
+        }
+    }
+
+    #[test]
+    fn socks5_proxy_still_parses() {
+        let holder: Holder =
+            toml::from_str("[proxy.socks5]\nhost = \"h\"\nport = 1").unwrap();
+        assert!(matches!(holder.proxy, Some(Proxy::Socks5 { .. })));
+    }
+
+    #[test]
+    fn missing_proxy_is_none() {
+        let holder: Holder = toml::from_str("").unwrap();
+        assert_eq!(holder.proxy, None);
+    }
 }
