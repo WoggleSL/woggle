@@ -645,7 +645,7 @@ impl Halloy {
                 let users = self
                     .clients
                     .get_channel_users(&server, &channel)
-                    .map_or(0, |users| users.len());
+                    .map_or(0, data::user::ChannelUsers::len);
                 (channel, users)
             });
         let Some(run) = &mut self.shot else {
@@ -656,7 +656,7 @@ impl Halloy {
             screenshot::Step::Wait => Task::none(),
             screenshot::Step::Focus(channel) => {
                 // The user menu and the WHOIS card show these, and need a while.
-                data::ctcp_cache::want(&server.name.to_string(), "Nora");
+                data::ctcp_cache::want(server.name.as_ref(), "Nora");
                 Task::done(Message::Dashboard(dashboard::Message::Sidebar(
                     dashboard::sidebar::Message::Replace(data::Buffer::Upstream(
                         data::buffer::Upstream::Channel(server, channel),

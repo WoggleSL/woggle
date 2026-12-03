@@ -21,8 +21,12 @@ import fnmatch
 import os
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
+
+try:
+    import tomllib
+except ImportError:  # Python before 3.11 (Ubuntu 22.04 runners)
+    import tomli as tomllib
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 # Share of pixels that must differ before an image counts as changed. Clock
