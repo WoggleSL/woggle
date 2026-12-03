@@ -1,10 +1,14 @@
 //! Flagging: what Woggle watches for. The word lists stay editable here.
 
 use data::config::scoutlink::LANGUAGES;
-use iced::widget::{button, column, container, row, scrollable, text, text_input};
+use iced::widget::{
+    button, column, container, row, scrollable, text, text_input,
+};
 use iced::{Alignment, Length};
 
-use super::rows::{Row, Rows, action_button, check_chip, hint, label, remove_button};
+use super::rows::{
+    Row, Rows, action_button, check_chip, hint, label, remove_button,
+};
 use super::{Action, Settings, Toggle};
 use crate::modal::Message;
 use crate::widget::Element;
@@ -27,7 +31,11 @@ impl Settings {
         let mut rows = Rows::new(theme);
 
         rows.add(
-            &[self.t("flags_enabled"), self.t("flags_hint"), self.t("flags_what")],
+            &[
+                self.t("flags_enabled"),
+                self.t("flags_hint"),
+                self.t("flags_what"),
+            ],
             column![
                 self.toggle(
                     theme,
@@ -117,7 +125,10 @@ impl Settings {
         rows.into_vec()
     }
 
-    fn flag_list_editor<'a>(&'a self, theme: &'a Theme) -> Element<'a, Message> {
+    fn flag_list_editor<'a>(
+        &'a self,
+        theme: &'a Theme,
+    ) -> Element<'a, Message> {
         let msg = Message::ScoutLink;
         let small = theme::TEXT_SIZE - 1.0;
 
@@ -144,13 +155,12 @@ impl Settings {
         );
 
         let cat = data::flags::CATEGORIES[self.flag_category];
-        let local = data::flags::has_local(
-            &self.flag_dir(),
-            cat,
-            &self.flag_language,
-        ) || self
-            .flag_edits
-            .contains_key(&(self.flag_category, self.flag_language.clone()));
+        let local =
+            data::flags::has_local(&self.flag_dir(), cat, &self.flag_language)
+                || self.flag_edits.contains_key(&(
+                    self.flag_category,
+                    self.flag_language.clone(),
+                ));
         let default_severity = data::flags::category_severity(cat);
 
         let mut entries = column![].spacing(4);
@@ -196,11 +206,8 @@ impl Settings {
             );
         }
 
-        let count = format!(
-            "{} {}",
-            self.flag_list.len(),
-            self.t("flags_words")
-        );
+        let count =
+            format!("{} {}", self.flag_list.len(), self.t("flags_words"));
 
         column![
             cats.wrap().vertical_spacing(6),
