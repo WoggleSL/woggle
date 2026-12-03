@@ -8,10 +8,23 @@ use crate::{Theme, font, theme};
 /// Display names of the parts of a binding string such as `ctrl+shift+tab`:
 /// `["Ctrl", "Shift", "Tab"]`.
 pub fn parts(binding: &str) -> Vec<String> {
-    binding
+    // Ctrl, Alt, Shift, Super, then the key: the order people know.
+    let rank = |part: &str| match part.to_lowercase().as_str() {
+        "ctrl" => 0,
+        "alt" | "opt" => 1,
+        "shift" => 2,
+        "super" | "cmd" | "win" => 3,
+        _ => 4,
+    };
+    let mut parts: Vec<&str> = binding
         .split('+')
         .map(str::trim)
         .filter(|part| !part.is_empty())
+        .collect();
+    parts.sort_by_key(|part| rank(part));
+
+    parts
+        .into_iter()
         .map(|part| {
             let mut chars = part.chars();
             match chars.next() {
@@ -75,6 +88,7 @@ mod tests {
     fn splits_and_capitalises() {
         assert_eq!(parts("ctrl+shift+tab"), ["Ctrl", "Shift", "Tab"]);
         assert_eq!(parts("f11"), ["F11"]);
+        assert_eq!(parts("shift+ctrl+tab"), ["Ctrl", "Shift", "Tab"]);
         assert!(parts("").is_empty());
     }
 }

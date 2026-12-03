@@ -86,3 +86,8 @@ crop = "680x640+300+80"
 scene = "settings:keyboard"
 image = "settings-keyboard.png"
 crop = "680x640+300+80"
+
+[[scene]]
+scene = "settings:keyboard-conflict"
+image = "settings-keyboard-conflict.png"
+crop = "680x640+300+80"
