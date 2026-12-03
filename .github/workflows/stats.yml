@@ -55,4 +55,12 @@ jobs:
           fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit --quiet -m "Update stats"
-          git -c credential.helper= -c "$auth" push --quiet origin HEAD
+          # Another wiki workflow may have pushed while this one ran; they change different
+          # files, so rebase onto the latest wiki and try again.
+          for attempt in 1 2 3 4 5; do
+            if git -c credential.helper= -c "$auth" push --quiet origin HEAD; then exit 0; fi
+            sleep $((attempt * 5))
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" -c credential.helper= -c "$auth" pull --quiet --rebase origin HEAD
+          done
+          echo "Could not push to the wiki after 5 attempts"
+          exit 1
