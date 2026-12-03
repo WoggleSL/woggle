@@ -127,7 +127,21 @@ def check_list(pr):
 
 
 def signature(actor, via):
-    return f"\n\n<sub>{BOT} · requested by @{actor} from {via}</sub>"
+    who = f"@{actor}" if actor else "a maintainer"
+    return f"\n\n<sub>{BOT} · requested by {who} from {via}</sub>"
+
+
+def board_mover(value):
+    """Who put the card in its current column, when GitHub lets us know.
+
+    The API only records who first set a card's Status, not who changed it last. That is only
+    the mover when the value was never changed since, and only if it was a person. Otherwise
+    return None: the board is private to maintainers, so any move there is a maintainer's."""
+    login = (value.get("creator") or {}).get("login", "")
+    fresh = value.get("createdAt") and value.get("createdAt") == value.get("updatedAt")
+    if not fresh or not login or login.endswith("[bot]") or login.startswith("github-"):
+        return None
+    return login
 
 
 def fetch_pr(repo, number):
@@ -174,7 +188,7 @@ def do_approve(pr, actor, via, after=None):
         comment(pr, f"Queued for approval, waiting for the checks:\n\n{listing}" + signature(actor, via))
         return APPROVE
     if pr["reviewDecision"] != "APPROVED":
-        err = review(pr, "APPROVE", f"Approved by @{actor}.\n\n{summary(pr, listing)}" + signature(actor, via))
+        err = review(pr, "APPROVE", f"Approved by {f'@{actor}' if actor else 'a maintainer on the review board'}.\n\n{summary(pr, listing)}" + signature(actor, via))
         if err:
             comment(pr, f"Couldn't submit the approval: {err}" + signature(actor, via))
             return WAITING
@@ -217,7 +231,7 @@ def board():
     return gql("""query($n:Int!){organization(login:"%s"){projectV2(number:$n){id
       field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}
       items(first:100){nodes{id isArchived
-        fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name updatedAt creator{login}}}
+        fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name createdAt updatedAt creator{login}}}
         content{... on PullRequest{%s}}}}}}}""" % (ORG, PR_FIELDS), n=PROJECT)["data"]["organization"]["projectV2"]
 
 
@@ -234,7 +248,8 @@ def sync():
     for item in items.values():
         pr = item["content"]
         sv = item["fieldValueByName"] or {}
-        status, mover, moved_at = sv.get("name"), (sv.get("creator") or {}).get("login", "unknown"), sv.get("updatedAt", "")
+        status, moved_at = sv.get("name"), sv.get("updatedAt", "")
+        mover = board_mover(sv)
         name = f"{pr['repository']['name']}#{pr['number']}"
         if pr["state"] == "MERGED":
             if status != MERGED:
@@ -251,13 +266,15 @@ def sync():
             if not REVIEW_TOKEN:
                 print(name, status, "left for the review app (no REVIEW_TOKEN here)")
                 continue
-            if not is_maintainer(pr["repository"]["name"], mover):
+            if mover and not is_maintainer(pr["repository"]["name"], mover):
                 comment(pr, f"WoggleSL review is only for maintainers and above. (@{mover} moved this card.)")
                 set_status(p, item["id"], WAITING)
                 continue
             if status == DENY:
                 reason = next((c["body"] for c in reversed(pr["comments"]["nodes"])
-                               if (c["author"] or {}).get("login") == mover and c["createdAt"] >= moved_at[:10]), "")
+                               if c["createdAt"] >= moved_at[:10] and (
+                                   (c["author"] or {}).get("login") == mover if mover else
+                                   is_maintainer(pr["repository"]["name"], (c["author"] or {}).get("login", "")))), "")
                 new = do_deny(pr, mover, "the review board", reason)
             else:
                 train.append((moved_at, item, pr, mover))

@@ -1,19 +1,22 @@
 name: PR review queue
 
 # Keeps the "PR review queue" org project in sync with the open pull requests in
-# woggle, woggle-scripts and the website, and merges PRs a maintainer moved to
-# "Ready to merge" once their checks pass. Runs on pull request and check activity
-# here and every 5 minutes for the other repositories and board moves.
+# woggle, woggle-scripts and the website. Cards a maintainer moves to "Approve" are
+# checked, approved and squash-merged one at a time; "Deny" requests changes.
+# Runs on pull request activity, right after each Woggle build finishes, and every
+# 5 minutes for board moves and the other repositories.
 
 on:
   pull_request:
     types: [opened, reopened, closed, ready_for_review, converted_to_draft]
   pull_request_review:
     types: [submitted, dismissed]
-  check_suite:
+  # Builds started by Actions don't send check_suite events, so listen for the build itself.
+  workflow_run:
+    workflows: [Woggle build]
     types: [completed]
   schedule:
-    # Every 5 minutes, off the busy :00 mark, so cards moved to "Ready to merge" merge soon.
+    # Every 5 minutes, off the busy :00 mark, so cards moved on the board are picked up soon.
     - cron: "2-59/5 * * * *"
   workflow_dispatch:
 
