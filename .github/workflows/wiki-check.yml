@@ -1,0 +1,77 @@
+name: Wiki
+
+# Pull requests: changes that the wiki documents need a `Wiki:` line in the description.
+# Weekly: one issue lists wiki screenshots older than the code they show.
+# Map from source files to wiki pages: .github/wiki-map.toml
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+  schedule:
+    - cron: "23 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wiki:
+    name: wiki
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### wiki
+          Looks at the files this pull request changes and maps them to wiki pages and screenshots (`.github/wiki-map.toml`). If any map, the description needs a `Wiki:` line: a link to the wiki edit, or `Wiki: not needed - reason`. A maintainer can instead add the `wiki-not-needed` label.
+
+          Why: users read the wiki to learn the windows and settings, so it has to follow the code.
+
+          Fix: edit the listed pages at https://github.com/WoggleSL/woggle/wiki, then edit the description. This check runs again when the description or labels change.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the description
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          BASE: origin/${{ github.base_ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/wiki-check.py --base "$BASE" --head "$HEAD"
+
+  stale:
+    name: screenshots out of date
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Clone the wiki
+        run: git clone --quiet https://github.com/WoggleSL/woggle.wiki.git ../wiki
+      - name: Build the report
+        run: python3 .github/scripts/wiki-stale.py ../wiki "$RUNNER_TEMP/report.md" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title="Wiki screenshots out of date"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
+            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/report.md"
+          elif ! grep -q "Nothing is out of date" "$RUNNER_TEMP/report.md"; then
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/report.md"
+          fi
