@@ -52,6 +52,7 @@ pub mod isupport;
 pub mod keybinds;
 pub mod known_filehosts;
 pub mod list_format;
+pub mod lists;
 pub mod log;
 pub mod message;
 pub mod metadata;

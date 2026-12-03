@@ -1,19 +1,17 @@
 //! Flagging: what Woggle watches for. The word lists stay editable here.
 
 use data::config::scoutlink::LANGUAGES;
-use iced::widget::{
-    button, column, container, row, scrollable, text, text_input,
-};
+use iced::widget::{button, column, row, text, text_input};
 use iced::{Alignment, Length};
 
 use super::rows::{
-    Row, Rows, action_button, check_chip, hint, label, remove_button,
+    Row, Rows, action_button, check_chip, hint, label, list_row, remove_button,
 };
 use super::{Action, Settings, Toggle};
 use crate::modal::Message;
 use crate::widget::Element;
 use crate::widget::segmented::segmented;
-use crate::{Theme, theme};
+use crate::{Theme, icon, theme};
 
 fn upper(code: &str) -> &'static str {
     match code {
@@ -156,60 +154,36 @@ impl Settings {
 
         let cat = data::flags::CATEGORIES[self.flag_category];
         let local =
-            data::flags::has_local(&self.flag_dir(), cat, &self.flag_language)
-                || self.flag_edits.contains_key(&(
-                    self.flag_category,
-                    self.flag_language.clone(),
-                ));
-        let default_severity = data::flags::category_severity(cat);
+            data::flags::has_local(&self.flag_dir(), cat, &self.flag_language);
+        let kind = data::lists::ListKind::Flag {
+            category: cat.to_string(),
+            language: self.flag_language.clone(),
+        };
+        let title = self.draft.list_title(&kind);
+        let allow_count =
+            std::fs::read_to_string(data::flags::allow_path(&self.flag_dir()))
+                .map_or(0, |text| data::flags::parse(&text).len());
 
-        let mut entries = column![].spacing(4);
-        for (i, item) in self.flag_list.iter().enumerate() {
-            let effective = if item.severity == 0 {
-                default_severity
-            } else {
-                item.severity
-            };
-            entries = entries.push(
-                row![
-                    text_input("", &item.word)
-                        .on_input(move |v| msg(Action::FlagEntry(i, v)))
-                        .padding(4)
-                        .width(Length::FillPortion(3)),
-                    text_input("EN", &item.meaning)
-                        .on_input(move |v| msg(Action::FlagMeaning(i, v)))
-                        .padding(4)
-                        .width(Length::FillPortion(4)),
-                    row((1..=3u8).map(|n| {
-                        let (r, g, b) = data::flags::severity_rgb(n);
-                        let color = iced::Color::from_rgb8(r, g, b);
-                        let selected = effective == n;
-                        button(text(n.to_string()).size(small))
-                            .padding([3, 7])
-                            .style(move |theme, status| {
-                                if selected {
-                                    theme::button::tinted_selected(
-                                        theme, status, color,
-                                    )
-                                } else {
-                                    theme::button::tinted(theme, status, color)
-                                }
-                            })
-                            .on_press(msg(Action::FlagSeverity(i, n)))
-                            .into()
-                    }))
-                    .spacing(2),
-                    remove_button(Action::FlagRemove(i)),
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-            );
-        }
-
-        let count =
-            format!("{} {}", self.flag_list.len(), self.t("flags_words"));
+        let view = button(
+            row![
+                icon::flag().width(13).height(13),
+                text(self.t("fv_open_all")),
+            ]
+            .spacing(7)
+            .align_y(Alignment::Center),
+        )
+        .padding([5, 12])
+        .style(|theme, status| theme::button::secondary(theme, status, false))
+        .on_press(msg(Action::ViewLists));
 
         column![
+            row![
+                text(self.t("fv_intro"))
+                    .size(small)
+                    .style(theme::text::secondary)
+            ]
+            .width(Length::Fill),
+            view,
             cats.wrap().vertical_spacing(6),
             row![
                 label(self.t("flags_list_for"), theme),
@@ -222,26 +196,17 @@ impl Settings {
                     },
                     theme
                 ),
-                text(count).size(small).style(theme::text::secondary),
             ]
             .spacing(10)
             .align_y(Alignment::Center),
-            row![
-                text_input("", &self.flag_new)
-                    .on_input(move |v| msg(Action::FlagNew(v)))
-                    .on_submit(msg(Action::FlagAdd))
-                    .padding(5)
-                    .width(Length::Fill),
-                action_button(self.t("flags_add"), Some(Action::FlagAdd)),
-                action_button(
-                    self.t("flags_reset"),
-                    local.then_some(Action::FlagReset)
-                ),
-            ]
-            .spacing(6)
-            .align_y(Alignment::Center),
-            scrollable(container(entries).padding([0, 8]))
-                .height(Length::Fixed(190.0)),
+            list_row(title, self.flag_list.len(), kind, self, theme),
+            list_row(
+                self.t("list_allow"),
+                allow_count,
+                data::lists::ListKind::Allow,
+                self,
+                theme,
+            ),
         ]
         .spacing(8)
         .into()

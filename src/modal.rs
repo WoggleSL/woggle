@@ -8,18 +8,19 @@ use crate::widget::Element;
 use crate::{Theme, image_animation, open_url, window};
 
 pub mod about;
+pub mod channel_modes;
+pub mod chat_logs;
 pub mod confirm_file_upload;
 pub mod connect_to_server;
+pub mod flag_viewer;
 pub mod image_preview;
 pub mod keyring_password;
+pub mod moderation;
 pub mod prompt_before_open_url;
 pub mod reload_configuration_error;
 pub mod scoutlink;
-pub mod whois;
-pub mod chat_logs;
-pub mod moderation;
 pub mod update;
-pub mod channel_modes;
+pub mod whois;
 
 #[derive(Debug)]
 pub enum Modal {
@@ -51,6 +52,7 @@ pub enum Modal {
     Update(update::Update),
     Moderation(moderation::Moderation),
     ChannelModes(channel_modes::ChannelModes),
+    FlagViewer(flag_viewer::FlagViewer),
 }
 
 #[derive(Debug, Clone)]
@@ -69,6 +71,7 @@ pub enum Message {
     Update(update::Action),
     Moderation(moderation::Action),
     ChannelModes(channel_modes::Action),
+    FlagViewer(flag_viewer::Action),
 }
 
 #[derive(Debug, Clone)]
@@ -90,6 +93,13 @@ pub enum Event {
     ConfirmFileUpload,
     KeyringPasswordStored,
     ScoutLinkSaved,
+    /// Show the word lists window.
+    OpenFlagViewer,
+    /// Edit a list in a pane. `saved` when the settings were just written.
+    OpenListEditor {
+        kind: data::lists::ListKind,
+        saved: bool,
+    },
     /// Show a theme choice before it is saved.
     PreviewTheme {
         dark: String,
@@ -164,6 +174,7 @@ impl Modal {
             Modal::Update(_) => None,
             Modal::Moderation(_) => None,
             Modal::ChannelModes(_) => None,
+            Modal::FlagViewer(_) => None,
         }
     }
 
@@ -305,6 +316,13 @@ impl Modal {
                     (Task::none(), None)
                 }
             }
+            Message::FlagViewer(action) => {
+                if let Modal::FlagViewer(viewer) = self {
+                    (Task::none(), viewer.update(action))
+                } else {
+                    (Task::none(), None)
+                }
+            }
             Message::KeyringPassword(action) => {
                 if let Modal::KeyringPassword(keyring_password) = self {
                     keyring_password.update(action)
@@ -353,6 +371,7 @@ impl Modal {
             Modal::Update(update) => update.view(theme),
             Modal::Moderation(m) => m.view(theme),
             Modal::ChannelModes(modes) => modes.view(theme),
+            Modal::FlagViewer(viewer) => viewer.view(theme),
         }
     }
 }

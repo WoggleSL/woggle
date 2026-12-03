@@ -5,7 +5,7 @@ use iced::widget::{Space, button, column, container, row, text, text_input};
 use iced::{Alignment, Length};
 
 use super::rows::{
-    Row, Rows, action_button, check_chip, hint, label, remove_button,
+    Row, Rows, action_button, check_chip, hint, label, list_row, remove_button,
 };
 use super::{Action, Settings, Toggle};
 use crate::modal::Message;
@@ -158,17 +158,6 @@ impl Settings {
         ]
         .spacing(6);
 
-        let mut keywords = column![].spacing(4);
-        for (i, k) in n.keywords.iter().enumerate() {
-            keywords = keywords.push(
-                row![
-                    text(k.clone()).width(Length::Fill),
-                    remove_button(Action::NtfyKeywordRemove(i)),
-                ]
-                .align_y(Alignment::Center),
-            );
-        }
-
         let body4 = column![
             row![
                 container(cats.wrap().vertical_spacing(6)).width(Length::Fill),
@@ -183,20 +172,13 @@ impl Settings {
                 Toggle::NtfyMentions,
                 false,
             ),
-            label(self.t("ntfy_keywords"), theme),
-            keywords,
-            row![
-                text_input("", &self.ntfy_keyword_new)
-                    .on_input(move |v| msg(Action::NtfyKeywordNew(v)))
-                    .on_submit(msg(Action::NtfyKeywordAdd))
-                    .padding(5)
-                    .width(Length::Fill),
-                action_button(
-                    self.t("flags_add"),
-                    Some(Action::NtfyKeywordAdd)
-                ),
-            ]
-            .spacing(6),
+            list_row(
+                self.t("ntfy_keywords"),
+                n.keywords.len(),
+                data::lists::ListKind::NtfyKeywords,
+                self,
+                theme,
+            ),
             self.ntfy_filter(false, self.t("ntfy_flag_filter"), theme),
             self.ntfy_filter(true, self.t("ntfy_mention_filter"), theme),
         ]

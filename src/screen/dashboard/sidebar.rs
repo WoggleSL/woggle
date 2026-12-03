@@ -65,6 +65,7 @@ pub enum Message {
     SetServerVisibility(Server, SidebarVisibility),
     OpenScoutLinkSettings,
     OpenChatLogs,
+    OpenFlagLists,
     OpenWoglog,
     OpenModeration,
     OpenLogsPlain,
@@ -102,6 +103,7 @@ pub enum Event {
     ReloadConfigFile,
     OpenScoutLinkSettings,
     OpenChatLogs,
+    OpenFlagLists,
     OpenModeration,
 }
 
@@ -488,6 +490,9 @@ impl Sidebar {
                 (Task::none(), Some(Event::OpenScoutLinkSettings))
             }
             Message::OpenChatLogs => (Task::none(), Some(Event::OpenChatLogs)),
+            Message::OpenFlagLists => {
+                (Task::none(), Some(Event::OpenFlagLists))
+            }
             Message::OpenModeration => {
                 (Task::none(), Some(Event::OpenModeration))
             }
@@ -888,6 +893,12 @@ impl Sidebar {
                             None,
                             icon::logs(),
                             Message::OpenChatLogs,
+                        ),
+                        Menu::FlagLists => context_button(
+                            text(config.scoutlink.t("fv_title")),
+                            None,
+                            icon::flag(),
+                            Message::OpenFlagLists,
                         ),
                         Menu::Woglog => context_button(
                             text(config.scoutlink.t("m_woglog")),
@@ -1443,6 +1454,7 @@ enum Menu {
     ScoutLinkSettings,
     ChatLogs,
     Woglog,
+    FlagLists,
     Moderation,
     RefreshConfig,
     ConfigEditor,
@@ -1482,6 +1494,7 @@ impl Menu {
         }
         list.push(Self::ChatLogs);
         list.push(Self::Woglog);
+        list.push(Self::FlagLists);
         list.push(Self::Moderation);
         if shown(InternalBuffer::Logs) {
             list.push(Self::Logs);
@@ -2532,7 +2545,7 @@ fn internal_buffer_button<'a>(
         buffer::Internal::ChannelDiscovery(_) => {
             (show_icon.then_some(icon::channel_discovery()), None)
         }
-        buffer::Internal::ConfigEditor => {
+        buffer::Internal::ConfigEditor | buffer::Internal::ListEditor(_) => {
             (show_icon.then_some(icon::config()), None)
         }
         buffer::Internal::Search(_) => {

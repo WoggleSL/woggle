@@ -11,9 +11,11 @@ use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
+use data::lists::ListKind;
 use data::target::Channel;
 use iced::Task;
 
+use crate::modal::flag_viewer::{Action as FlagAction, Cell};
 use crate::modal::scoutlink::{Action as SettingsAction, Tab};
 use crate::screen::dashboard;
 use crate::screen::dashboard::{pane, sidebar};
@@ -378,6 +380,17 @@ pub fn open(
                 pane::Message::OpenChannelModes(pane),
             ))
         }
+        "flag-viewer" => sidebar_message(sidebar::Message::OpenFlagLists),
+        "flag-viewer:list" => sidebar_message(sidebar::Message::OpenFlagLists)
+            .chain(Task::done(Message::Modal(modal::Message::FlagViewer(
+                FlagAction::Show(Some(Cell::Flag(4, "no".to_string()))),
+            )))),
+        "list-editor" => dashboard_message(dashboard::Message::OpenListEditor(
+            ListKind::Flag {
+                category: "swear".to_string(),
+                language: "no".to_string(),
+            },
+        )),
         "settings:appearance" => settings_tab(Tab::Appearance),
         "settings:moderation" => settings_tab(Tab::Moderation),
         "settings:autoreply" => settings_tab(Tab::AutoReply),

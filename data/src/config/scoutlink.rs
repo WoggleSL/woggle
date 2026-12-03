@@ -267,8 +267,161 @@ pub fn text(language: &str, key: &str) -> &'static str {
     };
     let row: [&str; 4] = match key {
         "whois_title" => ["WHOIS", "WHOIS", "WHOIS", "WHOIS"],
+        "fv_title" => ["Ordlister", "Ordlister", "Ordlistor", "Word lists"],
+        "fv_intro" => [
+            "Ordene Woggle varsler om, per kategori og språk. Her kan du bare se på dem.",
+            "Ordene Woggle advarer om, pr. kategori og sprog. Her kan du kun se på dem.",
+            "Orden som Woggle varnar för, per kategori och språk. Här kan du bara titta på dem.",
+            "The words Woggle warns about, by category and language. Browse only: editing happens in the editor.",
+        ],
+        "fv_test" => [
+            "Test en melding",
+            "Test en besked",
+            "Testa ett meddelande",
+            "Test a message",
+        ],
+        "fv_test_hint" => [
+            "Skriv en melding for å se hva som treffer",
+            "Skriv en besked for at se hvad der rammer",
+            "Skriv ett meddelande för att se vad som träffar",
+            "Type a message to see what it hits",
+        ],
+        "fv_no_match" => [
+            "Ingen treff",
+            "Ingen træffere",
+            "Inga träffar",
+            "No matches",
+        ],
+        "fv_open" => ["Åpne", "Åbn", "Öppna", "Open"],
+        "fv_open_all" => [
+            "Åpne ordlister",
+            "Åbn ordlister",
+            "Öppna ordlistor",
+            "Browse word lists",
+        ],
+        "fv_all" => ["Alle lister", "Alle lister", "Alla listor", "All lists"],
+        "fv_edit" => [
+            "Rediger i editor",
+            "Rediger i editor",
+            "Redigera i editorn",
+            "Edit in editor",
+        ],
+        "fv_recommended" => {
+            ["Anbefalt", "Anbefalet", "Rekommenderas", "Recommended"]
+        }
+        "fv_search" => [
+            "Søk i listen",
+            "Søg i listen",
+            "Sök i listan",
+            "Search the list",
+        ],
+        "fv_any" => ["Alle", "Alle", "Alla", "All"],
+        "fv_word" => ["Ord", "Ord", "Ord", "Word"],
+        "fv_meaning" => ["Betydning", "Betydning", "Betydelse", "Meaning"],
+        "fv_severity" => {
+            ["Alvorlighet", "Alvorlighed", "Allvarlighet", "Severity"]
+        }
+        "fv_of" => ["av", "af", "av", "of"],
+        "fv_custom" => [
+            "Egendefinert liste (finnes i oppsettsmappen)",
+            "Brugerdefineret liste (findes i opsætningsmappen)",
+            "Egen lista (finns i inställningsmappen)",
+            "Custom list (stored in the config folder)",
+        ],
+        "fv_click" => [
+            "Klikk et tall for å se listen.",
+            "Klik på et tal for at se listen.",
+            "Klicka på ett tal för att se listan.",
+            "Click a number to see the list.",
+        ],
+        "fv_allow_note" => [
+            "Innebygde fraser pluss dine egne. Treff inni disse fraser blir ikke varslet.",
+            "Indbyggede udtryk plus dine egne. Træffere inde i disse udtryk giver ikke advarsel.",
+            "Inbyggda fraser plus dina egna. Träffar inuti dessa fraser varnar inte.",
+            "Built-in phrases plus your own. A hit inside one of these phrases is not flagged.",
+        ],
+        "fv_more" => [
+            "Viser de første 300. Søk for å begrense.",
+            "Viser de første 300. Søg for at begrænse.",
+            "Visar de första 300. Sök för att begränsa.",
+            "Showing the first 300. Search to narrow down.",
+        ],
+        "fv_empty" => [
+            "Ingen oppføringer å vise.",
+            "Ingen poster at vise.",
+            "Inga poster att visa.",
+            "No entries to show.",
+        ],
+        "list_entries" => ["oppføringer", "poster", "poster", "entries"],
+        "list_duplicates" => {
+            ["duplikater", "dubletter", "dubbletter", "duplicates"]
+        }
+        "list_invalid" => [
+            "ugyldig regex",
+            "ugyldigt regex",
+            "ogiltigt regex",
+            "invalid regex",
+        ],
+        "list_line" => ["linje", "linje", "rad", "line"],
+        "list_syntax" => [
+            "Ett ord eller uttrykk per linje: ord, ord*, *ord eller re:regex. Legg til  # forklaring  og  !1-3  for alvorlighet. Linjer som starter med # er kommentarer.",
+            "Ét ord eller udtryk pr. linje: ord, ord*, *ord eller re:regex. Tilføj  # forklaring  og  !1-3  for alvorlighed. Linjer der starter med # er kommentarer.",
+            "Ett ord eller uttryck per rad: ord, ord*, *ord eller re:regex. Lägg till  # förklaring  och  !1-3  för allvarlighet. Rader som börjar med # är kommentarer.",
+            "One word or phrase per line: word, word*, *word or re:regex. Add  # meaning  and  !1-3  for severity. Lines starting with # are comments.",
+        ],
+        "list_plain" => [
+            "En oppføring per linje. Tomme linjer hoppes over.",
+            "En post pr. linje. Tomme linjer springes over.",
+            "En post per rad. Tomma rader hoppas över.",
+            "One entry per line. Blank lines are skipped.",
+        ],
+        "list_find" => [
+            "Finn i listen",
+            "Find i listen",
+            "Sök i listan",
+            "Find in list",
+        ],
+        "list_next" => ["Neste", "Næste", "Nästa", "Next"],
+        "list_reset" => [
+            "Tilbakestill til standard",
+            "Nulstil til standard",
+            "Återställ till standard",
+            "Reset to default",
+        ],
+        "list_allow" => [
+            "Tillatte fraser",
+            "Tilladte udtryk",
+            "Tillåtna fraser",
+            "Allowed phrases",
+        ],
+        "list_exempt" => [
+            "Unntatte nicker (autosvar)",
+            "Undtagne nicks (autosvar)",
+            "Undantagna nick (autosvar)",
+            "Exempt nicks (auto reply)",
+        ],
+        "list_replies" => [
+            "Autosvar-linjer",
+            "Autosvar-linjer",
+            "Autosvar-rader",
+            "Auto reply lines",
+        ],
+        "list_altnicks" => [
+            "Reserve-nicker",
+            "Reserve-nicks",
+            "Reservnick",
+            "Alternative nicks",
+        ],
+        "list_autojoin" => [
+            "Kanaler som åpnes ved start",
+            "Kanaler der åbnes ved start",
+            "Kanaler som öppnas vid start",
+            "Channels joined at start",
+        ],
         "whois_name" => ["Navn", "Navn", "Namn", "Name"],
-        "whois_host" => ["Bruker@vert", "Bruger@vært", "Användare@värd", "User@host"],
+        "whois_host" => {
+            ["Bruker@vert", "Bruger@vært", "Användare@värd", "User@host"]
+        }
         "whois_account" => ["Konto", "Konto", "Konto", "Account"],
         "whois_server" => ["Server", "Server", "Server", "Server"],
         "whois_channels" => ["Kanaler", "Kanaler", "Kanaler", "Channels"],
@@ -1554,7 +1707,7 @@ impl Extra {
     }
 }
 
-fn channel_name(v: &toml_edit::Value) -> Option<String> {
+pub(crate) fn channel_name(v: &toml_edit::Value) -> Option<String> {
     v.as_str().map(ToString::to_string).or_else(|| {
         v.as_inline_table()
             .and_then(|t| t.get("name"))
@@ -1564,6 +1717,24 @@ fn channel_name(v: &toml_edit::Value) -> Option<String> {
 }
 
 impl ScoutLink {
+    /// Name of a list, for window titles and buttons.
+    pub fn list_title(&self, kind: &crate::lists::ListKind) -> String {
+        use crate::lists::ListKind;
+        match kind {
+            ListKind::Flag { category, language } => format!(
+                "{} ({})",
+                self.flag_label(category),
+                language.to_uppercase()
+            ),
+            ListKind::Allow => self.t("list_allow").to_string(),
+            ListKind::AutoReplyExempt => self.t("list_exempt").to_string(),
+            ListKind::AutoReplyLines => self.t("list_replies").to_string(),
+            ListKind::NtfyKeywords => self.t("ntfy_keywords").to_string(),
+            ListKind::AltNicks => self.t("list_altnicks").to_string(),
+            ListKind::AutoJoin => self.t("list_autojoin").to_string(),
+        }
+    }
+
     /// Translated name of a flag category.
     pub fn flag_label(&self, category: &str) -> &'static str {
         match category {

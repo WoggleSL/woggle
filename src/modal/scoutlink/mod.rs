@@ -91,33 +91,19 @@ pub enum Action {
     NameColour(String),
     Toggle(Toggle, bool),
     Servers(String),
-    Exempt(String),
     Cooldown(String),
-    Line(usize, String),
-    AddLine,
-    RemoveLine(usize),
     FlagLanguage(String),
     FlagBehaviour(String),
     FlagCategory(usize),
     FlagListLanguage(String),
-    FlagEntry(usize, String),
-    FlagMeaning(usize, String),
-    FlagSeverity(usize, u8),
     FlagChanLang(String, String),
     FlagChanNew(String),
     FlagChanAdd,
     FlagChanRemove(String),
-    FlagNew(String),
-    FlagAdd,
-    FlagRemove(usize),
-    FlagReset,
     NtfyUrl(String),
     NtfyTopic(String),
     NtfyToken(String),
     NtfyCategory(String, bool),
-    NtfyKeywordNew(String),
-    NtfyKeywordAdd,
-    NtfyKeywordRemove(usize),
     NtfyMode(bool, scoutlink::FilterMode),
     NtfyChanNew(bool, String),
     NtfyChanAdd(bool),
@@ -132,14 +118,14 @@ pub enum Action {
     NtfyRandomTopic,
     NtfyAdvanced,
     NtfySelectCategories(bool),
+    /// Open the word lists window.
+    ViewLists,
+    /// Edit a list as text in a pane.
+    EditList(data::lists::ListKind),
     Cancel,
     KeepEditing,
     Discard,
     Nick(String),
-    AltNicks(String),
-    NewChannel(String),
-    AddChannel,
-    RemoveChannel(usize),
     ThemeDark(String),
     ThemeLight(String),
     FontSize(String),
@@ -193,17 +179,13 @@ pub struct Settings {
     flag_category: usize,
     flag_language: String,
     flag_list: Vec<data::flags::Entry>,
-    flag_new: String,
     flag_chan_new: String,
-    ntfy_keyword_new: String,
     ntfy_chan_new: [String; 2],
     ntfy_test: Option<Result<(), String>>,
-    /// Lists edited in this window, written on save.
-    flag_edits:
-        std::collections::BTreeMap<(usize, String), Vec<data::flags::Entry>>,
+    /// A list to open in a pane once the settings are written.
+    pending_list: Option<data::lists::ListKind>,
     extra: Extra,
     original_extra: Extra,
-    new_channel: String,
     error: Option<String>,
     saving: bool,
 }
@@ -262,15 +244,12 @@ impl Settings {
                 .cloned()
                 .unwrap_or_else(|| "no".to_string()),
             flag_list: Vec::new(),
-            flag_new: String::new(),
             flag_chan_new: String::new(),
-            ntfy_keyword_new: String::new(),
             ntfy_chan_new: [String::new(), String::new()],
             ntfy_test: None,
-            flag_edits: std::collections::BTreeMap::new(),
+            pending_list: None,
             original_extra: extra.clone(),
             extra,
-            new_channel: String::new(),
             logo: svg::Handle::from_memory(
                 include_bytes!("../../../assets/scoutlink-logo.svg").as_slice(),
             ),
@@ -299,21 +278,10 @@ impl Settings {
     }
 
     fn load_flag_list(&mut self) {
-        let key = (self.flag_category, self.flag_language.clone());
-        self.flag_list = match self.flag_edits.get(&key) {
-            Some(list) => list.clone(),
-            None => data::flags::list(
-                &self.flag_dir(),
-                data::flags::CATEGORIES[self.flag_category],
-                &self.flag_language,
-            ),
-        };
-    }
-
-    fn store_flag_list(&mut self) {
-        self.flag_edits.insert(
-            (self.flag_category, self.flag_language.clone()),
-            self.flag_list.clone(),
+        self.flag_list = data::flags::list(
+            &self.flag_dir(),
+            data::flags::CATEGORIES[self.flag_category],
+            &self.flag_language,
         );
     }
 
@@ -347,7 +315,6 @@ impl Settings {
         note(d.show_woggle != o.show_woggle, Tab::Moderation);
 
         note(d.flags != o.flags, Tab::Flags);
-        note(!self.flag_edits.is_empty(), Tab::Flags);
 
         note(d.ntfy != o.ntfy, Tab::Ntfy);
 
@@ -414,21 +381,9 @@ impl Settings {
                 Toggle::ExemptVoiced => a.exempt_voiced = on,
             },
             Action::Servers(value) => self.servers = value,
-            Action::Exempt(value) => self.exempt = value,
             Action::Cooldown(value) => {
                 if value.chars().all(|c| c.is_ascii_digit()) {
                     self.cooldown = value;
-                }
-            }
-            Action::Line(i, value) => {
-                if let Some(line) = a.lines.get_mut(i) {
-                    *line = value;
-                }
-            }
-            Action::AddLine => a.lines.push(String::new()),
-            Action::RemoveLine(i) => {
-                if i < a.lines.len() {
-                    a.lines.remove(i);
                 }
             }
             Action::FlagLanguage(code) => {
@@ -455,27 +410,6 @@ impl Settings {
                 self.flag_language = code;
                 self.load_flag_list();
             }
-            Action::FlagEntry(i, v) => {
-                if let Some(e) = self.flag_list.get_mut(i) {
-                    e.word = v;
-                }
-                self.store_flag_list();
-            }
-            Action::FlagMeaning(i, v) => {
-                if let Some(e) = self.flag_list.get_mut(i) {
-                    e.meaning = v;
-                }
-                self.store_flag_list();
-            }
-            Action::FlagSeverity(i, n) => {
-                let default = data::flags::category_severity(
-                    data::flags::CATEGORIES[self.flag_category],
-                );
-                if let Some(e) = self.flag_list.get_mut(i) {
-                    e.severity = if n == default { 0 } else { n };
-                }
-                self.store_flag_list();
-            }
             Action::FlagChanLang(channel, code) => {
                 let langs =
                     self.draft.flags.channels.entry(channel).or_default();
@@ -493,26 +427,6 @@ impl Settings {
                 list.retain(|c| *c != cat);
                 if on {
                     list.push(cat);
-                }
-            }
-            Action::NtfyKeywordNew(v) => self.ntfy_keyword_new = v,
-            Action::NtfyKeywordAdd => {
-                let word = self.ntfy_keyword_new.trim().to_string();
-                if !word.is_empty()
-                    && !self
-                        .draft
-                        .ntfy
-                        .keywords
-                        .iter()
-                        .any(|k| k.eq_ignore_ascii_case(&word))
-                {
-                    self.draft.ntfy.keywords.push(word);
-                }
-                self.ntfy_keyword_new.clear();
-            }
-            Action::NtfyKeywordRemove(i) => {
-                if i < self.draft.ntfy.keywords.len() {
-                    self.draft.ntfy.keywords.remove(i);
                 }
             }
             Action::NtfyMode(mention, mode) => {
@@ -588,59 +502,8 @@ impl Settings {
             Action::FlagChanRemove(channel) => {
                 self.draft.flags.channels.remove(&channel);
             }
-            Action::FlagNew(v) => self.flag_new = v,
-            Action::FlagAdd => {
-                let v = self.flag_new.trim().to_lowercase();
-                if !v.is_empty() {
-                    self.flag_list.insert(
-                        0,
-                        data::flags::Entry {
-                            word: v,
-                            ..Default::default()
-                        },
-                    );
-                    self.flag_new.clear();
-                    self.store_flag_list();
-                }
-            }
-            Action::FlagRemove(i) => {
-                if i < self.flag_list.len() {
-                    self.flag_list.remove(i);
-                    self.store_flag_list();
-                }
-            }
-            Action::FlagReset => {
-                let cat = data::flags::CATEGORIES[self.flag_category];
-                if let Some(dir) = self.path.parent() {
-                    data::flags::reset_list(dir, cat, &self.flag_language);
-                }
-                self.flag_edits
-                    .remove(&(self.flag_category, self.flag_language.clone()));
-                self.load_flag_list();
-            }
             Action::KbSearch(v) => self.kb_search = v,
             Action::Nick(v) => self.extra.nickname = v,
-            Action::AltNicks(v) => self.extra.alt_nicks = v,
-            Action::NewChannel(v) => self.new_channel = v,
-            Action::AddChannel => {
-                let name = self.new_channel.trim();
-                if !name.is_empty() {
-                    let name = if name.starts_with(['#', '&', '+', '!']) {
-                        name.to_string()
-                    } else {
-                        format!("#{name}")
-                    };
-                    if !self.extra.channels.contains(&name) {
-                        self.extra.channels.push(name);
-                    }
-                    self.new_channel.clear();
-                }
-            }
-            Action::RemoveChannel(i) => {
-                if i < self.extra.channels.len() {
-                    self.extra.channels.remove(i);
-                }
-            }
             Action::ThemeDark(v) => {
                 if self.extra.theme_light.is_empty() {
                     self.extra.theme_light = "ferra".to_string();
@@ -768,19 +631,6 @@ impl Settings {
                 self.error = None;
                 let path = self.path.clone();
                 let settings = self.draft.clone();
-                if let Some(dir) = self.path.parent() {
-                    for ((cat, lang), list) in &self.flag_edits {
-                        let name = data::flags::CATEGORIES[*cat];
-                        if let Err(e) =
-                            data::flags::save_list(dir, name, lang, list)
-                        {
-                            self.error = Some(e);
-                            self.saving = false;
-                            return (Task::none(), None);
-                        }
-                    }
-                }
-                self.flag_edits.clear();
                 let extra = self.extra.clone();
                 let original = self.original_extra.clone();
                 return (
@@ -797,11 +647,31 @@ impl Settings {
             }
             Action::Saved(Ok(())) => {
                 self.saving = false;
+                if let Some(kind) = self.pending_list.take() {
+                    return (
+                        Task::none(),
+                        Some(Event::OpenListEditor { kind, saved: true }),
+                    );
+                }
                 return (Task::none(), Some(Event::ScoutLinkSaved));
             }
             Action::Saved(Err(error)) => {
                 self.saving = false;
+                self.pending_list = None;
                 self.error = Some(error);
+            }
+            Action::ViewLists => {
+                return (Task::none(), Some(Event::OpenFlagViewer));
+            }
+            Action::EditList(kind) => {
+                if self.changes().is_empty() {
+                    return (
+                        Task::none(),
+                        Some(Event::OpenListEditor { kind, saved: false }),
+                    );
+                }
+                self.pending_list = Some(kind);
+                return self.update(Action::Save);
             }
         }
         (Task::none(), None)

@@ -48,6 +48,16 @@ pages = ["Flag-Lists", "Features"]
 images = ["flags.png", "settings-flags.png"]
 
 [[map]]
+name = "Word lists window and list editor"
+paths = [
+    "src/modal/flag_viewer.rs",
+    "src/buffer/config_editor.rs",
+    "data/src/lists.rs",
+]
+pages = ["Flag-Lists", "Features"]
+images = ["flag-viewer.png", "flag-viewer-list.png", "list-editor.png"]
+
+[[map]]
 name = "New flag list"
 paths = ["flags/*.txt"]
 added_only = true

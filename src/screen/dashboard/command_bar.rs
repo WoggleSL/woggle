@@ -497,6 +497,9 @@ impl std::fmt::Display for Buffer {
                     buffer::Internal::ConfigEditor => {
                         write!(f, "Open config editor")
                     }
+                    buffer::Internal::ListEditor(_) => {
+                        write!(f, "Open list editor")
+                    }
                     buffer::Internal::ChannelMonitor => {
                         write!(f, "Open channel monitor")
                     }

@@ -69,6 +69,8 @@ pub enum Internal {
     ChannelDiscovery(Option<Server>),
     #[strum(serialize = "Config Editor")]
     ConfigEditor,
+    #[strum(serialize = "List Editor")]
+    ListEditor(crate::lists::ListKind),
     Search(Option<String>),
 }
 
@@ -186,6 +188,7 @@ impl Internal {
             Internal::ChannelMonitor => "channel-monitor",
             Internal::ChannelDiscovery(_) => "channel-discovery",
             Internal::ConfigEditor => "config-editor",
+            Internal::ListEditor(_) => "list-editor",
             Internal::Search(_) => "search",
         }
         .to_string()
@@ -221,7 +224,9 @@ impl From<config::sidebar::InternalBuffer> for Internal {
 impl From<&Internal> for config::sidebar::InternalBuffer {
     fn from(buffer: &Internal) -> Self {
         match buffer {
-            Internal::ConfigEditor => Self::ConfigEditor,
+            Internal::ConfigEditor | Internal::ListEditor(_) => {
+                Self::ConfigEditor
+            }
             Internal::FileTransfers => Self::FileTransfers,
             Internal::Logs => Self::Logs,
             Internal::Highlights => Self::Highlights,

@@ -2,10 +2,13 @@ use std::ops::Range;
 
 use data::Config;
 use data::config::buffer::text_input::KeyBindings;
+use data::config::scoutlink::ScoutLink;
+use data::lists::ListKind;
 use iced::widget::text::Wrapping;
 use iced::widget::text::highlighter::Style;
 use iced::widget::{
-    self, Space, column, container, operation, row, rule, text, text_editor,
+    self, Space, button, column, container, operation, row, rule, text,
+    text_editor, text_input,
 };
 use iced::{Length, Task, highlighter, padding};
 
@@ -23,6 +26,18 @@ pub enum Message {
     OpenDirectory,
     OpenConfigFile,
     Saved(String, Result<(), String>),
+    /// What was typed in the "find" box of a list.
+    Find(String),
+    FindNext,
+    /// Load the built-in text of a list. It still has to be saved.
+    ResetDefault,
+}
+
+/// What the pane edits: config.toml, or one list as plain text.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Target {
+    Config,
+    List(ListKind),
 }
 
 pub enum Event {
@@ -66,6 +81,12 @@ impl Error {
 
 #[derive(Debug)]
 pub struct ConfigEditor {
+    target: Target,
+    title: String,
+    /// Config name of the ScoutLink server, for lists inside its entry.
+    server: String,
+    issues: data::flags::Issues,
+    find: String,
     id: widget::Id,
     content: text_editor::Content,
     saved_text: String,
@@ -76,6 +97,11 @@ pub struct ConfigEditor {
 impl Clone for ConfigEditor {
     fn clone(&self) -> Self {
         Self {
+            target: self.target.clone(),
+            title: self.title.clone(),
+            server: self.server.clone(),
+            issues: self.issues.clone(),
+            find: self.find.clone(),
             id: self.id.clone(),
             content: text_editor::Content::with_text(&self.content.text()),
             saved_text: self.saved_text.clone(),
@@ -96,11 +122,96 @@ impl ConfigEditor {
         let (text, error) = read_config();
 
         Self {
+            target: Target::Config,
+            title: "Config Editor".to_owned(),
+            server: String::new(),
+            issues: data::flags::Issues::default(),
+            find: String::new(),
             id: widget::Id::unique(),
             content: text_editor::Content::with_text(&text),
             saved_text: text,
             dirty: false,
             error,
+        }
+    }
+
+    /// A pane that edits one list.
+    pub fn list(kind: ListKind, scoutlink: &ScoutLink) -> Self {
+        let server = scoutlink
+            .servers
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "scoutlink".to_owned());
+        let (text, error) = read_list(&kind, &server);
+        let issues = kind.validate(&text);
+
+        Self {
+            title: scoutlink.list_title(&kind),
+            target: Target::List(kind),
+            server,
+            issues,
+            find: String::new(),
+            id: widget::Id::unique(),
+            content: text_editor::Content::with_text(&text),
+            saved_text: text,
+            dirty: false,
+            error,
+        }
+    }
+
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
+    /// The buffer this pane is stored as.
+    pub fn internal(&self) -> data::buffer::Internal {
+        match &self.target {
+            Target::Config => data::buffer::Internal::ConfigEditor,
+            Target::List(kind) => {
+                data::buffer::Internal::ListEditor(kind.clone())
+            }
+        }
+    }
+
+    fn read(&self) -> (String, Option<Error>) {
+        match &self.target {
+            Target::Config => read_config(),
+            Target::List(kind) => read_list(kind, &self.server),
+        }
+    }
+
+    fn revalidate(&mut self) {
+        if let Target::List(kind) = &self.target {
+            self.issues = kind.validate(&self.content.text());
+        }
+    }
+
+    /// Moves the cursor to the next line after the cursor that holds the
+    /// find text, wrapping around at the end.
+    fn find_next(&mut self) {
+        let needle = self.find.trim().to_lowercase();
+        if needle.is_empty() {
+            return;
+        }
+        let count = self.content.line_count();
+        let cursor = self.content.cursor().position;
+        for step in 1..=count {
+            let line = (cursor.line + step) % count;
+            let Some(text) = self.content.line(line) else {
+                continue;
+            };
+            if let Some(at) = text.text.to_lowercase().find(&needle) {
+                let start = iced::advanced::text::Position { line, index: at };
+                let end = iced::advanced::text::Position {
+                    line,
+                    index: at + needle.len(),
+                };
+                self.content.move_to(text_editor::Cursor {
+                    position: end,
+                    selection: Some(start),
+                });
+                return;
+            }
         }
     }
 
@@ -166,6 +277,7 @@ impl ConfigEditor {
 
                 if is_edit {
                     self.dirty = self.is_dirty();
+                    self.revalidate();
                 }
 
                 (Task::none(), None)
@@ -179,6 +291,7 @@ impl ConfigEditor {
 
                 self.error = None;
                 self.dirty = self.is_dirty();
+                self.revalidate();
 
                 (Task::none(), None)
             }
@@ -192,22 +305,57 @@ impl ConfigEditor {
 
                 self.dirty = self.is_dirty();
                 self.error = None;
+                self.revalidate();
 
                 (task, None)
             }
             Message::Refresh => {
-                let (text, error) = read_config();
+                let (text, error) = self.read();
 
                 self.content = text_editor::Content::with_text(&text);
                 self.saved_text = text;
                 self.dirty = false;
                 self.error = error;
+                self.revalidate();
 
                 (Task::none(), None)
             }
             Message::Save => {
                 let contents = self.content.text();
                 let saved_text = contents.clone();
+
+                if let Target::List(kind) = &self.target {
+                    if let Some((line, reason)) = self.issues.invalid.first() {
+                        self.error = Some(Error {
+                            message: format!("line {}: {reason}", line + 1),
+                            details: Some(reason.clone()),
+                            line: Some(*line),
+                        });
+
+                        return (Task::none(), None);
+                    }
+
+                    let kind = kind.clone();
+                    let server = self.server.clone();
+
+                    return (
+                        Task::perform(
+                            async move {
+                                tokio::task::spawn_blocking(move || {
+                                    kind.save(
+                                        &Config::path(),
+                                        &server,
+                                        &contents,
+                                    )
+                                })
+                                .await
+                                .map_err(|error| error.to_string())?
+                            },
+                            move |result| Message::Saved(saved_text, result),
+                        ),
+                        None,
+                    );
+                }
 
                 (
                     Task::perform(
@@ -220,6 +368,28 @@ impl ConfigEditor {
                     ),
                     None,
                 )
+            }
+            Message::Find(find) => {
+                self.find = find;
+
+                (Task::none(), None)
+            }
+            Message::FindNext => {
+                self.find_next();
+
+                (Task::none(), None)
+            }
+            Message::ResetDefault => {
+                if let Target::List(kind) = &self.target
+                    && let Some(text) = kind.default_text()
+                {
+                    self.content = text_editor::Content::with_text(&text);
+                    self.dirty = self.is_dirty();
+                    self.error = None;
+                    self.revalidate();
+                }
+
+                (Task::none(), None)
             }
             Message::OpenDirectory => {
                 let _ = crate::open_url::open(Config::config_dir());
@@ -254,6 +424,13 @@ fn read_config() -> (String, Option<Error>) {
     }
 }
 
+fn read_list(kind: &ListKind, server: &str) -> (String, Option<Error>) {
+    match kind.load(&Config::path(), server) {
+        Ok(text) => (text, None),
+        Err(error) => (String::new(), Some(Error::message(error))),
+    }
+}
+
 fn current_toml_section(
     content: &text_editor::Content,
     cursor_line: usize,
@@ -277,7 +454,19 @@ pub fn view<'a>(
     config: &'a Config,
     theme: &'a Theme,
 ) -> Element<'a, Message> {
-    let file_path = text(format!("{}", Config::path().display()))
+    let scoutlink = &config.scoutlink;
+    let file_path = text(match &state.target {
+        Target::Config => Config::path().display().to_string(),
+        Target::List(kind) => match kind.file(&Config::config_dir()) {
+            Some(file) => file.display().to_string(),
+            None => format!(
+                "{}  [{}]",
+                Config::path().display(),
+                kind.toml_path(&state.server)
+                    .map_or_default(|path| path.join("."))
+            ),
+        },
+    })
         .style(theme::text::secondary)
         .font_maybe(theme::font_style::secondary(theme).map(font::get));
 
@@ -307,6 +496,46 @@ pub fn view<'a>(
                 .wrapping(Wrapping::None)
                 .ellipsis(text::Ellipsis::End),
             error.details.as_deref(),
+            tooltip::Position::Top,
+            theme,
+        )
+    } else if let Target::List(_) = &state.target {
+        let issues = &state.issues;
+        let mut parts = vec![format!(
+            "{} {}",
+            issues.entries,
+            scoutlink.t("list_entries")
+        )];
+        if !issues.duplicates.is_empty() {
+            parts.push(format!(
+                "{} {}",
+                issues.duplicates.len(),
+                scoutlink.t("list_duplicates")
+            ));
+        }
+        if let Some((line, _)) = issues.invalid.first() {
+            parts.push(format!(
+                "{} {} ({} {})",
+                issues.invalid.len(),
+                scoutlink.t("list_invalid"),
+                scoutlink.t("list_line"),
+                line + 1
+            ));
+        }
+        let reason = issues.invalid.first().map(|(_, reason)| reason.as_str());
+
+        tooltip(
+            text(parts.join(", "))
+                .style(if !issues.invalid.is_empty() {
+                    theme::text::error
+                } else if !issues.duplicates.is_empty() {
+                    theme::text::warning
+                } else {
+                    theme::text::secondary
+                })
+                .wrapping(Wrapping::None)
+                .ellipsis(text::Ellipsis::End),
+            reason,
             tooltip::Position::Top,
             theme,
         )
@@ -420,11 +649,70 @@ pub fn view<'a>(
                     token: "toml".to_owned(),
                 },
                 error_line: state.error.as_ref().and_then(|error| error.line),
+                list: match &state.target {
+                    Target::Config => None,
+                    Target::List(kind) => Some(ListMode {
+                        syntax: kind.has_syntax(),
+                        duplicates: state.issues.duplicates.clone(),
+                        invalid: state
+                            .issues
+                            .invalid
+                            .iter()
+                            .map(|(line, _)| *line)
+                            .collect(),
+                    }),
+                },
             },
             config_highlight,
         );
 
-    let content = column![editor, footer].spacing(1).padding([2, 2]);
+    let content = if let Target::List(kind) = &state.target {
+        let hint = text(if kind.has_syntax() {
+            scoutlink.t("list_syntax")
+        } else {
+            scoutlink.t("list_plain")
+        })
+        .size(theme::TEXT_SIZE - 1.0)
+        .style(theme::text::secondary)
+        .font_maybe(theme::font_style::secondary(theme).map(font::get));
+
+        let find = row![
+            icon::search().width(12).height(12),
+            text_input(scoutlink.t("list_find"), &state.find)
+                .on_input(Message::Find)
+                .on_submit(Message::FindNext)
+                .padding(4)
+                .width(Length::FillPortion(2)),
+            button(text(scoutlink.t("list_next")))
+                .padding([4, 12])
+                .style(|theme, status| {
+                    theme::button::secondary(theme, status, false)
+                })
+                .on_press(Message::FindNext),
+            Space::new().width(Length::FillPortion(3)),
+            button(text(scoutlink.t("list_reset")))
+                .padding([4, 12])
+                .style(|theme, status| {
+                    theme::button::secondary(theme, status, false)
+                })
+                .on_press_maybe(
+                    kind.default_text().map(|_| Message::ResetDefault)
+                ),
+        ]
+        .spacing(8)
+        .align_y(iced::Alignment::Center);
+
+        column![
+            container(hint).padding([4, 8]),
+            editor,
+            container(find).padding([4, 8]),
+            footer
+        ]
+        .spacing(1)
+        .padding([2, 2])
+    } else {
+        column![editor, footer].spacing(1).padding([2, 2])
+    };
 
     container(content)
         .width(Length::Fill)
@@ -437,17 +725,73 @@ struct Settings {
     inner: highlighter::Settings,
     /// Zero-indexed line of a config parse error, marked as an error.
     error_line: Option<usize>,
+    /// Set when the pane edits a list instead of config.toml.
+    list: Option<ListMode>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct ListMode {
+    /// Word lists: `word # meaning !2` lines and `#` comments.
+    syntax: bool,
+    duplicates: Vec<usize>,
+    invalid: Vec<usize>,
 }
 
 enum Code {
     Syntax(iced::Code),
     Error,
+    List(ListCode),
+}
+
+#[derive(Debug, Clone, Copy)]
+enum ListCode {
+    Comment,
+    Meaning,
+    /// `word*` or `*word`
+    Affix,
+    Regex,
+    Severity,
+    Duplicate,
+    Invalid,
+}
+
+/// The coloured parts of one line of a word list.
+fn list_line(line: &str) -> Vec<(Range<usize>, ListCode)> {
+    let trimmed = line.trim_start();
+    if trimmed.starts_with('#') {
+        return vec![(0..line.len(), ListCode::Comment)];
+    }
+
+    let mut out = Vec::new();
+    let mut end = line.len();
+
+    if let Some((rest, n)) = line.rsplit_once(" !")
+        && matches!(n.trim(), "1" | "2" | "3")
+    {
+        out.push((rest.len()..line.len(), ListCode::Severity));
+        end = rest.len();
+    }
+    if let Some(at) = line[..end].find(" # ") {
+        out.push((at..end, ListCode::Meaning));
+        end = at;
+    }
+
+    let word = line[..end].trim();
+    if word.starts_with("re:") {
+        out.push((0..end, ListCode::Regex));
+    } else if word.starts_with('*') || word.ends_with('*') {
+        out.push((0..end, ListCode::Affix));
+    }
+
+    out
 }
 
 // iced toml parser, with the config error lines.
 struct ConfigParser {
     inner: highlighter::Parser,
     error_line: Option<usize>,
+    list: Option<ListMode>,
+    line: usize,
 }
 
 type ConfigCodeIterator<'a> =
@@ -458,19 +802,47 @@ impl ConfigParser {
         Self {
             inner: highlighter::Parser::new(&settings.inner),
             error_line: settings.error_line,
+            list: settings.list.clone(),
+            line: 0,
         }
     }
 
     fn update(&mut self, settings: &Settings) {
         self.inner.update(&settings.inner);
         self.error_line = settings.error_line;
+        self.list = settings.list.clone();
     }
 
     fn change_line(&mut self, line: usize) {
         self.inner.change_line(line);
+        self.line = line;
     }
 
     fn parse_line(&mut self, line: &str) -> ConfigCodeIterator<'_> {
+        if let Some(list) = &self.list {
+            let number = self.line;
+            self.line += 1;
+
+            let parts = if list.invalid.contains(&number) {
+                vec![(0..line.len(), ListCode::Invalid)]
+            } else if list.duplicates.contains(&number) {
+                vec![(0..line.len(), ListCode::Duplicate)]
+            } else if list.syntax {
+                list_line(line)
+            } else {
+                Vec::new()
+            };
+
+            return Box::new(
+                parts
+                    .into_iter()
+                    .filter(|(range, _)| range.start < range.end)
+                    .map(|(range, code)| (range, Code::List(code))),
+            );
+        }
+
+        self.line += 1;
+
         if Some(self.inner.current_line()) == self.error_line {
             self.inner.parse_line(line).for_each(drop);
 
@@ -485,7 +857,11 @@ impl ConfigParser {
     }
 
     fn current_line(&self) -> usize {
-        self.inner.current_line()
+        if self.list.is_some() {
+            self.line
+        } else {
+            self.inner.current_line()
+        }
     }
 }
 
@@ -531,5 +907,26 @@ fn config_highlight(output: Code, theme: &Theme) -> Style {
             color: Some(theme.styles().text.error.color),
             style: None,
         },
+        Code::List(code) => {
+            let text = theme.styles().text;
+            let color = match code {
+                ListCode::Comment | ListCode::Meaning => text.secondary.color,
+                ListCode::Affix => {
+                    text.info.color.unwrap_or(text.primary.color)
+                }
+                ListCode::Regex => {
+                    text.debug.color.unwrap_or(text.primary.color)
+                }
+                ListCode::Severity | ListCode::Duplicate => {
+                    text.warning.color.unwrap_or(text.error.color)
+                }
+                ListCode::Invalid => text.error.color,
+            };
+
+            Style {
+                color: Some(color),
+                style: None,
+            }
+        }
     }
 }

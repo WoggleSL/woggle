@@ -163,6 +163,9 @@ impl Buffer {
                 buffer::Internal::ConfigEditor => {
                     Self::ConfigEditor(ConfigEditor::new())
                 }
+                buffer::Internal::ListEditor(kind) => Self::ConfigEditor(
+                    ConfigEditor::list(kind, &config.scoutlink),
+                ),
                 buffer::Internal::Search(query) => {
                     Self::Search(Search::new(query))
                 }
@@ -202,7 +205,7 @@ impl Buffer {
             Buffer::ChannelDiscovery(state) => {
                 Some(buffer::Internal::ChannelDiscovery(state.server.clone()))
             }
-            Buffer::ConfigEditor(_) => Some(buffer::Internal::ConfigEditor),
+            Buffer::ConfigEditor(state) => Some(state.internal()),
             Buffer::Search(_) => Some(buffer::Internal::Search(None)),
         }
     }
@@ -234,8 +237,8 @@ impl Buffer {
             Buffer::ChannelDiscovery(state) => Some(data::Buffer::Internal(
                 buffer::Internal::ChannelDiscovery(state.server.clone()),
             )),
-            Buffer::ConfigEditor(_) => {
-                Some(data::Buffer::Internal(buffer::Internal::ConfigEditor))
+            Buffer::ConfigEditor(state) => {
+                Some(data::Buffer::Internal(state.internal()))
             }
             Buffer::Search(_) => {
                 Some(data::Buffer::Internal(buffer::Internal::Search(None)))
