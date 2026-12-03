@@ -12,6 +12,37 @@ extend-ignore-identifiers-re = [
     "0ther0ne",
 ]
 
+# Norwegian, Danish and Swedish words used in UI strings in the Rust sources.
+[default.extend-words]
+abd = "abd"
+aktive = "aktive"
+Aktive = "Aktive"
+alternativ = "alternativ"
+Buffere = "Buffere"
+buffere = "buffere"
+buffert = "buffert"
+databas = "databas"
+exempel = "exempel"
+flagg = "flagg"
+Flagg = "Flagg"
+Giv = "Giv"
+komma = "komma"
+Lokal = "Lokal"
+lokal = "lokal"
+Maks = "Maks"
+maks = "maks"
+ned = "ned"
+noen = "noen"
+Observ = "Observ"
+passord = "passord"
+Passord = "Passord"
+Reserv = "Reserv"
+rute = "rute"
+som = "som"
+tast = "tast"
+tema = "tema"
+tro = "tro"
+
 [files]
 extend-exclude = [
     "data/tests/message/*.json",

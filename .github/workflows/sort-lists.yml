@@ -15,7 +15,8 @@ jobs:
     steps:
       # Pushes to main with the maintenance deploy key, the only bypass of
       # the main ruleset. GITHUB_TOKEN cannot push to main.
-      - uses: actions/checkout@v4
+      # Keeps the deploy key: the job pushes the sorted lists back.
+      - uses: actions/checkout@v4 # zizmor: ignore[artipacked]
         with:
           ssh-key: ${{ secrets.MAINTENANCE_DEPLOY_KEY }}
 
