@@ -1722,6 +1722,7 @@ impl<'a> ChannelQueryLayout<'a> {
                 hit.words
                     .iter()
                     .map(|(w, m)| {
+                        let m = data::flags::localized_meaning(m, &sl.language);
                         if m.is_empty() {
                             format!("{label}: \"{w}\"")
                         } else {

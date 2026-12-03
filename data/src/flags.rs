@@ -5,6 +5,9 @@
 //! name in `<config dir>/flags/` replaces the built-in list, and
 //! `<config dir>/flags/allow.txt` adds words that are never flagged.
 //!
+//! A meaning can be given per language, `word # en: age | no: alder`; it is
+//! shown in the interface language and falls back to English.
+//!
 //! List line: `word`, `word # meaning`, optionally ending in ` !N` (severity
 //! 1-3, overriding the category default). `word*` and `*word` match word
 //! prefixes and suffixes, `re:<regex>` a regex on the normalised message.
@@ -169,6 +172,25 @@ pub fn parse(text: &str) -> Vec<Entry> {
             }
         })
         .collect()
+}
+
+/// The part of a meaning written for `lang`. A meaning without language
+/// prefixes (`en: ... | no: ...`) is returned as it is. Falls back to
+/// English, then to the first language given.
+pub fn localized_meaning<'a>(meaning: &'a str, lang: &str) -> &'a str {
+    let parts: Option<Vec<(&str, &str)>> = meaning
+        .split(" | ")
+        .map(|part| {
+            let (code, text) = part.split_once(':')?;
+            let code = code.trim();
+            LANGUAGES.contains(&code).then_some((code, text.trim()))
+        })
+        .collect();
+    let Some(parts) = parts else {
+        return meaning;
+    };
+    let find = |code: &str| parts.iter().find(|(c, _)| *c == code);
+    find(lang).or_else(|| find("en")).unwrap_or(&parts[0]).1
 }
 
 /// Lowercases an entry, except regexes (`\D` and friends differ in case).
@@ -703,6 +725,16 @@ impl Matcher {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn meaning_follows_language() {
+        let m = "en: age | no: alder | sv: ålder";
+        assert_eq!(localized_meaning(m, "sv"), "ålder");
+        assert_eq!(localized_meaning(m, "da"), "age");
+        assert_eq!(localized_meaning("no: alder", "da"), "alder");
+        assert_eq!(localized_meaning("phone: number", "no"), "phone: number");
+        assert_eq!(localized_meaning("plain", "no"), "plain");
+    }
 
     fn matcher(lines: &str) -> Matcher {
         let mut m = Matcher::default();
