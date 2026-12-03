@@ -82,6 +82,7 @@ impl UserDisplay {
     pub fn into_element<'a, M: 'a>(
         self,
         user: &User,
+        server: Option<&data::Server>,
         is_away: bool,
         is_offline: bool,
         dimmed: Option<(Dimmed, Color)>,
@@ -102,6 +103,7 @@ impl UserDisplay {
 
         let base = self.base.into_element(
             user,
+            server,
             color,
             is_away,
             is_offline,
@@ -145,6 +147,7 @@ impl UserDisplay {
                 container(if suffix.is_empty() {
                     tooltip.into_element(
                         user,
+                        server,
                         color,
                         false,
                         false,
@@ -159,6 +162,7 @@ impl UserDisplay {
                     row![
                         tooltip.into_element(
                             user,
+                            server,
                             color,
                             false,
                             false,
@@ -315,6 +319,7 @@ impl UserDisplayData {
     pub fn into_element<'a, M: 'a>(
         self,
         user: &User,
+        server: Option<&data::Server>,
         color: Option<Color>,
         is_away: bool,
         is_offline: bool,
@@ -327,7 +332,7 @@ impl UserDisplayData {
     ) -> Element<'a, M> {
         let style = theme::selectable_text::dimmed(
             theme::selectable_text::nickname(
-                theme, config, user, color, is_away, is_offline,
+                theme, config, user, server, color, is_away, is_offline,
             ),
             theme,
             dimmed,

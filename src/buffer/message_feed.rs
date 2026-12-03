@@ -254,6 +254,7 @@ pub fn message_row<'a>(
 
             let nick_text = user_display.into_element(
                 user,
+                Some(server),
                 is_user_away,
                 is_user_offline,
                 None,

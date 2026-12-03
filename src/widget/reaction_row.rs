@@ -124,7 +124,7 @@ where
                     false,
                 )
                 .into_element(
-                    user, false, false, None, None, false, false, false, theme,
+                    user, None, false, false, None, None, false, false, false, theme,
                     config,
                 );
 

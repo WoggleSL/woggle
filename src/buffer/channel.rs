@@ -813,6 +813,7 @@ mod nick_list {
             let element = context_menu::user(
                 user_display.into_element(
                     user,
+                    Some(server),
                     user.is_away(),
                     false,
                     None,

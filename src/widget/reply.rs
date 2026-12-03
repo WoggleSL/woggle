@@ -93,6 +93,7 @@ pub fn reply_preview_content<'a, Message: 'a + std::clone::Clone>(
             };
             row = row.push(user_display.into_element(
                 user,
+                None,
                 false,
                 false,
                 None,

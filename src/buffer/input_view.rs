@@ -540,7 +540,7 @@ pub fn view<'a>(
 
     let input_row = container(
         row![]
-            .extend(maybe_our_user(our_user, registry, config, theme))
+            .extend(maybe_our_user(our_user, server, registry, config, theme))
             .push(wrapped_input)
             .extend(maybe_starters_button)
             .extend(maybe_upload_spinner.into_iter().chain(maybe_upload_button))
@@ -596,7 +596,7 @@ pub fn view<'a>(
 
         let overlay = double_pass(
             row![]
-                .extend(maybe_our_user(our_user, registry, config, theme))
+                .extend(maybe_our_user(our_user, server, registry, config, theme))
                 .push(overlay())
                 .spacing(INPUT_ROW_SPACING),
             row![Space::new().width(Length::Fill), overlay()],
@@ -735,6 +735,7 @@ fn starters_button<'a>(
 
 fn maybe_our_user<'a>(
     our_user: Option<&User>,
+    server: &Server,
     registry: &'a dyn metadata::Registry,
     config: &'a Config,
     theme: &'a Theme,
@@ -758,6 +759,7 @@ fn maybe_our_user<'a>(
                 vec![
                     container(user_display.into_element(
                         user,
+                        Some(server),
                         user.is_away(),
                         false,
                         None,
