@@ -2,7 +2,7 @@
 
 Woggle is an IRC client made for channel operators on [ScoutLink](https://www.scoutlink.net), by a ScoutLink chanop. It uses the ScoutLink name and logo so people can see which network a feature is for:
 
-- `assets/scoutlink-logo-96.png` is shown as the server icon for ScoutLink connections in the sidebar.
+- `assets/scoutlink-logo.svg` is shown as the server icon for ScoutLink connections in the sidebar.
 - The ScoutLink name appears in the interface (the ScoutLink panel, the ScoutLink settings window) and in the documentation.
 
 Woggle is not an official ScoutLink product. It is not made, endorsed or supported by ScoutLink or World Scouting, and ScoutLink staff are not responsible for it. Bugs and questions go to this repository, not to ScoutLink's help channels.
@@ -16,7 +16,7 @@ Where Woggle's documentation and website use ScoutLink's colours, they follow th
 - **Palette:** Purple `#1D1756`, Gold `#ECAC00`, Pink `#DE1C85`, Green `#BED600`. Headings use the palette colours. Body text is black or white.
 - **Fonts:** Verdana, Calibri and Arial.
 - **The ScoutLink logo is never recoloured or greyscaled.** Where it is shown, it is reproduced from the master artwork, with a minimum width of 71px and a 16px exclusion zone.
-- **Inside the client, the old ScoutLink IRC logo is allowed.** The badge (`assets/scoutlink-logo-96.png`) and small icon sizes in the sidebar, settings and WHOIS are fine in an IRC client. The 71px minimum is for publications, not interface icons.
+- **Inside the client, the old ScoutLink IRC logo is allowed.** The badge (`assets/scoutlink-logo.svg`) and small icon sizes in the sidebar, settings and WHOIS are fine in an IRC client. The 71px minimum is for publications, not interface icons.
 
 ## If ScoutLink wants it changed or removed
 
