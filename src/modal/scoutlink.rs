@@ -7,8 +7,8 @@ use data::config::scoutlink::{
 };
 use data::{Config, config};
 use iced::widget::{
-    Space, button, checkbox, column, container, image, row, rule, scrollable,
-    text, text_input,
+    Space, button, checkbox, column, container, row, rule, scrollable,
+    svg, text, text_input,
 };
 use iced::{Alignment, Length, Task, alignment};
 
@@ -102,7 +102,7 @@ pub enum Action {
 
 #[derive(Debug)]
 pub struct Settings {
-    logo: image::Handle,
+    logo: svg::Handle,
     path: PathBuf,
     draft: ScoutLink,
     tab: Tab,
@@ -165,8 +165,8 @@ impl Settings {
             original_extra: extra.clone(),
             extra,
             new_channel: String::new(),
-            logo: image::Handle::from_bytes(
-                include_bytes!("../../assets/scoutlink-logo-96.png").to_vec(),
+            logo: svg::Handle::from_memory(
+                include_bytes!("../../assets/scoutlink-logo.svg").as_slice(),
             ),
             path,
             servers: draft.servers.join(", "),
@@ -599,7 +599,7 @@ impl Settings {
         let small = theme::TEXT_SIZE - 1.0;
 
         let header = row![
-            image(self.logo.clone()).width(36).height(36),
+            svg(self.logo.clone()).width(36).height(36),
             column![
                 text(self.t("settings"))
                     .size(theme::TEXT_SIZE + 4.0)

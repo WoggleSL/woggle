@@ -2,7 +2,7 @@
 
 use data::client::Whois;
 use data::config::scoutlink::ScoutLink;
-use iced::widget::{button, column, container, image, row, scrollable, text};
+use iced::widget::{button, column, container, row, scrollable, svg, text};
 use iced::{Alignment, Color, Length};
 
 use super::Message;
@@ -11,7 +11,7 @@ use crate::{Theme, font, icon, theme};
 
 #[derive(Debug)]
 pub struct WhoisModal {
-    logo: image::Handle,
+    logo: svg::Handle,
     info: Whois,
     lang: ScoutLink,
 }
@@ -19,8 +19,8 @@ pub struct WhoisModal {
 impl WhoisModal {
     pub fn new(info: Whois, lang: ScoutLink) -> Self {
         Self {
-            logo: image::Handle::from_bytes(
-                include_bytes!("../../assets/scoutlink-logo-96.png").to_vec(),
+            logo: svg::Handle::from_memory(
+                include_bytes!("../../assets/scoutlink-logo.svg").as_slice(),
             ),
             info,
             lang,
@@ -64,7 +64,7 @@ impl WhoisModal {
             .on_press(Message::Cancel);
 
         let header = row![
-            image(self.logo.clone()).width(34).height(34),
+            svg(self.logo.clone()).width(34).height(34),
             column![
                 text(info.nick.clone())
                     .size(theme::TEXT_SIZE + 6.0)
