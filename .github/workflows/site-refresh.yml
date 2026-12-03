@@ -6,7 +6,7 @@ name: Refresh website
 on:
   issues:
     types: [opened, edited, closed, reopened, labeled, unlabeled, assigned, unassigned, milestoned, demilestoned]
-  pull_request_target:
+  pull_request:
     types: [opened, closed, reopened, edited, labeled, unlabeled]
 
 permissions: {}
@@ -21,7 +21,14 @@ jobs:
     steps:
       - name: Wait for related changes to settle
         run: sleep 60
+      - name: Review app token
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.REVIEW_APP_ID }}
+          private-key: ${{ secrets.REVIEW_APP_KEY }}
+          owner: WoggleSL
       - name: Ask the site to rebuild
         env:
-          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         run: gh api repos/WoggleSL/wogglesl.github.io/dispatches -f event_type=board-changed

@@ -33,6 +33,7 @@ REVIEW_TOKEN = os.environ.get("REVIEW_TOKEN") or None
 BOT = "WoggleSL Review"
 PR_FIELDS = """id number title state isDraft reviewDecision mergeable mergeStateStatus headRefOid url baseRefName
   changedFiles additions deletions author{login} repository{name} commits_total: commits{totalCount}
+  closingIssuesReferences(first:10){nodes{id number state}}
   commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:50){nodes{
     ... on CheckRun{name conclusion status} ... on StatusContext{context state}}}}}}}
   latestReviews(last:10){nodes{state commit{oid}}}
@@ -74,27 +75,55 @@ def review(pr, event, body):
     return r["errors"][0].get("message", "unknown error") if "errors" in r else None
 
 
-def checks(pr):
-    """Return (overall, passed, failed, pending) for the PR's latest commit."""
+_required = {}
+
+
+def required_checks(repo):
+    """Status checks the repository's rules require on its default branch (empty: none set)."""
+    if repo not in _required:
+        rules = rest(f"repos/{ORG}/{repo}/rules/branches/main", token=REVIEW_TOKEN) or []
+        _required[repo] = {c["context"] for r in rules if r.get("type") == "required_status_checks"
+                           for c in r["parameters"]["required_status_checks"]}
+    return _required[repo]
+
+
+def _results(pr):
     roll = ((pr["commits"]["nodes"] or [{}])[0].get("commit") or {}).get("statusCheckRollup") or {}
-    passed, failed, pending = [], [], []
     for c in (roll.get("contexts") or {}).get("nodes", []):
         name = c.get("name") or c.get("context") or "check"
         result = c.get("conclusion") or c.get("state")
         if c.get("status") not in (None, "COMPLETED") or result in ("PENDING", "EXPECTED", None):
-            pending.append(name)
+            yield name, "pending"
         elif result in ("SUCCESS", "NEUTRAL", "SKIPPED"):
-            passed.append(name)
+            yield name, "passed"
         else:
-            failed.append(name)
+            yield name, "failed"
+
+
+def checks(pr):
+    """Return (overall, passed, failed, pending). Only required checks decide the overall result;
+    repositories without required checks use every build-like check (housekeeping jobs ignored)."""
+    required = required_checks(pr["repository"]["name"])
+    housekeeping = {"dispatch", "sync", "order", "command", "stats"}
+    passed, failed, pending = [], [], []
+    for name, state in _results(pr):
+        counts = name in required if required else name not in housekeeping
+        if counts:
+            {"passed": passed, "failed": failed, "pending": pending}[state].append(name)
+    for name in required - {n for n, _ in _results(pr)}:
+        pending.append(name)  # required but not reported yet
     overall = "FAILURE" if failed else "PENDING" if pending else "SUCCESS"
     return overall, passed, failed, pending
 
 
 def check_list(pr):
     overall, passed, failed, pending = checks(pr)
-    lines = [f"- ✅ {n}" for n in passed] + [f"- ❌ {n}" for n in failed] + [f"- ⏳ {n}" for n in pending]
-    return overall, ("\n".join(lines) or "- no checks configured")
+    decisive = set(passed) | set(failed) | set(pending)
+    icon = {"passed": "✅", "failed": "❌", "pending": "⏳"}
+    lines = [f"- {icon['passed']} {n}" for n in passed] + [f"- {icon['failed']} {n}" for n in failed] + \
+            [f"- {icon['pending']} {n}" for n in pending]
+    other = [f"- {icon[s]} {n} (not required)" for n, s in _results(pr) if n not in decisive]
+    return overall, ("\n".join(lines + other) or "- no checks configured")
 
 
 def signature(actor, via):
@@ -124,6 +153,10 @@ def do_approve(pr, actor, via, after=None):
     """Check CI and conflicts against the current main, approve, then squash-merge.
     Returns the board status to use. `after` names the PR merged just before this one."""
     pr = fetch_pr(pr["repository"]["name"], pr["number"])
+    if pr["state"] == "MERGED":
+        return MERGED
+    if pr["state"] != "OPEN":
+        return WAITING
     overall, listing = check_list(pr)
     base = pr["baseRefName"]
     if pr["mergeable"] == "CONFLICTING":
@@ -148,11 +181,28 @@ def do_approve(pr, actor, via, after=None):
     r = gql('mutation($i:ID!){mergePullRequest(input:{pullRequestId:$i,mergeMethod:SQUASH}){pullRequest{mergeCommit{oid}}}}',
             check=False, token=REVIEW_TOKEN, i=pr["id"])
     if "errors" in r:
+        if fetch_pr(pr["repository"]["name"], pr["number"])["state"] == "MERGED":
+            return MERGED  # another run merged it a moment ago
         comment(pr, f"Approved, but merging failed: {r['errors'][0].get('message', 'unknown error')}" + signature(actor, via))
         return AUTHOR
     oid = (((r.get("data") or {}).get("mergePullRequest") or {}).get("pullRequest") or {}).get("mergeCommit") or {}
+    close_linked(pr)
     comment(pr, f"Squash-merged into `{base}`" + (f" as {oid['oid'][:7]}" if oid.get("oid") else "") + "." + signature(actor, via))
     return MERGED
+
+
+def close_linked(pr):
+    """Close the issues the PR says it closes. GitHub does not do this itself when an app merges."""
+    for issue in pr["closingIssuesReferences"]["nodes"]:
+        if issue["state"] != "OPEN":
+            continue
+        for token in (REVIEW_TOKEN, None):
+            r = gql('mutation($i:ID!){closeIssue(input:{issueId:$i,stateReason:COMPLETED}){issue{state}}}',
+                    check=False, token=token, i=issue["id"])
+            if "errors" not in r:
+                gql('mutation($i:ID!,$b:String!){addComment(input:{subjectId:$i,body:$b}){clientMutationId}}',
+                    check=False, token=token, i=issue["id"], b=f"Fixed in #{pr['number']}.")
+                break
 
 
 def do_deny(pr, actor, via, reason):
@@ -233,7 +283,8 @@ def sync():
             set_status(p, item["id"], new)
         if new == MERGED:
             last[repo] = f"#{pr['number']}"
-        print(f"{repo}#{pr['number']} Approve -> {new}")
+        if new != APPROVE:
+            print(f"{repo}#{pr['number']}: {'merged' if new == MERGED else 'sent back to the author' if new == AUTHOR else new} -> done")
     for repo in REPOS:
         prs = gql("""query($r:String!){repository(owner:"%s",name:$r){pullRequests(states:OPEN,first:100){nodes{id number isDraft}}}}"""
                   % ORG, r=repo)["data"]["repository"]["pullRequests"]["nodes"]
@@ -265,7 +316,7 @@ def command():
         out = io.StringIO()
         with redirect_stdout(out):
             sync()
-        done = "\n".join(f"- {l}" for l in out.getvalue().splitlines() if "->" in l) or "- nothing to do"
+        done = "\n".join(f"- {l.removesuffix(' -> done')}" for l in out.getvalue().splitlines() if l.endswith("-> done")) or "- nothing to do: no approved PRs were waiting"
         comment(pr, f"Ran the review queue for every approved PR:\n\n{done}" + signature(actor, via))
         return
     if verb == "approve":
