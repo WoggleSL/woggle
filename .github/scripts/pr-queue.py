@@ -27,7 +27,7 @@ import sys
 
 ORG = "WoggleSL"
 PROJECT = int(os.environ.get("QUEUE_PROJECT", "4"))
-REPOS = ["woggle", "woggle-scripts", "wogglesl" + ".github.io"]
+REPOS = ["woggle", "woggle-scripts", "wogglesl" + ".github.io", ".github"]
 WAITING, APPROVE, DENY, AUTHOR, MERGED = "Waiting for review", "Approve", "Deny", "Waiting on author", "Merged"
 REVIEW_TOKEN = os.environ.get("REVIEW_TOKEN") or None
 BOT = "WoggleSL Review"

@@ -34,8 +34,8 @@ jobs:
           app-id: ${{ vars.REVIEW_APP_ID }}
           private-key: ${{ secrets.REVIEW_APP_KEY }}
           owner: WoggleSL
-          # Only the repositories on the review board, and only what reviewing and merging needs.
-          repositories: woggle,woggle-scripts,wogglesl.github.io
+          # Only the repositories on the review board (incl. the org .github repo), and only what reviewing and merging needs.
+          repositories: woggle,woggle-scripts,wogglesl.github.io,.github
           permission-contents: write
           permission-pull-requests: write
           permission-issues: write
