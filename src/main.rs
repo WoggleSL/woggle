@@ -2228,6 +2228,11 @@ impl Halloy {
         }
 
         subscriptions.extend(shot_tick);
+        subscriptions.extend(
+            self.modal
+                .as_ref()
+                .map(|modal| modal.subscription().map(Message::Modal)),
+        );
 
         if cfg!(target_family = "unix") {
             subscriptions

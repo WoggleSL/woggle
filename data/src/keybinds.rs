@@ -2,13 +2,17 @@
 //! tell the user when a combination is already taken.
 
 use crate::config::keys::Keyboard;
-use crate::shortcut::{Command, KeyBind};
+use strum::IntoEnumIterator;
+
+use crate::shortcut::{Command, FocusCommand, KeyBind};
 
 /// Who owns a key combination.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Owner {
     /// A built-in action (settings, Taster).
     Builtin(Command),
+    /// A message-focus action that has no `Command` of its own.
+    Focus(FocusCommand),
     /// A custom text hotkey, identified by its label.
     Hotkey(String),
 }
@@ -22,11 +26,138 @@ pub struct Conflict {
 /// Every bound key combination of the built-in actions, in action order.
 /// Custom hotkeys are added with `with_hotkeys`.
 pub fn all_bindings(keyboard: &Keyboard) -> Vec<(KeyBind, Owner)> {
-    keyboard
+    let mut bindings: Vec<(KeyBind, Owner)> = keyboard
         .bindings()
         .into_iter()
         .map(|(key_bind, command)| (key_bind, Owner::Builtin(command)))
+        .collect();
+
+    let extra = [
+        (FocusCommand::Activate, &keyboard.focus_activate),
+        (FocusCommand::ActivateAlt, &keyboard.focus_activate_alt),
+        (FocusCommand::Reply, &keyboard.focus_reply),
+        (FocusCommand::React, &keyboard.focus_react),
+        (FocusCommand::Redact, &keyboard.focus_redact),
+    ];
+    for (command, key_binds) in extra {
+        bindings.extend(
+            key_binds
+                .iter()
+                .cloned()
+                .map(|key_bind| (key_bind, Owner::Focus(command))),
+        );
+    }
+
+    bindings
+}
+
+/// The owner behind a settings action name such as `cycle_next_buffer`.
+pub fn owner_for_action(action: &str) -> Option<Owner> {
+    if let Some(command) =
+        Command::iter().find(|c| action_name(&c.to_string()) == action)
+    {
+        return Some(Owner::Builtin(command));
+    }
+    FocusCommand::iter()
+        .find(|c| c.to_string() == action)
+        .map(Owner::Focus)
+}
+
+/// The settings use `toggle_nick_list`, the command is `toggle_nicklist`.
+fn action_name(command: &str) -> String {
+    if command == "toggle_nicklist" {
+        "toggle_nick_list".to_string()
+    } else {
+        command.to_string()
+    }
+}
+
+/// The settings action name of a built-in owner.
+pub fn action_of(owner: &Owner) -> Option<String> {
+    match owner {
+        Owner::Builtin(command) => Some(action_name(&command.to_string())),
+        Owner::Focus(command) => Some(command.to_string()),
+        Owner::Hotkey(_) => None,
+    }
+}
+
+/// A key combination as config text (`ctrl+shift+up`).
+pub fn config_string(key_bind: &KeyBind) -> String {
+    // Display uses arrow glyphs, the config parser wants names.
+    key_bind
+        .as_config_string()
+        .replace('\u{2191}', "up")
+        .replace('\u{2193}', "down")
+        .replace('\u{2190}', "left")
+        .replace('\u{2192}', "right")
+}
+
+/// Split a comma separated list of combinations. A comma that is itself the
+/// key (`,` or `ctrl+,`) stays part of its combination.
+pub fn split_list(value: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+
+    for c in value.chars() {
+        if c == ',' && !current.trim().is_empty() && !current.ends_with('+') {
+            parts.push(std::mem::take(&mut current));
+        } else {
+            current.push(c);
+        }
+    }
+    parts.push(current);
+
+    parts
+        .into_iter()
+        .map(|part| part.trim().to_string())
+        .filter(|part| !part.is_empty())
         .collect()
+}
+
+/// The combinations in a comma separated config value. Unbound and
+/// unreadable parts are left out.
+pub fn parse_list(value: &str) -> Vec<KeyBind> {
+    #[derive(serde::Deserialize)]
+    struct One {
+        k: KeyBind,
+    }
+
+    split_list(value)
+        .into_iter()
+        .filter_map(|part| toml::from_str::<One>(&format!("k = {part:?}")).ok())
+        .map(|one| one.k)
+        .filter(|key_bind| !matches!(key_bind, KeyBind::Unbind))
+        .collect()
+}
+
+/// The registry for values being edited: `(action name, comma separated
+/// combinations)` per built-in action. Add custom hotkeys with
+/// `with_hotkeys`.
+pub fn bindings_from_rows<'a>(
+    rows: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> Vec<(KeyBind, Owner)> {
+    rows.into_iter()
+        .filter_map(|(action, value)| {
+            owner_for_action(action).map(|owner| (owner, value))
+        })
+        .flat_map(|(owner, value)| {
+            parse_list(value)
+                .into_iter()
+                .map(move |key_bind| (key_bind, owner.clone()))
+        })
+        .collect()
+}
+
+/// A plain character key (or Space), alone or with only Shift. Such a key
+/// is also typed into the chat, so the action would fire while writing.
+pub fn is_bare_character(key_bind: &KeyBind) -> bool {
+    let text = config_string(key_bind);
+    let parts: Vec<&str> = text.split('+').collect();
+    let Some((key, mods)) = parts.split_last() else {
+        return false;
+    };
+    mods.iter().all(|m| *m == "shift")
+        && (key.chars().count() == 1 || *key == "space")
 }
 
 /// Add custom hotkeys to a registry.
@@ -173,6 +304,80 @@ mod tests {
             owner_of(&all, &bind("ctrl+k"), Some(&Owner::Hotkey("Hei".into()))),
             Some(Owner::Builtin(Command::CommandBar))
         );
+    }
+
+    #[test]
+    fn focus_actions_are_part_of_the_registry() {
+        let kb = keyboard(
+            r#"
+            focus_reply = "ctrl+k"
+            "#,
+        );
+        let found = conflicts(&all_bindings(&kb));
+        assert_eq!(found.len(), 1);
+        assert!(found[0].owners.contains(&Owner::Focus(FocusCommand::Reply)));
+    }
+
+    #[test]
+    fn rows_become_a_registry() {
+        let rows = [
+            ("cycle_next_buffer", "ctrl+tab"),
+            ("toggle_topic", "shift+ctrl+tab, f2"),
+            ("focus_reply", ""),
+        ];
+        let all = bindings_from_rows(rows);
+        assert_eq!(all.len(), 3);
+        let found = conflicts(&all);
+        assert_eq!(found.len(), 0);
+
+        let rows = [
+            ("cycle_next_buffer", "ctrl+tab"),
+            ("toggle_topic", "ctrl+tab, f2"),
+        ];
+        let found = conflicts(&bindings_from_rows(rows));
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].keybind, bind("ctrl+tab"));
+    }
+
+    #[test]
+    fn owner_names_round_trip() {
+        for (_, action) in crate::config::scoutlink::KEYBOARD_ACTIONS {
+            let owner = owner_for_action(action)
+                .unwrap_or_else(|| panic!("no owner for {action}"));
+            assert_eq!(action_of(&owner).as_deref(), Some(action));
+        }
+        assert!(owner_for_action("nope").is_none());
+    }
+
+    #[test]
+    fn config_text_round_trips() {
+        for text in ["shift+ctrl+up", "f11", "alt+left", "ctrl+,", "space"] {
+            let parsed = parse_list(text);
+            assert_eq!(parsed.len(), 1, "{text}");
+            assert_eq!(config_string(&parsed[0]), text);
+        }
+        assert!(parse_list("none").is_empty());
+        assert!(parse_list("nonsense+key").is_empty());
+    }
+
+    #[test]
+    fn comma_can_be_a_key() {
+        assert_eq!(split_list("ctrl+tab, f2"), ["ctrl+tab", "f2"]);
+        assert_eq!(split_list("ctrl+,"), ["ctrl+,"]);
+        assert_eq!(split_list("ctrl+,, f2"), ["ctrl+,", "f2"]);
+        assert_eq!(split_list(","), [","]);
+        assert_eq!(parse_list("ctrl+,").len(), 1);
+    }
+
+    #[test]
+    fn bare_characters_are_found() {
+        assert!(is_bare_character(&bind("a")));
+        assert!(is_bare_character(&bind("shift+a")));
+        assert!(is_bare_character(&bind("space")));
+        assert!(!is_bare_character(&bind("ctrl+a")));
+        assert!(!is_bare_character(&bind("f1")));
+        assert!(!is_bare_character(&bind("pageup")));
+        assert!(!is_bare_character(&bind("alt+shift+a")));
     }
 
     #[test]

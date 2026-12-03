@@ -215,6 +215,9 @@ impl Keyboard {
                     crate::keybinds::Owner::Builtin(command) => {
                         command.to_string()
                     }
+                    crate::keybinds::Owner::Focus(command) => {
+                        command.to_string()
+                    }
                     crate::keybinds::Owner::Hotkey(label) => label.clone(),
                 })
                 .collect::<Vec<_>>()
