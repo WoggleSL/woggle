@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Input image
-INPUT="../assets/logo.png"
+INPUT="../assets/woggle-logo.svg"
 IMAGE_NAME="io.github.WoggleSL.Woggle.png"
 
 # Sizes to generate
@@ -17,7 +17,7 @@ fi
 for SIZE in "${SIZES[@]}"; do
     TARGET_DIR="../assets/linux/icons/hicolor/${SIZE}x${SIZE}/apps"
     mkdir -p "$TARGET_DIR"
-    magick "$INPUT" -resize "${SIZE}x${SIZE}" -strip PNG32:"$TARGET_DIR/$IMAGE_NAME"
+    rsvg-convert -w "$SIZE" -h "$SIZE" "$INPUT" -o "$TARGET_DIR/$IMAGE_NAME"
     echo "Created: $TARGET_DIR/$IMAGE_NAME"
 done
 

@@ -3,7 +3,7 @@ use std::time::Duration;
 use data::config::{Font, Runtime};
 use iced::widget::text::Wrapping;
 use iced::widget::{
-    Space, button, center, column, container, image, row, rule, text,
+    Space, button, center, column, container, row, rule, svg, text,
 };
 use iced::{Length, Task, alignment, clipboard};
 use tokio::time;
@@ -33,7 +33,7 @@ pub enum Action {
 
 #[derive(Debug, Clone)]
 pub struct About {
-    logo: image::Handle,
+    logo: svg::Handle,
     version: String,
     commit: String,
     system_information: Option<iced::system::Information>,
@@ -48,8 +48,9 @@ impl About {
         system_information: Option<iced::system::Information>,
         runtime: Runtime,
     ) -> Self {
-        let logo_bytes = include_bytes!("../../assets/logo-256.png").to_vec();
-        let logo = image::Handle::from_bytes(logo_bytes);
+        let logo = svg::Handle::from_memory(
+            include_bytes!("../../assets/woggle-logo.svg").as_slice(),
+        );
 
         let version = format!(
             "Woggle {} (Halloy {version})",
@@ -102,7 +103,7 @@ impl About {
         font_config: &Font,
         theme: &'a Theme,
     ) -> Element<'a, ModalMessage> {
-        let logo = image(self.logo.clone()).width(128);
+        let logo = svg(self.logo.clone()).width(128).height(128);
 
         let gpu_backend = self
             .system_information
