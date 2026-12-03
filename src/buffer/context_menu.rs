@@ -1346,6 +1346,7 @@ fn user_with_entries<'a>(
             move || Message::LoadUserAvatar(server.clone(), url.clone())
         });
 
+    let key = format!("user:{}", user.nickname());
     let menu = context_menu(
         mouse,
         context_menu::Anchor::Cursor,
@@ -1372,7 +1373,8 @@ fn user_with_entries<'a>(
                 false,
             )
         },
-    );
+    )
+    .key(key);
 
     if let Some(on_open) = on_open {
         menu.on_open(on_open).into()

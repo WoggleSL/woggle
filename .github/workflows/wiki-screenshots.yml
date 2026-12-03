@@ -1,0 +1,186 @@
+name: Wiki screenshots
+
+# After a Woggle build of main: retake the wiki screenshots the merged change
+# can have altered (.github/wiki-map.toml), compare them with the wiki copies
+# and push the ones that really changed to the wiki. Scenes: tools/wiki-scenes.toml.
+# On a pull request the "preview" job builds the change, renders every scene and
+# uploads the pictures as an artifact. It has read-only access and never touches the wiki.
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- push builds of main only, no PR code runs
+    workflows: ["Woggle build"]
+    types: [completed]
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "data/src/**"
+      - "assets/**"
+      - "tools/**"
+      - ".github/scripts/wiki-screenshots.py"
+      - ".github/workflows/wiki-screenshots.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('wiki-screenshots-pr-{0}', github.ref) || 'wiki-screenshots' }}
+  cancel-in-progress: false
+
+jobs:
+  screenshots:
+    name: retake screenshots
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      actions: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Pick the scenes
+        id: scenes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 .github/scripts/wiki-screenshots.py pick "$EVENT" "$SHA" > "$RUNNER_TEMP/scenes.txt"
+          echo "Scenes:"
+          cat "$RUNNER_TEMP/scenes.txt"
+          if [ -s "$RUNNER_TEMP/scenes.txt" ]; then echo "any=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Install a virtual display and fonts
+        if: steps.scenes.outputs.any == 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb python3-pil fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji mesa-vulkan-drivers libgl1-mesa-dri \
+            $(cat .github/linux-deps.txt)
+
+      - name: Get the Linux build
+        id: build
+        if: steps.scenes.outputs.any == 'true'
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --workflow "Woggle build" --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          mkdir -p "$RUNNER_TEMP/build"
+          if ! gh run download "$RUN_ID" --name woggle-linux-x86_64 --dir "$RUNNER_TEMP/build"; then
+            echo "That build made no Linux artifact (docs or tooling only); nothing to retake."
+            exit 0
+          fi
+          tar xzf "$RUNNER_TEMP/build"/woggle-linux-x86_64.tar.gz -C "$RUNNER_TEMP/build"
+          chmod +x "$RUNNER_TEMP/build/woggle"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Clone the wiki
+        if: steps.build.outputs.ready == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git -c credential.helper= -c "http.extraheader=Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            clone --quiet "https://github.com/$GH_REPO.wiki.git" "$RUNNER_TEMP/wiki"
+
+      - name: Take the screenshots
+        if: steps.build.outputs.ready == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" \
+            python3 .github/scripts/wiki-screenshots.py shoot "$RUNNER_TEMP/scenes.txt" \
+              "$RUNNER_TEMP/build/woggle" "$RUNNER_TEMP/shots" "$RUNNER_TEMP/wiki/images" "$RUNNER_TEMP/changed.txt"
+          cat "$RUNNER_TEMP/changed.txt"
+
+      - name: Push changed images to the wiki
+        if: steps.build.outputs.ready == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -s "$RUNNER_TEMP/changed.txt" ]; then
+            echo "No image changed enough to update."
+            exit 0
+          fi
+          cd "$RUNNER_TEMP/wiki"
+          while read -r image; do
+            cp "$RUNNER_TEMP/shots/$image" "images/$image"
+            git add "images/$image"
+          done < "$RUNNER_TEMP/changed.txt"
+          git -c user.name="WoggleSL Wiki Bot" -c user.email="wiki-bot@users.noreply.github.com" \
+            commit --quiet -m "Retake screenshots at ${SHA:0:7}"
+          git -c credential.helper= -c "http.extraheader=Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            push --quiet origin HEAD
+
+      - name: Comment on the merged pull request
+        if: steps.build.outputs.ready == 'true'
+        run: |
+          [ -s "$RUNNER_TEMP/changed.txt" ] || exit 0
+          number=$(gh api "repos/$GH_REPO/commits/$SHA/pulls" --jq '.[0].number // empty')
+          [ -n "$number" ] || exit 0
+          {
+            echo "The wiki screenshots were retaken after this merge. Updated images:"
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/changed.txt"
+            echo
+            echo "Wiki: https://github.com/$GH_REPO/wiki"
+          } > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$number" --body-file "$RUNNER_TEMP/comment.md"
+
+      - name: Keep the images when something failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wiki-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+  preview:
+    name: preview screenshots
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies, a virtual display and fonts
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb python3-pil fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji mesa-vulkan-drivers libgl1-mesa-dri \
+            $(cat .github/linux-deps.txt)
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3 # zizmor: ignore[cache-poisoning]
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Take every screenshot
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots" "$RUNNER_TEMP/nowiki"
+          target/release/halloy --screenshot list | cut -f1 > "$RUNNER_TEMP/scenes.txt"
+          env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET WINIT_UNIX_BACKEND=x11 \
+            xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" \
+            python3 .github/scripts/wiki-screenshots.py shoot "$RUNNER_TEMP/scenes.txt" \
+              target/release/halloy "$RUNNER_TEMP/shots" "$RUNNER_TEMP/nowiki" "$RUNNER_TEMP/changed.txt"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: wiki-screenshots-preview
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore

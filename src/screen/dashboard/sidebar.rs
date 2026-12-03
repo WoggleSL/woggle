@@ -918,6 +918,7 @@ impl Sidebar {
                     }
                 },
             )
+            .key("menu")
             .into()
         }
     }

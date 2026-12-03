@@ -16,6 +16,7 @@ mod notification;
 mod open_url;
 mod platform_specific;
 mod screen;
+mod screenshot;
 mod stream;
 mod system;
 mod unix_signal;
@@ -70,6 +71,21 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
 
         return Ok(());
+    }
+
+    let all_args: Vec<String> = env::args().collect();
+    match screenshot::parse(&all_args) {
+        Ok(Some(request)) => {
+            if !screenshot::is_child() {
+                std::process::exit(screenshot::supervise(&request));
+            }
+            screenshot::set_request(request);
+        }
+        Ok(None) => {}
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(2);
+        }
     }
 
     let destination = data::Url::find_in(std::env::args());
@@ -285,6 +301,8 @@ struct Halloy {
     pending_logs: Vec<data::log::Record>,
     notifications: Notifications,
     power: system::State,
+    /// Set by `--screenshot`: the scene being rendered
+    shot: Option<screenshot::Run>,
 }
 
 impl Halloy {
@@ -441,6 +459,7 @@ impl Halloy {
                 pending_logs: vec![],
                 notifications,
                 power: system::State::default(),
+                shot: screenshot::run(),
             },
             commands,
         )
@@ -517,6 +536,8 @@ pub enum Message {
     History(Vec<storage::Event>),
     Client(client::Message),
     WhoisPopup(client::Whois),
+    ShotTick(Instant),
+    ShotTaken(iced::window::Screenshot),
 }
 
 impl Halloy {
@@ -609,6 +630,77 @@ impl Halloy {
         }
 
         (halloy, Task::batch(commands))
+    }
+
+    fn shot_tick(&mut self) -> Task<Message> {
+        let Some(server) = self.servers.keys().next().cloned() else {
+            return Task::none();
+        };
+        let channel = self
+            .clients
+            .get_channels(&server)
+            .find(|channel| channel.as_str() == screenshot::CHANNEL)
+            .cloned()
+            .map(|channel| {
+                let users = self
+                    .clients
+                    .get_channel_users(&server, &channel)
+                    .map_or(0, data::user::ChannelUsers::len);
+                (channel, users)
+            });
+        let Some(run) = &mut self.shot else {
+            return Task::none();
+        };
+
+        match run.step(channel) {
+            screenshot::Step::Wait => Task::none(),
+            screenshot::Step::Focus(channel) => {
+                // The user menu and the WHOIS card show these, and need a while.
+                data::ctcp_cache::want(server.name.as_ref(), "Nora");
+                Task::done(Message::Dashboard(dashboard::Message::Sidebar(
+                    dashboard::sidebar::Message::Replace(data::Buffer::Upstream(
+                        data::buffer::Upstream::Channel(server, channel),
+                    )),
+                )))
+            }
+            screenshot::Step::Open => {
+                if run.scene() == "whois" {
+                    return self.shot_whois(&server);
+                }
+                let pane = match &self.screen {
+                    Screen::Dashboard(dashboard) => dashboard
+                        .get_focused()
+                        .map(|(window, pane, _)| (window, pane)),
+                    _ => None,
+                };
+                screenshot::open(run.scene(), pane).unwrap_or_else(|| {
+                    eprintln!("screenshot: scene {:?} cannot be opened", run.scene());
+                    std::process::exit(1)
+                })
+            }
+            screenshot::Step::Capture => {
+                iced::window::screenshot(self.main_window.id)
+                    .map(Message::ShotTaken)
+            }
+        }
+    }
+
+    /// The WHOIS card is opened by the answer to a WHOIS, as for a click on
+    /// Whois in the user menu.
+    fn shot_whois(&mut self, server: &Server) -> Task<Message> {
+        self.clients.request_whois_popup(server, "Nora");
+        let input = data::Input::from_command(
+            data::buffer::Upstream::Server(server.clone()),
+            data::command::Irc::Whois(None, "Nora".to_string()),
+        );
+        if let Some(encoded) = input.encoded() {
+            self.clients.send_from_buffer(
+                &input.buffer,
+                encoded,
+                TokenPriority::User,
+            );
+        }
+        Task::none()
     }
 
     fn handle_url(&mut self, url: Url) -> Task<Message> {
@@ -1333,6 +1425,11 @@ impl Halloy {
                     Task::none()
                 }
             }
+            Message::ShotTick(_) => self.shot_tick(),
+            Message::ShotTaken(shot) => match &self.shot {
+                Some(run) => run.save(&shot),
+                None => Task::none(),
+            },
             Message::WhoisPopup(whois) => {
                 self.whois = Some(modal::whois::WhoisModal::new(
                     whois,
@@ -2101,6 +2198,10 @@ impl Halloy {
         )
         .map(Message::Stream);
 
+        let shot_tick = self.shot.is_some().then(|| {
+            iced::time::every(Duration::from_millis(200)).map(Message::ShotTick)
+        });
+
         let mut subscriptions = vec![
             url::listen().map(Message::RouteReceived),
             events().map(|(window, event)| Message::Event(window, event)),
@@ -2125,6 +2226,8 @@ impl Halloy {
                     .map(Message::AnimationTick),
             );
         }
+
+        subscriptions.extend(shot_tick);
 
         if cfg!(target_family = "unix") {
             subscriptions

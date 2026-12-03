@@ -27,6 +27,8 @@ paths = ["src/modal/scoutlink.rs", "data/src/config/scoutlink.rs", "scoutlink/au
 pages = ["Windows-and-Menus", "Features"]
 images = [
     "settings.png",
+    "settings-moderation.png",
+    "settings-autoreply.png",
     "settings-connection.png",
     "settings-flags.png",
     "settings-ntfy.png",

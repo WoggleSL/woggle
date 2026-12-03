@@ -1,0 +1,88 @@
+# Screenshot scenes for the wiki: `woggle --screenshot <scene> --out <file.png>`.
+# Every scene opens one window, popup or tab in code (no clicks) on a fixed seed
+# (tools/testircd.py --seed, window 1280x800, Norwegian, nick R3dOp in #scandinavia).
+#
+# scene: name given to --screenshot, named after what it shows
+# image: file under images/ in the wiki (repository WoggleSL/woggle.wiki)
+# crop:  WxH+X+Y inside the 1280x800 window
+# Which source files change which images: .github/wiki-map.toml
+
+[[scene]]
+scene = "channel:flags"
+image = "flags.png"
+crop = "800x307+0+0"
+
+[[scene]]
+scene = "channel:nicklist"
+image = "nicklist.png"
+crop = "800x265+480+0"
+
+[[scene]]
+scene = "panel"
+image = "panel.png"
+crop = "400x635+884+163"
+
+[[scene]]
+scene = "whois"
+image = "whois.png"
+crop = "400x310+866+46"
+
+[[scene]]
+scene = "channel:modes"
+image = "channel-modes.png"
+crop = "500x345+390+226"
+
+[[scene]]
+scene = "menu"
+image = "menu.png"
+crop = "262x540+28+258"
+
+[[scene]]
+scene = "quick-chat"
+image = "quick-chat.png"
+crop = "880x430+400+370"
+
+[[scene]]
+scene = "woglog"
+image = "woglog.png"
+crop = "800x301+141+8"
+
+[[scene]]
+scene = "chat-logs"
+image = "chat-logs.png"
+crop = "610x575+335+113"
+
+[[scene]]
+scene = "settings:appearance"
+image = "settings.png"
+crop = "680x640+300+80"
+
+[[scene]]
+scene = "settings:moderation"
+image = "settings-moderation.png"
+crop = "680x640+300+80"
+
+[[scene]]
+scene = "settings:autoreply"
+image = "settings-autoreply.png"
+crop = "680x640+300+80"
+
+[[scene]]
+scene = "settings:flags"
+image = "settings-flags.png"
+crop = "680x640+300+80"
+
+[[scene]]
+scene = "settings:ntfy"
+image = "settings-ntfy.png"
+crop = "680x640+300+80"
+
+[[scene]]
+scene = "settings:connection"
+image = "settings-connection.png"
+crop = "680x640+300+80"
+
+[[scene]]
+scene = "settings:keyboard"
+image = "settings-keyboard.png"
+crop = "680x640+300+80"

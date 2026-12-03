@@ -27,3 +27,17 @@ Woggle is used by moderators in channels with children, so the checks are strict
 - `cargo-deny`: to accept a new licence or source, change `deny.toml` in the same pull request and say why.
 - `typos`: add real words that are flagged to `_typos.toml`. Never "fix" words in `flags/` or the translations to please it.
 - The weekly `cargo-deny` run fails when a new advisory is published for a dependency, with no code change.
+
+## Which checks run when
+
+A `changes` job looks at the files a PR touches first, so small PRs don't wait for work that can't be affected:
+
+| Changed files | What runs |
+|---|---|
+| Only `*.md`, `docs/`, `tools/`, `.github/` (scripts, templates, wiki map), `LICENSE` | secrets, typos, and the two required builds, which finish immediately with "No build-relevant files changed" |
+| Rust code, `Cargo.toml`, `Cargo.lock` | everything: builds, fmt, clippy, test, unsafe, translations, CodeQL |
+| `Cargo.toml`, `Cargo.lock`, `deny.toml` | also cargo-deny and dependency-review |
+| `flags/` | also flag-lists |
+| `.github/workflows/` | also zizmor (workflows); changes to the build workflow rebuild |
+
+Tags, manual runs and very large PRs always run everything.

@@ -79,6 +79,7 @@ reqwest = { workspace = true }
 const_format = { workspace = true }
 dirs-next = "2.0.0"
 image = "0.25"
+toml = "1.1.4"
 iced = { workspace = true, features = [
     "wgpu",
     "tiny-skia",
