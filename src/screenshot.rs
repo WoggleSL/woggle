@@ -22,7 +22,6 @@ use crate::screen::dashboard::{pane, sidebar};
 use crate::widget::context_menu;
 use crate::{Message, modal};
 
-const THEME: &str = include_str!("../tools/wiki-theme.toml");
 const LOOK: &str = include_str!("../tools/wiki-config.toml");
 const TABLE: &str = include_str!("../tools/wiki-scenes.toml");
 const CHILD_ENV: &str = "WOGGLE_SCREENSHOT_CHILD";
@@ -169,14 +168,13 @@ fn run_child(request: &Request) -> Result<i32, String> {
     let control = free_port().map_err(|e| e.to_string())?;
     let channels = CHANNELS.map(|c| format!("\"{c}\"")).join(", ");
     let config = format!(
-        "check_for_update_on_launch = false\ntheme = \"scoutlink-dark\"\n\n\
+        "check_for_update_on_launch = false\ntheme = \"woggle-night\"\n\n\
          [servers.test]\nnickname = \"R3dOp\"\nserver = \"127.0.0.1\"\n\
          port = {port}\nuse_tls = false\nchannels = [{channels}]\n\n\
-         [scoutlink]\nlanguage = \"no\"\nservers = [\"test\"]\n\n{LOOK}"
+         [scoutlink]\nlanguage = \"no\"\nservers = [\"test\"]\n\n\
+         [scoutlink.ntfy]\nenabled = true\ntopic = \"woggle-demo-r3dop-7f3k\"\n\n\
+         [scoutlink.autoreply]\nenabled = true\n\n{LOOK}"
     );
-    std::fs::create_dir_all(dir.join("themes")).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("themes").join("scoutlink-dark.toml"), THEME)
-        .map_err(|e| e.to_string())?;
     std::fs::write(dir.join("config.toml"), config)
         .map_err(|e| e.to_string())?;
     std::fs::write(
