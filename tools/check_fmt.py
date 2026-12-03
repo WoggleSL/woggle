@@ -14,6 +14,7 @@ reported differences to your own lines and leaves the rest of the file alone.
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,16 +74,65 @@ bad = [
     if any(n in changed.get(h["path"], ()) for n in h["touched"])
 ]
 
+def removed(h):
+    return {t.strip() for t in h["old"] if t.strip()} - {t.strip() for t in h["new"]}
+
+
+def added(h):
+    return {t.strip() for t in h["new"] if t.strip()} - {t.strip() for t in h["old"]}
+
+
+def code(text):
+    # What formatting may not change: everything except whitespace, commas
+    # and braces (rustfmt adds or drops trailing commas and arm braces).
+    return Counter(c for c in text if not c.isspace() and c not in ",{}")
+
+
 if "--fix" in sys.argv:
-    # Apply only the hunks on lines this branch changed, bottom-up so the
-    # line numbers of the others stay valid.
-    for h in sorted(bad, key=lambda h: (h["path"], -h["start"])):
-        file = ROOT / h["path"]
-        lines = file.read_text().split("\n")
+    # rustfmt moves lines (sorting `mod` and `use` items) as two hunks: a
+    # removal and an insertion elsewhere. Applying only one half would delete
+    # or duplicate code, so take every hunk that carries the other half too.
+    chosen = list(bad)
+    grew = True
+    while grew:
+        grew = False
+        for h in hunks:
+            if h in chosen:
+                continue
+            for c in chosen:
+                if c["path"] == h["path"] and (
+                    removed(c) & added(h) or added(c) & removed(h)
+                ):
+                    chosen.append(h)
+                    grew = True
+                    break
+
+    # Apply bottom-up so the line numbers of the others stay valid, then make
+    # sure no code was lost or duplicated before writing anything.
+    results = {}
+    for h in sorted(chosen, key=lambda h: (h["path"], -h["start"])):
+        before = results.get(h["path"])
+        if before is None:
+            before = (ROOT / h["path"]).read_text()
+            results[h["path"]] = before
+            original = results.setdefault("\0" + h["path"], before)
+        lines = results[h["path"]].split("\n")
         lo = h["start"] - 1
         lines[lo : lo + len(h["old"])] = h["new"]
-        file.write_text("\n".join(lines))
-    print(f"fixed {len(bad)} hunk(s)")
+        results[h["path"]] = "\n".join(lines)
+    unsafe = [
+        p for p in results
+        if not p.startswith("\0") and code(results[p]) != code(results["\0" + p])
+    ]
+    if unsafe:
+        print("not fixing: applying only these hunks would change code in:")
+        print("\n".join(sorted(unsafe)))
+        print("Run `cargo fmt` on those files and review the result instead.")
+        sys.exit(1)
+    for p, text in results.items():
+        if not p.startswith("\0"):
+            (ROOT / p).write_text(text)
+    print(f"fixed {len(chosen)} hunk(s)")
     sys.exit(0)
 
 if bad:
