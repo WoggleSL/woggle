@@ -187,6 +187,9 @@ fn channel_logger() -> (Box<dyn Log>, ReceiverStream<Vec<Record>>) {
         }
 
         fn log(&self, record: &::log::Record) {
+            if record.target() == "woggle" {
+                data::log::note_woglog_entry();
+            }
             let _ = self.sender.send(Record {
                 timestamp: Utc::now(),
                 level: record.level().into(),

@@ -34,3 +34,31 @@ pub fn tooltip<'a, Message: 'a>(
         None => content.into(),
     }
 }
+
+/// "Name  (Ctrl+M)": the tooltip text of an icon-only control, with its key
+/// when one is bound.
+pub fn with_shortcut(
+    name: &str,
+    key_bind: Option<&data::shortcut::KeyBind>,
+) -> String {
+    match key_bind {
+        Some(key_bind @ data::shortcut::KeyBind::Bind { .. }) => {
+            format!("{name}  ({key_bind})")
+        }
+        _ => name.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shortcut_is_appended_only_when_bound() {
+        assert_eq!(with_shortcut("Kanalmodus", None), "Kanalmodus");
+        assert_eq!(
+            with_shortcut("Kanalmodus", Some(&data::shortcut::KeyBind::Unbind)),
+            "Kanalmodus"
+        );
+    }
+}

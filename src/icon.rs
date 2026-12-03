@@ -295,6 +295,78 @@ pub fn hide<'a>() -> TextColorSvg<'a, Theme> {
     ))
 }
 
+/// Single-colour glyph, tinted by the caller.
+pub fn shield<'a>() -> TextColorSvg<'a, Theme> {
+    text_color_svg(svg::Handle::from_memory(
+        include_bytes!("../assets/woggle-shield.svg").as_slice(),
+    ))
+}
+
+/// Single-colour glyph, tinted by the caller.
+pub fn cog<'a>() -> TextColorSvg<'a, Theme> {
+    text_color_svg(svg::Handle::from_memory(
+        include_bytes!("../assets/scoutlink-cog.svg").as_slice(),
+    ))
+}
+
+/// Single-colour glyph, tinted by the caller.
+pub fn menu<'a>() -> TextColorSvg<'a, Theme> {
+    text_color_svg(svg::Handle::from_memory(
+        include_bytes!("../assets/woggle-menu.svg").as_slice(),
+    ))
+}
+
+/// Single-colour glyph, tinted by the caller.
+pub fn woglog<'a>() -> TextColorSvg<'a, Theme> {
+    text_color_svg(svg::Handle::from_memory(
+        include_bytes!("../assets/woggle-logs.svg").as_slice(),
+    ))
+}
+
+/// Single-colour glyph, tinted by the caller.
+pub fn bolt<'a>() -> TextColorSvg<'a, Theme> {
+    text_color_svg(svg::Handle::from_memory(
+        include_bytes!("../assets/scoutlink-bolt.svg").as_slice(),
+    ))
+}
+
+/// Single-colour glyph, tinted by the caller.
+#[allow(dead_code)] // for the keybinds and hotkeys screens
+pub fn keyboard<'a>() -> TextColorSvg<'a, Theme> {
+    text_color_svg(svg::Handle::from_memory(
+        include_bytes!("../assets/icons/keyboard.svg").as_slice(),
+    ))
+}
+
+/// Single-colour glyph, tinted by the caller.
+pub fn check<'a>() -> TextColorSvg<'a, Theme> {
+    text_color_svg(svg::Handle::from_memory(
+        include_bytes!("../assets/icons/check.svg").as_slice(),
+    ))
+}
+
+/// Single-colour glyph, tinted by the caller.
+pub fn cross<'a>() -> TextColorSvg<'a, Theme> {
+    text_color_svg(svg::Handle::from_memory(
+        include_bytes!("../assets/icons/cross.svg").as_slice(),
+    ))
+}
+
+/// Single-colour glyph, tinted by the caller.
+#[allow(dead_code)] // for the settings rewrite
+pub fn warning<'a>() -> TextColorSvg<'a, Theme> {
+    text_color_svg(svg::Handle::from_memory(
+        include_bytes!("../assets/icons/warning.svg").as_slice(),
+    ))
+}
+
+/// Single-colour glyph, tinted by the caller.
+pub fn star_filled<'a>() -> TextColorSvg<'a, Theme> {
+    text_color_svg(svg::Handle::from_memory(
+        include_bytes!("../assets/icons/star.svg").as_slice(),
+    ))
+}
+
 pub fn spinner<'a>(angle: f32) -> TextColorSvg<'a, Theme> {
     text_color_svg(svg::Handle::from_memory(
         include_bytes!("../assets/spinner.svg").as_slice(),

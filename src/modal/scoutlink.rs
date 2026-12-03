@@ -14,7 +14,7 @@ use iced::{Alignment, Length, Task, alignment};
 
 use super::{Event, Message};
 use crate::widget::Element;
-use crate::{Theme, font, theme};
+use crate::{Theme, font, icon, theme};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -755,7 +755,7 @@ impl Settings {
                                     .into()
                             }))
                             .spacing(2),
-                            button(text("✕").size(small))
+                            button(icon::cross().width(10).height(10))
                                 .padding([3, 8])
                                 .style(|theme, status| {
                                     theme::button::secondary(theme, status, false)
@@ -782,7 +782,7 @@ impl Settings {
                         ));
                     }
                     r = r.push(
-                        button(text("✕").size(small))
+                        button(icon::cross().width(10).height(10))
                             .padding([3, 8])
                             .style(|theme, status| {
                                 theme::button::secondary(theme, status, false)
@@ -866,7 +866,7 @@ impl Settings {
                     channels = channels.push(
                         row![
                             text(name.clone()).size(small).width(Length::Fill),
-                            button(text("✕"))
+                            button(icon::cross().width(10).height(10))
                                 .padding([4, 10])
                                 .style(|theme, status| {
                                     theme::button::secondary(theme, status, false)
@@ -1072,7 +1072,7 @@ impl Settings {
                         .on_press(msg(a))
                 };
                 let remove = |a: Action| {
-                    button(text("✕"))
+                    button(icon::cross().width(10).height(10))
                         .padding([3, 9])
                         .style(|theme, status| {
                             theme::button::secondary(theme, status, false)
@@ -1240,7 +1240,7 @@ impl Settings {
                                 .on_input(move |v| msg(Action::Line(i, v)))
                                 .padding(6)
                                 .width(Length::Fill),
-                            button(text("✕"))
+                            button(icon::cross().width(10).height(10))
                                 .padding([5, 10])
                                 .style(|theme, status| {
                                     theme::button::secondary(theme, status, false)

@@ -104,27 +104,12 @@ impl Pane {
                     });
                 let lang = config.scoutlink.language.as_str();
                 let shield = tooltip(
-                    button(
-                        iced::widget::svg(iced::widget::svg::Handle::from_memory(
-                            include_bytes!("../../../assets/woggle-shield.svg")
-                                .as_slice(),
-                        ))
-                        .width(18)
-                        .height(18)
-                        .opacity(if can_edit { 1.0_f32 } else { 0.35_f32 }),
-                    )
-                    .padding(2)
-                    .style(|theme, status| {
-                        let mut style =
-                            theme::button::secondary(theme, status, false);
-                        if status != iced::widget::button::Status::Hovered {
-                            style.background = None;
-                        }
-                        style
-                    })
-                    .on_press_maybe(
-                        can_edit.then_some(Message::OpenChannelModes(id)),
-                    ),
+                    button(crate::icon::shield().width(18).height(18))
+                        .padding(2)
+                        .style(theme::button::icon)
+                        .on_press_maybe(
+                            can_edit.then_some(Message::OpenChannelModes(id)),
+                        ),
                     Some(crate::modal::channel_modes::tr(
                         lang,
                         if can_edit { "shield" } else { "need_op" },

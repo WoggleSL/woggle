@@ -421,6 +421,7 @@ pub fn text(language: &str, key: &str) -> &'static str {
         "ops" => ["Operatører", "Operatører", "Operatörer", "Operators"],
         "voiced" => ["Voice", "Voice", "Voice", "Voiced"],
         "members" => ["Brukere", "Brugere", "Användare", "Users"],
+        "menu_tip" => ["Meny", "Menu", "Meny", "Menu"],
         "settings" => [
             "ScoutLink-innstillinger",
             "ScoutLink-indstillinger",

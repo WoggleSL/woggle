@@ -589,45 +589,63 @@ impl Sidebar {
                     .contains(&InternalBuffer::Logs));
         let system_information = self.system_information.clone();
 
-        let glyph = iced::widget::svg(iced::widget::svg::Handle::from_memory(
-            include_bytes!("../../../assets/woggle-menu.svg").as_slice(),
-        ))
-        .width(22)
-        .height(22);
-        let dot_color = theme.styles().text.tertiary.color;
-        let face: Element<'a, Message> = if show_notification_dot {
-            iced::widget::stack![
-                glyph,
-                container(
-                    container(Space::new().width(7).height(7)).style(
-                        move |_: &Theme| container::Style {
-                            background: Some(iced::Background::Color(dot_color)),
-                            border: iced::Border {
-                                radius: 4.0.into(),
-                                ..Default::default()
-                            },
+        let glyph = icon::menu()
+            .width(22)
+            .height(22)
+            .style(theme::text::secondary);
+        let woglog_new = if data::log::woglog_view() {
+            0
+        } else {
+            data::log::woglog_new_entries()
+        };
+        let dot_color = theme
+            .styles()
+            .text
+            .warning
+            .color
+            .unwrap_or(theme.styles().text.primary.color);
+        let mut layers: Vec<Element<'a, Message>> = vec![glyph.into()];
+        if show_notification_dot {
+            layers.push(
+                container(container(Space::new().width(7).height(7)).style(
+                    move |_: &Theme| container::Style {
+                        background: Some(iced::Background::Color(dot_color)),
+                        border: iced::Border {
+                            radius: 4.0.into(),
                             ..Default::default()
-                        }
-                    )
-                )
+                        },
+                        ..Default::default()
+                    },
+                ))
                 .width(22)
                 .height(22)
                 .align_x(iced::alignment::Horizontal::Right)
-                .align_y(iced::alignment::Vertical::Top),
-            ]
-            .into()
-        } else {
-            glyph.into()
-        };
+                .align_y(iced::alignment::Vertical::Top)
+                .into(),
+            );
+        }
+        if woglog_new > 0 {
+            layers.push(
+                container(crate::widget::badge::count(woglog_new, theme))
+                    .width(22)
+                    .height(22)
+                    .align_x(iced::alignment::Horizontal::Right)
+                    .align_y(iced::alignment::Vertical::Bottom)
+                    .into(),
+            );
+        }
+        let face: Element<'a, Message> = iced::widget::stack(layers).into();
         let _ = dimensions;
 
         // The context menu owns the click, so the button never reports Hovered;
-        // draw the same yellow hover as the cog/logs buttons with `hover`.
+        // draw the same accent hover as the cog/logs buttons with `hover`.
+        let hover_fill = theme::button::accent(theme);
         let highlight = container(Space::new().width(26).height(26)).style(
-            |_: &Theme| container::Style {
-                background: Some(iced::Background::Color(
-                    iced::Color::from_rgba(1.0, 0.8, 0.0, 0.18),
-                )),
+            move |_: &Theme| container::Style {
+                background: Some(iced::Background::Color(iced::Color {
+                    a: 0.18,
+                    ..hover_fill
+                })),
                 border: iced::Border {
                     radius: 8.0.into(),
                     ..Default::default()
@@ -635,9 +653,19 @@ impl Sidebar {
                 ..Default::default()
             },
         );
-        let base = iced::widget::hover(
-            container(face).padding(2),
-            iced::widget::stack![highlight],
+        let base = crate::widget::tooltip(
+            iced::widget::hover(
+                container(face).padding(2),
+                iced::widget::stack![highlight],
+            ),
+            config.tooltips.show_for_buttons().then(|| {
+                crate::widget::tooltip::with_shortcut(
+                    config.scoutlink.t("menu_tip"),
+                    None,
+                )
+            }),
+            crate::widget::tooltip::Position::Top,
+            theme,
         );
 
         let menu = Menu::list(
@@ -1755,24 +1783,10 @@ fn scoutlink_cog_button<'a>(
     config: &'a Config,
     theme: &'a Theme,
 ) -> Element<'a, Message> {
-    let cog = iced::widget::svg(iced::widget::svg::Handle::from_memory(
-        include_bytes!("../../../assets/scoutlink-cog.svg").as_slice(),
-    ))
-    .width(22)
-    .height(22);
-    let base = button(cog)
+    let base = button(icon::cog().width(22).height(22))
         .padding(2)
         .width(Length::Shrink)
-        .style(|theme, status| {
-            let mut style = theme::button::bare(theme, status);
-            if matches!(status, iced::widget::button::Status::Hovered) {
-                style.background = Some(iced::Background::Color(
-                    iced::Color::from_rgba(1.0, 0.8, 0.0, 0.18),
-                ));
-                style.border.radius = 8.0.into();
-            }
-            style
-        })
+        .style(theme::button::icon)
         .on_press(Message::OpenScoutLinkSettings);
 
     iced::widget::tooltip(
@@ -1796,11 +1810,7 @@ fn chat_logs_button<'a>(
     theme: &'a Theme,
 ) -> Element<'a, Message> {
     let large = data::chatlog::is_large_now();
-    let icon = iced::widget::svg(iced::widget::svg::Handle::from_memory(
-        include_bytes!("../../../assets/woggle-logs.svg").as_slice(),
-    ))
-    .width(22)
-    .height(22);
+    let icon = icon::woglog().width(22).height(22);
     let warning = theme.styles().text.error.color;
     let face: Element<'a, Message> = if large {
         iced::widget::stack![
@@ -1829,16 +1839,7 @@ fn chat_logs_button<'a>(
     let base = button(face)
         .padding(2)
         .width(Length::Shrink)
-        .style(|theme, status| {
-            let mut style = theme::button::bare(theme, status);
-            if matches!(status, iced::widget::button::Status::Hovered) {
-                style.background = Some(iced::Background::Color(
-                    iced::Color::from_rgba(1.0, 0.8, 0.0, 0.18),
-                ));
-                style.border.radius = 8.0.into();
-            }
-            style
-        })
+        .style(theme::button::icon)
         .on_press(Message::OpenChatLogs);
 
     let tip = config.scoutlink.t(if large { "m_chat_logs_large" } else { "m_chat_logs" });
@@ -1902,9 +1903,17 @@ fn section_heading<'a>(
                 .style(theme::text::tertiary),
         ]
         .push((mentions > 0).then(|| {
-            text(format!("{mentions}★"))
-                .size(size)
-                .style(theme::text::highlight_indicator)
+            row![
+                text(mentions.to_string())
+                    .size(size)
+                    .style(theme::text::highlight_indicator),
+                icon::star_filled()
+                    .width(size - 2.0)
+                    .height(size - 2.0)
+                    .style(theme::text::highlight_indicator),
+            ]
+            .spacing(2)
+            .align_y(iced::alignment::Vertical::Center)
         }))
         .spacing(6)
         .align_y(iced::alignment::Vertical::Center),
@@ -2098,9 +2107,17 @@ fn upstream_buffer_button<'a>(
         let size = config.font.size.map_or(theme::TEXT_SIZE, f32::from) - 1.0;
         content = content.push(
             container(
-                text(format!("{}★", indicators.count))
-                    .size(size)
-                    .style(theme::text::highlight_indicator),
+                row![
+                    text(indicators.count.to_string())
+                        .size(size)
+                        .style(theme::text::highlight_indicator),
+                    icon::star_filled()
+                        .width(size - 2.0)
+                        .height(size - 2.0)
+                        .style(theme::text::highlight_indicator),
+                ]
+                .spacing(2)
+                .align_y(iced::alignment::Vertical::Center),
             )
             .padding(Padding::default().left(6)),
         );

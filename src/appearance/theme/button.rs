@@ -362,9 +362,31 @@ pub fn tinted_selected(theme: &Theme, status: Status, color: Color) -> Style {
     }
 }
 
-fn accent(theme: &Theme) -> Color {
+pub fn accent(theme: &Theme) -> Color {
     let text = theme.styles().text;
     text.warning.color.unwrap_or(text.primary.color)
+}
+
+/// Icon-only control: neutral glyph, accent glyph and soft accent fill on hover.
+pub fn icon(theme: &Theme, status: Status) -> Style {
+    let accent = accent(theme);
+    let neutral = theme.styles().text.secondary.color;
+    let (color, background) = match status {
+        Status::Hovered | Status::Pressed => {
+            (accent, Some(Background::Color(Color { a: 0.18, ..accent })))
+        }
+        Status::Active => (neutral, None),
+        Status::Disabled => (Color { a: 0.35, ..neutral }, None),
+    };
+    Style {
+        background,
+        text_color: color,
+        border: Border {
+            radius: 8.0.into(),
+            ..Default::default()
+        },
+        ..Default::default()
+    }
 }
 
 /// Primary action (Save, Close): filled with the accent colour.

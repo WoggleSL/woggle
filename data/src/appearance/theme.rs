@@ -19,6 +19,40 @@ const DEFAULT_THEME_NAME: &str = "Ferra";
 const DEFAULT_THEME_CONTENT: &str =
     include_str!("../../../assets/themes/ferra.toml");
 
+/// Themes shipped with the app: (file name without `.toml`, content). A file
+/// with the same name in the themes folder takes precedence.
+pub const BUILT_IN: [(&str, &str); 4] = [
+    ("ferra", DEFAULT_THEME_CONTENT),
+    (
+        "woggle-night",
+        include_str!("../../../assets/themes/woggle-night.toml"),
+    ),
+    (
+        "scoutlink-dark",
+        include_str!("../../../assets/themes/scoutlink-dark.toml"),
+    ),
+    (
+        "scoutlink-light",
+        include_str!("../../../assets/themes/scoutlink-light.toml"),
+    ),
+];
+
+/// The built-in themes, parsed. The first one keeps its historic name.
+pub fn built_in() -> Vec<Theme> {
+    BUILT_IN
+        .iter()
+        .filter_map(|(name, content)| {
+            let styles = toml::from_str(content).ok()?;
+            let name = if *name == "ferra" {
+                DEFAULT_THEME_NAME
+            } else {
+                name
+            };
+            Some(Theme::new(name.to_string(), styles))
+        })
+        .collect()
+}
+
 static DEFAULT_STYLES: LazyLock<Styles> = LazyLock::new(|| {
     toml::from_str(DEFAULT_THEME_CONTENT).expect("parse default theme")
 });
@@ -1239,5 +1273,15 @@ mod binary {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod built_in_tests {
+    use super::*;
+
+    #[test]
+    fn all_built_in_themes_parse() {
+        assert_eq!(built_in().len(), BUILT_IN.len());
     }
 }

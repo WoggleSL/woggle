@@ -4,8 +4,7 @@ use strum::IntoEnumIterator;
 
 use crate::config::Error;
 use crate::shortcut::{
-    Command, Commands, FocusCommand, FocusCommands, KeyBind, KeyBinds,
-    Shortcut, shortcut,
+    Command, FocusCommand, FocusCommands, KeyBind, KeyBinds, Shortcut, shortcut,
 };
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
@@ -194,22 +193,36 @@ impl Keyboard {
             .collect()
     }
 
+    /// Every bound key with its action.
+    pub fn bindings(&self) -> Vec<(KeyBind, Command)> {
+        self.keybind_pairs()
+            .into_iter()
+            .flat_map(|(keybinds, command)| {
+                keybinds.iter().cloned().map(move |bind| (bind, command))
+            })
+            .collect()
+    }
+
     pub fn validate(&self) -> Result<(), Error> {
-        let mut map: HashMap<KeyBind, Vec<Command>> = HashMap::new();
-
-        for (keybinds, command) in self.keybind_pairs() {
-            for key in keybinds.iter() {
-                map.entry(key.clone()).or_default().push(command);
-            }
-        }
-
-        for (key, commands) in map {
-            if commands.len() > 1 {
-                return Err(Error::KeyBindConflict {
-                    keybind: key,
-                    actions: Commands::from(commands),
-                });
-            }
+        // Duplicates between actions no longer stop the config from loading;
+        // only the first binding fires until they are fixed.
+        let registry = crate::keybinds::all_bindings(self);
+        for conflict in crate::keybinds::conflicts(&registry) {
+            let owners = conflict
+                .owners
+                .iter()
+                .map(|owner| match owner {
+                    crate::keybinds::Owner::Builtin(command) => {
+                        command.to_string()
+                    }
+                    crate::keybinds::Owner::Hotkey(label) => label.clone(),
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            log::warn!(
+                "[config.toml] Key '{}' is used by more than one action: {owners}",
+                conflict.keybind.as_config_string()
+            );
         }
 
         let mut map: HashMap<KeyBind, Vec<FocusCommand>> = HashMap::new();
