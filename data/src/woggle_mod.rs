@@ -269,7 +269,9 @@ fn today() -> String {
 }
 
 fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
-    let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut guard = STATE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let s = guard.get_or_insert_with(State::default);
     if !s.loaded {
         s.loaded = true;

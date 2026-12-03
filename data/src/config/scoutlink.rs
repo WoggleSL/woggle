@@ -995,14 +995,11 @@ impl Extra {
             .and_then(|s| s.get(server))
             .and_then(|s| s.as_table_like())
         {
-            let text = |k: &str| {
-                entry
-                    .get(k)
-                    .and_then(|v| v.as_str())
-                    .unwrap_or_default()
-                    .to_string()
-            };
-            extra.nickname = text("nickname");
+            extra.nickname = entry
+                .get("nickname")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default()
+                .to_string();
             if let Some(list) = entry.get("alt_nicks").and_then(|v| v.as_array()) {
                 extra.alt_nicks = list
                     .iter()
@@ -1040,7 +1037,7 @@ impl Extra {
         if let Some(size) = doc
             .get("font")
             .and_then(|f| f.get("size"))
-            .and_then(|v| v.as_integer())
+            .and_then(toml_edit::Item::as_integer)
         {
             extra.font_size = size.to_string();
         }
@@ -1130,12 +1127,9 @@ impl Extra {
                 let old: Vec<Item> = entry
                     .get("channels")
                     .and_then(Item::as_array)
-                    .map(|a| {
-                        a.iter()
-                            .map(|v| Item::Value(v.clone()))
-                            .collect()
-                    })
-                    .unwrap_or_default();
+                    .map_or_default(|a| {
+                        a.iter().map(|v| Item::Value(v.clone())).collect()
+                    });
                 let mut arr = Array::new();
                 for name in &self.channels {
                     let kept = old.iter().find_map(|item| {
@@ -1167,16 +1161,21 @@ impl Extra {
             }
         }
 
-        if self.font_size != original.font_size {
-            if let Some(n) = parse_font_size(&self.font_size) {
-                ensure(doc, "font");
-                doc["font"]["size"] = value(n);
-            }
+        if self.font_size != original.font_size
+            && let Some(n) = parse_font_size(&self.font_size)
+        {
+            ensure(doc, "font");
+            doc["font"]["size"] = value(n);
         }
 
-        if self.timestamp != original.timestamp && !self.timestamp.trim().is_empty() {
+        if self.timestamp != original.timestamp
+            && !self.timestamp.trim().is_empty()
+        {
             if !valid_timestamp(self.timestamp.trim()) {
-                return Err(format!("invalid timestamp format: {}", self.timestamp.trim()));
+                return Err(format!(
+                    "invalid timestamp format: {}",
+                    self.timestamp.trim()
+                ));
             }
             ensure(doc, "buffer");
             if doc["buffer"].get("timestamp").is_none() {

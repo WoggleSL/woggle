@@ -432,10 +432,9 @@ impl ChatLogs {
                 } else {
                     format!("{} · {}", buffer.target, buffer.server)
                 };
-                let since = buffer
-                    .oldest
-                    .map(|time| time.with_timezone(&Local).format("%d.%m.%Y").to_string())
-                    .unwrap_or_default();
+                let since = buffer.oldest.map_or_default(|time| {
+                    time.with_timezone(&Local).format("%d.%m.%Y").to_string()
+                });
                 row![
                     column![
                         text(name).size(small),

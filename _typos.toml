@@ -1,0 +1,27 @@
+# Config for typos (checks.yml, job "typos"). Also read by `typos` locally.
+
+[default]
+extend-ignore-re = [
+    "(?Rm)^.*(#|//)\\s*spellchecker:disable-line$", # Ignore lines with trailing spellchecker:disable-line
+    "nmap -Pn",
+]
+extend-ignore-identifiers-re = [
+    "ERR_[A-Z]+", # IRC Error Numeric
+    "RPL_[A-Z]+", # IRC Reply Numeric
+    "TehPeGaSuS",
+    "0ther0ne",
+]
+
+[files]
+extend-exclude = [
+    "data/tests/message/*.json",
+    # Flag words are misspellings on purpose, in four languages
+    "flags/*.txt",
+    # Norwegian, Danish and Swedish texts
+    "scoutlink/*.toml",
+    "CHANGELOG.md",
+    "assets/",
+    "fonts/",
+    "sounds/",
+    "Cargo.lock",
+]

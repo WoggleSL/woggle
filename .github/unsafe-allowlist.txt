@@ -1,0 +1,5 @@
+# Files that may contain `unsafe`, with how many times the keyword appears.
+# CI fails when a file not listed here gets `unsafe`, or a listed file gets
+# more. Lower the count when you remove some. Add a line only with a reason
+# in the pull request.
+src/system/macos.rs 6

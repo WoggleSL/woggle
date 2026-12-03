@@ -648,7 +648,7 @@ impl Sidebar {
         );
 
         if menu.is_empty() {
-            base.into()
+            base
         } else {
             let key_bind_font_size =
                 config.font.size.map_or(theme::TEXT_SIZE, f32::from) - 2.0;
@@ -1910,7 +1910,7 @@ fn section_heading<'a>(
         .align_y(iced::alignment::Vertical::Center),
     )
     .padding(Padding::default().left(left).right(6).top(4).bottom(2))
-    .style(|theme, status| theme::button::bare(theme, status))
+    .style(theme::button::bare)
     .on_press(on_press)
     .into()
 }

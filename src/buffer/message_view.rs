@@ -1682,7 +1682,10 @@ impl<'a> ChannelQueryLayout<'a> {
         if data::flags::is_exempt(user) {
             return element;
         }
-        let channel = self.target.channel().map(|c| c.as_normalized_str());
+        let channel = self
+            .target
+            .channel()
+            .map(data::target::Channel::as_normalized_str);
         let message_text = message.inner.text();
         let mut flags =
             data::flags::check(&message_text, channel).unwrap_or_default();

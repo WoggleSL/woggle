@@ -357,15 +357,12 @@ impl Tracker {
         let found = cues.find(text);
         if !found.is_empty() {
             let groups_now = |ch: &Channel| -> HashSet<usize> {
-                ch.groom
-                    .get(&nick)
-                    .map(|q| {
-                        q.iter()
-                            .filter(|(t, _)| now - *t <= GROOMING_WINDOW)
-                            .map(|(_, g)| *g)
-                            .collect()
-                    })
-                    .unwrap_or_default()
+                ch.groom.get(&nick).map_or_default(|q| {
+                    q.iter()
+                        .filter(|(t, _)| now - *t <= GROOMING_WINDOW)
+                        .map(|(_, g)| *g)
+                        .collect()
+                })
             };
             let before = groups_now(ch);
             for (g, _, _) in &found {
@@ -402,7 +399,7 @@ impl Tracker {
     ) -> Option<Hit> {
         let old = old.to_lowercase();
         let mut q = self.nicks.remove(&old).unwrap_or_default();
-        while q.front().is_some_and(|(t, _)| now - *t > NICK_WINDOW) {
+        while q.front().is_some_and(|(t, ())| now - *t > NICK_WINDOW) {
             q.pop_front();
         }
         q.push_back((now, ()));

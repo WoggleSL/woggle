@@ -1,0 +1,283 @@
+name: Checks
+
+# What each check does and how to fix it locally: docs/checks.md
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    # New advisories show up without any code change, so cargo-deny also runs weekly.
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fmt:
+    name: fmt
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### fmt
+          Checks that the lines this pull request changed follow `rustfmt.toml`. Only changed lines count, because parts of the tree were never formatted.
+
+          Why: one style keeps reviews about behaviour (bans, kicks, CTCP) and not about layout.
+
+          Fix locally: `python3 tools/check_fmt.py --fix` (needs nightly rustfmt) formats only your changed lines.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: nightly
+          components: rustfmt
+      - name: Check changed lines
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: python3 tools/check_fmt.py "$BASE"
+
+  clippy:
+    name: clippy
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### clippy
+          Runs `cargo clippy` over the whole workspace, including tests, and fails on any warning.
+
+          Why: it catches the mistakes that turn into wrong bans, missed flags or panics in a client used by moderators.
+
+          Fix locally: `cargo clippy --workspace --all-targets --locked -- -D warnings`, and `cargo clippy --fix` for the simple ones.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y $(cat .github/linux-deps.txt)
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  test:
+    name: test
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### test
+          Runs every unit test in the workspace.
+
+          Why: the flag matching, ban/unban commands and CTCP coordination have tests that guard against silent regressions.
+
+          Fix locally: `cargo test --workspace --locked`
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y $(cat .github/linux-deps.txt)
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --workspace --locked
+
+  cargo-deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### cargo-deny
+          Checks dependencies against `deny.toml`: known security advisories, licences compatible with GPL-3.0-or-later, and where crates and git dependencies come from.
+
+          Why: Woggle runs on moderators' computers, so a vulnerable or unexpected dependency is a risk to them and to the children they protect. Duplicate versions only warn.
+
+          Fix locally: `cargo install cargo-deny` and `cargo deny check`. Update the crate for an advisory, or add a licence or source to `deny.toml` in the pull request with a reason.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check advisories licenses bans sources
+
+  unsafe:
+    name: unsafe
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### unsafe
+          Fails when `unsafe` appears in a file that is not in `.github/unsafe-allowlist.txt`, or more often than listed.
+
+          Why: memory-unsafe code in a network client is where remote bugs come from, so every new use needs a reviewer's attention.
+
+          Fix locally: `python3 tools/check_unsafe.py`. Prefer safe code. If `unsafe` is really needed, update the allow-list and explain why in the pull request.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/check_unsafe.py
+
+  dependency-review:
+    name: dependency-review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### dependency-review
+          Looks at the dependencies this pull request adds or updates and fails on vulnerabilities of high severity or worse.
+
+          Why: it stops a risky crate from being introduced, before it lands on `main`.
+
+          Fix locally: nothing to run. Pick another version or crate, or update past the fixed version listed in the log.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  secrets:
+    name: secrets
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### secrets
+          Scans the commits of this pull request with gitleaks for passwords, tokens and keys.
+
+          Why: Woggle holds ntfy tokens and server passwords in its settings, and test data must never be real. A leaked secret stays in git history.
+
+          Fix locally: `gitleaks git --log-opts="origin/main..HEAD" --redact`. Remove the secret from the commits (not just the last one) and rotate it, because it counts as leaked.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan the pull request commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: ./gitleaks git --log-opts="${BASE_SHA}..${HEAD_SHA}" --redact --no-banner --verbose
+
+  workflows:
+    name: workflows
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### workflows
+          Runs zizmor on `.github/workflows` to find insecure GitHub Actions patterns: script injection, over-broad permissions, unpinned actions.
+
+          Why: our workflows hold the deploy key that can push to `main` and build the releases people install.
+
+          Fix locally: `pipx run zizmor .github/workflows`. Rules and exceptions are in `.github/zizmor.yml`.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          inputs: .github/workflows
+          advanced-security: false
+          min-severity: medium
+
+  typos:
+    name: typos
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### typos
+          Spell-checks code, docs and interface text with typos, using `_typos.toml`. Flag lists and translations are skipped.
+
+          Why: texts like the panel messages and rule links go to real users, often children.
+
+          Fix locally: `cargo install typos-cli` and `typos`, or `typos -w` to fix. If it is a real word, add it to `_typos.toml`.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
+
+  translations:
+    name: translations
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### translations
+          Checks that every interface text exists in Norwegian, Danish, Swedish and English, that no text is empty, that every key used in code is defined, and that the panel and quick chat files line up across the four languages.
+
+          Why: a missing translation shows an empty button to a moderator who may not read English.
+
+          Fix locally: `python3 tools/check_translations.py` lists what is missing.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/check_translations.py
+
+  flag-lists:
+    name: flag-lists
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### flag-lists
+          Checks that each list in `flags/` has its comment lines first, entries sorted and no entry twice, the same rules the sort workflow applies after a merge.
+
+          Why: duplicates and loose ordering make reviews of flag changes hard and hide contradicting entries.
+
+          Fix locally: `python3 tools/check_flag_lists.py` names the lines. Sort the entries (`LC_ALL=C.UTF-8 sort -u`) and remove blank lines.
+          EOF
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/check_flag_lists.py
