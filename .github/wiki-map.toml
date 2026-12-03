@@ -37,9 +37,9 @@ images = [
 
 [[map]]
 name = "Keyboard shortcuts"
-paths = ["data/src/shortcut.rs", "data/src/config/keys.rs"]
+paths = ["data/src/shortcut.rs", "data/src/config/keys.rs", "data/src/keybinds.rs", "src/modal/scoutlink/keys.rs"]
 pages = ["Keybinds", "Keyboard"]
-images = ["settings-keyboard.png"]
+images = ["settings-keyboard.png", "settings-keyboard-conflict.png"]
 
 [[map]]
 name = "Flags"

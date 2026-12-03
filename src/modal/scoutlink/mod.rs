@@ -8,6 +8,7 @@ mod autoreply;
 mod connection;
 mod flags;
 mod keys;
+pub use keys::CaptureEvent;
 mod moderation;
 mod ntfy;
 mod rows;
@@ -143,8 +144,15 @@ pub enum Action {
     ThemeLight(String),
     FontSize(String),
     Timestamp(String),
-    Keybind(usize, String),
+    /// A key chip was clicked: start (or stop) listening for a combination.
+    KeyCapture(usize),
+    KeyEvent(keys::CaptureEvent),
+    UnbindKey(usize),
     ResetKeybind(usize),
+    ResetAllKeys,
+    /// Give the combination to this row and take it from its other owner.
+    KeySwap(usize, data::shortcut::KeyBind),
+    KeyKeep,
     Save,
     Saved(Result<(), String>),
 }
@@ -158,9 +166,19 @@ pub struct Settings {
     servers: String,
     exempt: String,
     cooldown: String,
-    /// (action, value, value when opened)
-    keybinds: Vec<(String, String, String)>,
+    keybinds: Vec<keys::KeyRow>,
     kb_search: String,
+    /// The row waiting for a key press, and the modifiers held so far.
+    capture: Option<keys::Capture>,
+    /// A captured combination another action already uses.
+    clash: Option<keys::Clash>,
+    /// The row whose last key press could not be used.
+    kb_bad_key: Option<usize>,
+    /// "Tilbakestill alle" waits for a second click.
+    kb_reset_armed: bool,
+    /// When the last capture ended, so the Escape that ended it does not
+    /// also close the window.
+    capture_ended: Option<std::time::Instant>,
     /// What the person typed in the search box at the top.
     search: String,
     /// Settings as they were when the window opened.
@@ -193,12 +211,18 @@ pub struct Settings {
 impl Settings {
     pub fn new(config: &Config) -> Self {
         let draft = config.scoutlink.clone();
+        let defaults = data::config::keys::Keyboard::default();
         let keybinds = KEYBOARD_ACTIONS
             .iter()
             .map(|(_, action)| {
                 let current =
                     scoutlink::current_keybind(&config.keyboard, action);
-                ((*action).to_string(), current.clone(), current)
+                keys::KeyRow {
+                    action,
+                    original: current.clone(),
+                    value: current,
+                    default: scoutlink::current_keybind(&defaults, action),
+                }
             })
             .collect();
 
@@ -218,6 +242,11 @@ impl Settings {
 
         let mut settings = Self {
             kb_search: String::new(),
+            capture: None,
+            clash: None,
+            kb_bad_key: None,
+            kb_reset_armed: false,
+            capture_ended: None,
             search: String::new(),
             original: draft.clone(),
             original_text,
@@ -288,17 +317,6 @@ impl Settings {
         );
     }
 
-    fn invalid_keybind(&self) -> Option<&str> {
-        self.keybinds
-            .iter()
-            .find(|(_, value, original)| {
-                value != original
-                    && !value.trim().is_empty()
-                    && !scoutlink::valid_keybind(value)
-            })
-            .map(|(action, _, _)| action.as_str())
-    }
-
     /// One entry per edited setting, tagged with the tab it lives on.
     fn changes(&self) -> Vec<Tab> {
         let (d, o) = (&self.draft, &self.original);
@@ -347,8 +365,8 @@ impl Settings {
         note(e.alt_nicks != oe.alt_nicks, Tab::Connection);
         note(e.channels != oe.channels, Tab::Connection);
 
-        for (_, value, original) in &self.keybinds {
-            note(value != original, Tab::Keyboard);
+        for key in &self.keybinds {
+            note(key.value != key.original, Tab::Keyboard);
         }
         out
     }
@@ -366,6 +384,9 @@ impl Settings {
     }
 
     pub fn update(&mut self, action: Action) -> (Task<Message>, Option<Event>) {
+        if !matches!(action, Action::ResetAllKeys) {
+            self.kb_reset_armed = false;
+        }
         let a = &mut self.draft.autoreply;
         match action {
             Action::Tab(tab) => {
@@ -661,6 +682,9 @@ impl Settings {
                 };
             }
             Action::Cancel => {
+                if self.ignore_cancel() {
+                    return (Task::none(), None);
+                }
                 if self.is_dirty() && !self.saving {
                     self.confirm_discard = true;
                 } else {
@@ -677,23 +701,26 @@ impl Settings {
                 }
             }
             Action::Timestamp(v) => self.extra.timestamp = v,
-            Action::Keybind(i, value) => {
-                if let Some(k) = self.keybinds.get_mut(i) {
-                    k.1 = value;
-                }
+            Action::KeyCapture(i) => {
+                self.start_capture(i);
+                return (
+                    iced::advanced::widget::operate(
+                        iced::advanced::widget::operation::focusable::unfocus(),
+                    ),
+                    None,
+                );
             }
-            Action::ResetKeybind(i) => {
-                if let Some(k) = self.keybinds.get_mut(i) {
-                    k.1.clear();
-                }
-            }
+            Action::KeyEvent(event) => self.key_event(event),
+            Action::UnbindKey(i) => self.unbind_key(i),
+            Action::ResetKeybind(i) => self.reset_key(i),
+            Action::ResetAllKeys => self.reset_all_keys(),
+            Action::KeySwap(i, key_bind) => self.swap_key(i, &key_bind),
+            Action::KeyKeep => self.clash = None,
             Action::Save => {
                 if self.saving {
                     return (Task::none(), None);
                 }
-                if let Some(action) = self.invalid_keybind() {
-                    self.error =
-                        Some(format!("{}: {action}", self.t("invalid_key")));
+                if self.key_conflict() {
                     return (Task::none(), None);
                 }
                 let split = |s: &str| {
@@ -735,12 +762,7 @@ impl Settings {
                 self.draft.autoreply.cooldown = cooldown;
                 self.draft.autoreply.lines.retain(|l| !l.trim().is_empty());
 
-                let changed: Vec<(String, String)> = self
-                    .keybinds
-                    .iter()
-                    .filter(|(_, value, original)| value != original)
-                    .map(|(action, value, _)| (action.clone(), value.clone()))
-                    .collect();
+                let changed = self.changed_keybinds();
 
                 self.saving = true;
                 self.error = None;
@@ -980,6 +1002,19 @@ impl Settings {
                     .size(small)
                     .style(theme::text::error)
                     .into()
+            } else if self.key_conflict() {
+                row![
+                    icon::warning()
+                        .width(13)
+                        .height(13)
+                        .style(theme::text::error),
+                    text(self.t("kb_conflict_footer"))
+                        .size(small)
+                        .style(theme::text::error),
+                ]
+                .spacing(6)
+                .align_y(Alignment::Center)
+                .into()
             } else if changes.is_empty() {
                 Space::new().into()
             } else {
@@ -1016,7 +1051,8 @@ impl Settings {
                     .padding([theme::SPACE_S, 20.0])
                     .style(theme::button::action_primary)
                     .on_press_maybe(
-                        (!self.saving).then_some(msg(Action::Save)),
+                        (!self.saving && !self.key_conflict())
+                            .then_some(msg(Action::Save)),
                     ),
             ]
             .spacing(8)

@@ -334,6 +334,25 @@ fn settings_tab(tab: Tab) -> Task<Message> {
     ))))
 }
 
+/// The Keys tab with Ctrl+Shift+Tab pressed on the first row, which another
+/// action already uses.
+fn keyboard_conflict() -> Task<Message> {
+    use iced::keyboard::{Key, Modifiers, key::Named};
+
+    let settings =
+        |action| Task::done(Message::Modal(modal::Message::ScoutLink(action)));
+    let key_bind = data::shortcut::KeyBind::from((
+        Key::Named(Named::Tab),
+        Modifiers::CTRL | Modifiers::SHIFT,
+    ));
+
+    settings_tab(Tab::Keyboard)
+        .chain(settings(SettingsAction::KeyCapture(0)))
+        .chain(settings(SettingsAction::KeyEvent(
+            crate::modal::scoutlink::CaptureEvent::Press(key_bind),
+        )))
+}
+
 /// The messages that open a scene. `pane` is the focused pane, for scenes that
 /// act on it. Scenes that need the app's own state (WHOIS) are in main.rs.
 pub fn open(
@@ -364,6 +383,7 @@ pub fn open(
         "settings:ntfy" => settings_tab(Tab::Ntfy),
         "settings:connection" => settings_tab(Tab::Connection),
         "settings:keyboard" => settings_tab(Tab::Keyboard),
+        "settings:keyboard-conflict" => keyboard_conflict(),
         _ => return None,
     })
 }
