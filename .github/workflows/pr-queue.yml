@@ -1,0 +1,49 @@
+name: PR review queue
+
+# Keeps the "PR review queue" org project in sync with the open pull requests in
+# woggle, woggle-scripts and the website, and merges PRs a maintainer moved to
+# "Ready to merge" once their checks pass. Runs on pull request and check activity
+# here and every 5 minutes for the other repositories and board moves.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, closed, ready_for_review, converted_to_draft]
+  pull_request_review:
+    types: [submitted, dismissed]
+  check_suite:
+    types: [completed]
+  schedule:
+    # Every 5 minutes, off the busy :00 mark, so cards moved to "Ready to merge" merge soon.
+    - cron: "2-59/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-queue
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      # Checks out the default branch only, never the pull request's code.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+      # Optional: the "WoggleSL Review" app approves and merges in the org's name.
+      - name: Review app token
+        id: app
+        if: vars.REVIEW_APP_ID != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.REVIEW_APP_ID }}
+          private-key: ${{ secrets.REVIEW_APP_KEY }}
+          owner: WoggleSL
+      - name: Sync the queue
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          REVIEW_TOKEN: ${{ steps.app.outputs.token }}
+        run: python3 .github/scripts/pr-queue.py
