@@ -8,7 +8,8 @@ and merge the ones a maintainer has moved to "Ready to merge".
   (failed checks, conflicts), it goes to "Changes requested" with a comment saying why.
 - Merged PRs move to "Merged"; closed and draft PRs are archived.
 
-GH_TOKEN needs org project write, and pull request and contents write on the repositories.
+GH_TOKEN needs org project write. REVIEW_TOKEN (a "WoggleSL Review" GitHub App token) is used to
+approve and merge; without it the merge falls back to GH_TOKEN and a maintainer bypass.
 """
 import json
 import os
@@ -20,11 +21,15 @@ REPOS = ["woggle", "woggle-scripts", "wogglesl" + ".github.io"]
 WAITING, CHANGES, READY, MERGED = "Waiting for review", "Changes requested", "Ready to merge", "Merged"
 
 
-def gql(query, check=True, **v):
+REVIEW_TOKEN = os.environ.get("REVIEW_TOKEN", "")
+
+
+def gql(query, check=True, token=None, **v):
     args = ["gh", "api", "graphql", "-f", f"query={query}"]
     for k, x in v.items():
         args += ["-F" if isinstance(x, int) else "-f", f"{k}={x}"]
-    r = subprocess.run(args, capture_output=True, text=True)
+    env = dict(os.environ, GH_TOKEN=token) if token else None
+    r = subprocess.run(args, capture_output=True, text=True, env=env)
     data = json.loads(r.stdout or "{}")
     if check and (r.returncode or "errors" in data):
         raise RuntimeError(r.stderr or data.get("errors"))
@@ -34,8 +39,8 @@ def gql(query, check=True, **v):
 p = gql("""query($n:Int!){organization(login:"%s"){projectV2(number:$n){id
   field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}
   items(first:100){nodes{id isArchived
-    fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name}}
-    content{... on PullRequest{id number state isDraft reviewDecision mergeable
+    fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name creator{login}}}
+    content{... on PullRequest{id number state isDraft reviewDecision mergeable headRefOid
       repository{name}
       commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}}}}""" % ORG, n=PROJECT)["data"]["organization"]["projectV2"]
 opts = {o["name"]: o["id"] for o in p["field"]["options"]}
@@ -91,8 +96,17 @@ for cid, item in items.items():
     if state != "SUCCESS" or pr["mergeable"] != "MERGEABLE":
         print("waiting for checks", name, state, pr["mergeable"])
         continue
+    if REVIEW_TOKEN and pr["reviewDecision"] != "APPROVED":
+        who = ((item["fieldValueByName"] or {}).get("creator") or {}).get("login", "a maintainer")
+        a = gql('mutation($i:ID!,$c:GitObjectID!,$b:String!){addPullRequestReview(input:{pullRequestId:$i,commitOID:$c,event:APPROVE,body:$b})'
+                '{pullRequestReview{state}}}', check=False, token=REVIEW_TOKEN, i=pr["id"], c=pr["headRefOid"],
+                b=f"Approved by @{who} from the review queue.")
+        if "errors" in a:
+            print("approve failed", name, a["errors"][0].get("message"))
+        else:
+            print("approved", name, "for", who)
     r = gql('mutation($i:ID!){mergePullRequest(input:{pullRequestId:$i,mergeMethod:SQUASH}){pullRequest{state}}}',
-            check=False, i=pr["id"])
+            check=False, token=REVIEW_TOKEN or None, i=pr["id"])
     if "errors" in r:
         msg = r["errors"][0].get("message", "unknown error")
         comment(pr["id"], f"Moved back from the review queue: merging failed ({msg}).")

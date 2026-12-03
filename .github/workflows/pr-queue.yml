@@ -33,7 +33,17 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts
+      # Optional: the "WoggleSL Review" app approves and merges in the org's name.
+      - name: Review app token
+        id: app
+        if: vars.REVIEW_APP_ID != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.REVIEW_APP_ID }}
+          private-key: ${{ secrets.REVIEW_APP_KEY }}
+          owner: WoggleSL
       - name: Sync the queue
         env:
           GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          REVIEW_TOKEN: ${{ steps.app.outputs.token }}
         run: python3 .github/scripts/pr-queue.py
