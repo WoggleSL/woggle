@@ -1,0 +1,35 @@
+name: PR review queue
+
+# Keeps the "PR review queue" org project in sync with the open pull requests in
+# woggle, woggle-scripts and the website. Runs on pull request activity here and
+# hourly to pick up the other repositories.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, closed, ready_for_review, converted_to_draft]
+  pull_request_review:
+    types: [submitted, dismissed]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-queue
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      # Checks out the default branch only, never the pull request's code.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+      - name: Sync the queue
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+        run: python3 .github/scripts/pr-queue.py
