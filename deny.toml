@@ -12,7 +12,15 @@ targets = [
 [advisories]
 version = 2
 yanked = "deny"
-ignore = []
+# Fail as soon as an exception below is no longer needed, so it gets removed.
+unused-ignored-advisory = "deny"
+# Exceptions agreed by the maintainers; each can only be dropped upstream. Tracked in #93.
+ignore = [
+    { id = "RUSTSEC-2026-0194", reason = "quick-xml via xcb and wayland-scanner, only used at build time to read X11/Wayland protocol files" },
+    { id = "RUSTSEC-2026-0195", reason = "quick-xml via xcb and wayland-scanner, only used at build time to read X11/Wayland protocol files" },
+    { id = "RUSTSEC-2026-0542", reason = "humantime is unmaintained; no known vulnerability" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained; no known vulnerability" },
+]
 
 [licenses]
 version = 2

@@ -161,6 +161,7 @@ pub struct Server {
     pub anti_flood: AntiFlood,
     #[serde(skip)]
     pub order: u16,
+    #[serde(deserialize_with = "config::proxy::deserialize_optional")]
     pub proxy: Option<config::Proxy>,
     pub confirm_message_delivery: ConfirmMessageDelivery,
     /// Whether to automatically connect to the server on launch.

@@ -10,7 +10,6 @@ edition.workspace = true
 [features]
 default = ["iosevka-font"]
 iosevka-font = []
-tor = ["data/tor"]
 
 [workspace]
 members = ["data", "ipc", "irc", "irc/proto"]

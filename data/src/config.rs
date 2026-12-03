@@ -481,6 +481,7 @@ impl Config {
             pub theme: ThemeKeys,
             pub servers: IndexMap<ServerName, Server>,
             pub context_menu: ContextMenu,
+            #[serde(deserialize_with = "proxy::deserialize_optional")]
             pub proxy: Option<Proxy>,
             pub font: Font,
             pub scale_factor: ScaleFactor,
