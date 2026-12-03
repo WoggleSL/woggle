@@ -628,10 +628,12 @@ fn starters_button<'a>(
         .style(theme::text::secondary);
     let base = tooltip(
         container(bolt),
-        config
-            .tooltips
-            .show_for_buttons()
-            .then(|| crate::widget::tooltip::with_shortcut(config.scoutlink.t("starters"), None)),
+        config.tooltips.show_for_buttons().then(|| {
+            crate::widget::tooltip::with_shortcut(
+                config.scoutlink.t("starters"),
+                None,
+            )
+        }),
         tooltip::Position::Top,
         theme,
     );

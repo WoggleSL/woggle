@@ -26,14 +26,6 @@ use crate::{Theme, font};
 pub mod anchored_overlay;
 pub mod animated_image;
 pub mod badge;
-#[allow(dead_code)] // used by the settings rewrite
-pub mod field;
-#[allow(dead_code)] // used by the settings rewrite
-pub mod key_chip;
-#[allow(dead_code)] // used by the settings rewrite
-pub mod segmented;
-#[allow(dead_code)] // used by the settings rewrite
-pub mod switch;
 pub mod color_picker;
 pub mod context_menu;
 pub mod decorate;

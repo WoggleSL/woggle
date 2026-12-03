@@ -57,10 +57,7 @@ mod tests {
     fn shortcut_is_appended_only_when_bound() {
         assert_eq!(with_shortcut("Kanalmodus", None), "Kanalmodus");
         assert_eq!(
-            with_shortcut(
-                "Kanalmodus",
-                Some(&data::shortcut::KeyBind::Unbind)
-            ),
+            with_shortcut("Kanalmodus", Some(&data::shortcut::KeyBind::Unbind)),
             "Kanalmodus"
         );
     }

@@ -607,20 +607,16 @@ impl Sidebar {
         let mut layers: Vec<Element<'a, Message>> = vec![glyph.into()];
         if show_notification_dot {
             layers.push(
-                container(
-                    container(Space::new().width(7).height(7)).style(
-                        move |_: &Theme| container::Style {
-                            background: Some(iced::Background::Color(
-                                dot_color,
-                            )),
-                            border: iced::Border {
-                                radius: 4.0.into(),
-                                ..Default::default()
-                            },
+                container(container(Space::new().width(7).height(7)).style(
+                    move |_: &Theme| container::Style {
+                        background: Some(iced::Background::Color(dot_color)),
+                        border: iced::Border {
+                            radius: 4.0.into(),
                             ..Default::default()
                         },
-                    ),
-                )
+                        ..Default::default()
+                    },
+                ))
                 .width(22)
                 .height(22)
                 .align_x(iced::alignment::Horizontal::Right)

@@ -4,8 +4,7 @@ use strum::IntoEnumIterator;
 
 use crate::config::Error;
 use crate::shortcut::{
-    Command, FocusCommand, FocusCommands, KeyBind, KeyBinds,
-    Shortcut, shortcut,
+    Command, FocusCommand, FocusCommands, KeyBind, KeyBinds, Shortcut, shortcut,
 };
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]

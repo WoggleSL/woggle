@@ -54,19 +54,20 @@ impl WhoisModal {
             chips = chips.push(
                 container(
                     row![
-                        icon::check()
-                            .width(9)
-                            .height(9)
-                            .style(move |_: &Theme| iced::widget::text::Style {
+                        icon::check().width(9).height(9).style(
+                            move |_: &Theme| iced::widget::text::Style {
                                 color: Some(color)
-                            }),
+                            }
+                        ),
                         text(account.to_string()).size(small - 1.0),
                     ]
                     .spacing(4)
                     .align_y(iced::Alignment::Center),
                 )
                 .padding([1, 8])
-                .style(move |theme: &Theme| theme::container::chip(theme, color)),
+                .style(move |theme: &Theme| {
+                    theme::container::chip(theme, color)
+                }),
             );
         }
         if info.away.is_some() {
