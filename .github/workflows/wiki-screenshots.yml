@@ -62,7 +62,7 @@ jobs:
         if: steps.scenes.outputs.any == 'true'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q xvfb python3-pil python3-tomli fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji mesa-vulkan-drivers libgl1-mesa-dri \
+          sudo apt-get install -y -q xvfb python3-pil python3-tomli libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxi6 libxrandr2 fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji mesa-vulkan-drivers libgl1-mesa-dri \
             $(cat .github/linux-deps.txt)
 
       - name: Get the Linux build
@@ -157,7 +157,7 @@ jobs:
       - name: Install dependencies, a virtual display and fonts
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q xvfb python3-pil python3-tomli fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji mesa-vulkan-drivers libgl1-mesa-dri \
+          sudo apt-get install -y -q xvfb python3-pil python3-tomli libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxi6 libxrandr2 fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji mesa-vulkan-drivers libgl1-mesa-dri \
             $(cat .github/linux-deps.txt)
 
       - uses: dtolnay/rust-toolchain@master
