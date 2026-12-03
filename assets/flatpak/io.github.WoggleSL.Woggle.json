@@ -6,7 +6,7 @@
     "sdk-extensions" : [
         "org.freedesktop.Sdk.Extension.rust-stable"
     ],
-    "command": "halloy",
+    "command": "woggle",
     "finish-args": [
         "--device=dri",
         "--share=ipc",
@@ -22,11 +22,11 @@
     },
     "modules": [
         {
-            "name": "halloy",
+            "name": "woggle",
             "buildsystem": "simple",
             "build-options": {
                 "env": {
-                    "CARGO_HOME": "/run/build/halloy/cargo"
+                    "CARGO_HOME": "/run/build/woggle/cargo"
                 }
             },
             "build-commands": [
@@ -35,7 +35,7 @@
                 "mkdir -p /app/share/icons && cp -R ./assets/linux/icons/. /app/share/icons/",
                 "install -Dm644 ./assets/linux/io.github.WoggleSL.Woggle.metainfo.xml /app/share/metainfo/io.github.WoggleSL.Woggle.metainfo.xml",
                 "install -Dm644 ./assets/linux/io.github.WoggleSL.Woggle.desktop /app/share/applications/io.github.WoggleSL.Woggle.desktop",
-                "install -Dm755 ./target/packaging/halloy -t /app/bin/"
+                "install -Dm755 ./target/packaging/woggle -t /app/bin/"
             ],
             "sources": [
                 {

@@ -1,6 +1,6 @@
 #! /usr/bin/env -S bash -e
 
-TARGET="halloy"
+TARGET="woggle"
 PROFILE="packaging"
 ASSETS_DIR="assets/macos"
 RELEASE_DIR="target/$PROFILE"
