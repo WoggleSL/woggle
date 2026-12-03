@@ -444,11 +444,6 @@ impl FlagViewer {
             row![
                 icon::config().width(13).height(13),
                 text(self.t("fv_edit")).size(small),
-                container(text(self.t("fv_recommended")).size(small - 2.0))
-                    .padding([1, 7])
-                    .style(move |theme: &Theme| theme::container::chip(
-                        theme, info
-                    )),
             ]
             .spacing(7)
             .align_y(Alignment::Center),
@@ -456,6 +451,12 @@ impl FlagViewer {
         .padding([5, 12])
         .style(theme::button::action_primary)
         .on_press(act(Action::Edit(kind)));
+        let recommended =
+            container(text(self.t("fv_recommended")).size(small - 2.0))
+                .padding([1, 7])
+                .style(move |theme: &Theme| {
+                    theme::container::chip(theme, info)
+                });
 
         let mut top = row![
             back,
@@ -482,7 +483,7 @@ impl FlagViewer {
                 theme,
             ));
         }
-        top = top.push(edit);
+        top = top.push(recommended).push(edit);
 
         let default = self.default_severity();
         let shown = filter(

@@ -20,7 +20,7 @@ crop = "800x265+480+0"
 [[scene]]
 scene = "panel"
 image = "panel.png"
-crop = "400x635+884+163"
+crop = "400x635+880+163"
 
 [[scene]]
 scene = "whois"
@@ -55,37 +55,37 @@ crop = "610x575+335+113"
 [[scene]]
 scene = "settings:appearance"
 image = "settings.png"
-crop = "680x640+300+80"
+crop = "800x640+240+78"
 
 [[scene]]
 scene = "settings:moderation"
 image = "settings-moderation.png"
-crop = "680x640+300+80"
+crop = "800x640+240+78"
 
 [[scene]]
 scene = "settings:autoreply"
 image = "settings-autoreply.png"
-crop = "680x640+300+80"
+crop = "800x640+240+78"
 
 [[scene]]
 scene = "settings:flags"
 image = "settings-flags.png"
-crop = "680x640+300+80"
+crop = "800x640+240+78"
 
 [[scene]]
 scene = "settings:ntfy"
 image = "settings-ntfy.png"
-crop = "680x640+300+80"
+crop = "800x640+240+78"
 
 [[scene]]
 scene = "settings:connection"
 image = "settings-connection.png"
-crop = "680x640+300+80"
+crop = "800x640+240+78"
 
 [[scene]]
 scene = "settings:keyboard"
 image = "settings-keyboard.png"
-crop = "800x700+240+50"
+crop = "800x640+240+78"
 
 [[scene]]
 scene = "flag-viewer"
@@ -105,4 +105,4 @@ crop = "1280x800+0+0"
 [[scene]]
 scene = "settings:keyboard-conflict"
 image = "settings-keyboard-conflict.png"
-crop = "800x700+240+50"
+crop = "800x640+240+78"
