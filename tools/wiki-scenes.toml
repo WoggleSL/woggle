@@ -106,3 +106,8 @@ crop = "1280x800+0+0"
 scene = "settings:keyboard-conflict"
 image = "settings-keyboard-conflict.png"
 crop = "800x640+240+78"
+
+[[scene]]
+scene = "config-editor"
+image = "config-editor.png"
+crop = "1280x800+0+0"
