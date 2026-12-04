@@ -384,6 +384,10 @@ pub fn open(
             .chain(Task::done(Message::Modal(modal::Message::FlagViewer(
                 FlagAction::Show(Some(Cell::Flag(4, "no".to_string()))),
             )))),
+        "config-editor" => dashboard_message(dashboard::Message::Shortcut(
+            data::shortcut::Command::OpenConfigEditor,
+            false,
+        )),
         "list-editor" => dashboard_message(dashboard::Message::OpenListEditor(
             ListKind::Flag {
                 category: "swear".to_string(),

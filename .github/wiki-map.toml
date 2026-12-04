@@ -54,8 +54,8 @@ paths = [
     "src/buffer/config_editor.rs",
     "data/src/lists.rs",
 ]
-pages = ["Flag-Lists", "Features"]
-images = ["flag-viewer.png", "flag-viewer-list.png", "list-editor.png"]
+pages = ["Flag-Lists", "Features", "Config-Editor"]
+images = ["flag-viewer.png", "flag-viewer-list.png", "list-editor.png", "config-editor.png"]
 
 [[map]]
 name = "New flag list"

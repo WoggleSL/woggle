@@ -837,6 +837,8 @@ impl ConfigParser {
         self.inner.update(&settings.inner);
         self.error_line = settings.error_line;
         self.list = settings.list.clone();
+        // New settings restart the parser from the first line.
+        self.line = 0;
     }
 
     fn change_line(&mut self, line: usize) {
@@ -956,5 +958,92 @@ fn config_highlight(output: Code, theme: &Theme) -> Style {
                 style: None,
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parser(syntax: bool) -> ConfigParser {
+        ConfigParser::new(&Settings {
+            inner: highlighter::Settings {
+                token: "toml".to_owned(),
+            },
+            error_line: None,
+            list: Some(ListMode {
+                syntax,
+                duplicates: vec![2],
+                invalid: vec![],
+            }),
+        })
+    }
+
+    fn codes(
+        parser: &mut ConfigParser,
+        line: &str,
+    ) -> Vec<(Range<usize>, &'static str)> {
+        parser
+            .parse_line(line)
+            .map(|(range, code)| {
+                let name = match code {
+                    Code::List(ListCode::Plain) => "plain",
+                    Code::List(ListCode::Comment) => "comment",
+                    Code::List(ListCode::Meaning) => "meaning",
+                    Code::List(ListCode::Affix) => "affix",
+                    Code::List(ListCode::Regex) => "regex",
+                    Code::List(ListCode::Severity) => "severity",
+                    Code::List(ListCode::Duplicate) => "duplicate",
+                    Code::List(ListCode::Invalid) => "invalid",
+                    _ => "other",
+                };
+                (range, name)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn list_lines_are_covered_end_to_end() {
+        let mut p = parser(true);
+
+        assert_eq!(codes(&mut p, "# note"), vec![(0..6, "comment")]);
+        assert_eq!(
+            codes(&mut p, "dritt # shit !2"),
+            vec![(0..5, "plain"), (5..12, "meaning"), (12..15, "severity")]
+        );
+        // The third line (index 2) is a duplicate.
+        assert_eq!(codes(&mut p, "dritt"), vec![(0..5, "duplicate")]);
+        assert_eq!(codes(&mut p, "fan*"), vec![(0..4, "affix")]);
+        assert_eq!(p.current_line(), 4);
+    }
+
+    #[test]
+    fn new_settings_restart_line_numbers() {
+        let mut p = parser(true);
+
+        codes(&mut p, "a");
+        codes(&mut p, "b");
+        // New settings (an edit marked line 2 as a duplicate) restart highlighting at the top.
+        p.update(&Settings {
+            inner: highlighter::Settings {
+                token: "toml".to_owned(),
+            },
+            error_line: None,
+            list: Some(ListMode {
+                syntax: true,
+                duplicates: vec![0],
+                invalid: vec![],
+            }),
+        });
+
+        assert_eq!(p.current_line(), 0);
+        assert_eq!(codes(&mut p, "dritt"), vec![(0..5, "duplicate")]);
+    }
+
+    #[test]
+    fn plain_lists_have_no_syntax_colours() {
+        let mut p = parser(false);
+
+        assert_eq!(codes(&mut p, "nora"), vec![(0..4, "plain")]);
     }
 }
