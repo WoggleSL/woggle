@@ -1,6 +1,6 @@
 name: Update wiki stats
 
-# Rebuilds the wiki's Stats page and its charts (tools/stats.py) after every push
+# Rebuilds the wiki's Stats pages (English, no, da, sv) and their charts (tools/stats.py) after every push
 # to main. Pushes only when a number or a chart changed.
 
 on:
@@ -44,12 +44,17 @@ jobs:
           git -c credential.helper= -c "$auth" clone --quiet "https://github.com/$GH_REPO.wiki.git" "$RUNNER_TEMP/wiki"
           mkdir -p "$RUNNER_TEMP/wiki/images/stats"
           cp stats.md "$RUNNER_TEMP/wiki/Stats.md"
+          for lang in no da sv; do
+            cp "stats-$lang.md" "$RUNNER_TEMP/wiki/$lang/$lang-Stats.md"
+          done
           cp stats-charts/*.svg "$RUNNER_TEMP/wiki/images/stats/"
           cd "$RUNNER_TEMP/wiki"
-          git add -A Stats.md images/stats
+          pages="Stats.md no/no-Stats.md da/da-Stats.md sv/sv-Stats.md"
+          git add -A $pages images/stats
           # The "Updated ..." line changes on every run; push only for real changes.
           if git diff --cached --quiet -- images/stats \
-            && ! git diff --cached -U0 -- Stats.md | grep '^[-+][^-+]' | grep -qv '^[-+]Updated '; then
+            && ! git diff --cached -U0 -- $pages | grep '^[-+][^-+]' \
+              | grep -qvE '^[-+](Updated|Oppdatert|Opdateret|Uppdaterad) '; then
             echo "No change in the numbers or charts"
             exit 0
           fi
