@@ -2,16 +2,62 @@
 
 ## Unreleased (v2.0.0)
 
-- **Own folders:** Woggle keeps its config, data and cache in `woggle` folders (`~/.config/woggle`, `%AppData%\woggle`, `~/Library/Application Support/woggle`) instead of sharing Halloy's. On first start it copies anything missing from the old `halloy` folders once, and leaves them alone after that
+Major version because the folders, the app id and the binary name change. Read **Moving from v1** first.
+
+### Moving from v1
+
+- **Own folders:** Woggle keeps its config, data and cache in `woggle` folders (`~/.config/woggle`, `%AppData%\woggle`, `~/Library/Application Support/woggle`) instead of sharing Halloy's. On first start it copies anything missing from the old `halloy` folders once (one marker per old folder), and leaves them alone after that
 - **New app id:** `io.github.WoggleSL.Woggle`. Linux launchers made by hand need `StartupWMClass=io.github.WoggleSL.Woggle` (and `Icon=io.github.WoggleSL.Woggle`) so the taskbar matches the window
-- Escape closes the open window or card, including the WHOIS card
+- **Binary name:** the program is `woggle` / `woggle.exe` everywhere (builds, Flatpak, `.desktop` `Exec=`)
+- **Tor removed:** the unused Tor proxy is gone. `proxy = "tor"` or `[proxy.tor]` in an old config logs a warning and connects without a proxy
+- New installs start with the `woggle-night` theme; existing themes are kept
+
+### New interface
+
+- **Settings window** regrouped by task into seven tabs (Utseende, Moderasjon, Flagging, Varsler, Autosvar, Tilkobling, Taster) with a search box. Switches with a one-line hint and the default value replace the checkboxes, badges mark settings that affect every ban or need a reconnect, and unsaved changes are counted and asked about before closing
+- **Theme picker** with live preview: `woggle-night`, `scoutlink-dark`, `scoutlink-light`, ferra and your own themes, separately for dark and light mode
+- **Keyboard (Taster):** click a key and press the combination instead of typing key names. One key, one action: a key that is already taken shows which action uses it and offers to move it
+- **Lists are edited as text** in the same pane as the config editor (flag words, local allow list, autoreply exempt nicks and lines, ntfy keywords, alternative nicks, auto-join channels), with highlighting, duplicate and bad-regex warnings, find and reset to default
+- **Word lists window:** browse every flag list by category and language, search, filter by severity and test a message against the lists
+- **ntfy setup** as a four-step checklist with a random secret channel name and a test button
+- Icon buttons have tooltips with their keyboard shortcut, icons follow the theme, and the Woggle and ScoutLink logos are sharp at any scale
+- Escape closes the open window or card, including the WHOIS card, and a WHOIS card no longer replaces a window that is already open
 - Clicking a channel in the sidebar while an internal pane (Moderation, logs…) is focused replaces it instead of opening a split
-- WOGGLE coordination only trusts what the channel itself shows
-- Flags: allowed phrases, fewer cross-language false positives, more Danish and Swedish safety phrases
+- Channel modes window waits for the modes before showing switches and follows mode changes while open
+- Duplicate key bindings in a hand-edited config no longer stop it loading: a warning is logged and the first binding wins
+
+### Moderation and flags
+
+- Flagging, behaviour tracking and ntfy pushes only run on ScoutLink servers
+- Only the real service nicks (ChanServ, NickServ, OperServ, MemoServ, HostServ, BotServ, Global) are exempt from flags, not every nick ending in "serv"
+- Flag meanings are shown in your interface language, and the hour abbreviation follows it too
+- Flags: allowed phrases, fewer false positives (dating words, "fan", phone-like numbers, cross-language words), more Danish and Swedish safety phrases, duplicate entries removed
+- A local `flags/allow.txt` adds to the built-in allow list instead of replacing it
+- Shared bans: WOGGLE coordination only trusts what the channel itself shows, a ban is verified by its setter, and timed unbans are kept until the unban is seen
+- Panel bans are recorded only after they were sent; `/slban` caps the time at one year and warns when only a nick mask is available
+- CTCP WOGGLE shares only the name colour, answers only nicks in a shared channel at most every 30 seconds, and colours are looked up per server
+- ntfy: whitelist mode also requires known channel modes, each kind of push has its own rate limit, and an access token is never sent over plain http
+
+### Updates and builds
+
+- **macOS (experimental)** universal `Woggle.app` in a `.dmg`, not signed: the first start needs right-click → Open. Not tested by the maintainers yet
+- **Flatpak** bundle `woggle-linux-x86_64.flatpak`
+- Releases include `SHA256SUMS`. The updater downloads over HTTPS without `gh`, into a private temporary folder, and refuses a file whose checksum does not match
+- The updater picks the file for your OS (macOS only links to the release page), runs one install at a time, cleans up after a failed install and waits for the old copy to exit before restarting
+
+### Fixes
+
+- Saving the settings window keeps a custom `[context_menu.panel]`, comments and unknown keys, writes safely and refuses values config.toml would not load
+- The Chat logs window no longer freezes during big exports or deletes, never overwrites an export and reports rows it could not read
+- The list editor highlights duplicates and invalid lines on the right lines after an edit
 - Logs are named `woggle.<date>.log`, paste files `woggle-paste-…`, and the random default nick is `woggle<digits>`
 - The About window links to the issue tracker instead of an e-mail address
 - Leftover Halloy artwork removed, Windows resources renamed to `woggle`
-- Documentation moved to the [wiki](https://github.com/WoggleSL/woggle/wiki), now in English, Norwegian, Danish and Swedish
+- Dependencies updated for security advisories
+
+### Project
+
+- Documentation moved to the [wiki](https://github.com/WoggleSL/woggle/wiki), in English, Norwegian, Danish and Swedish, with screenshots taken from the app itself and a [Stats](https://github.com/WoggleSL/woggle/wiki/Stats) page
 - The project lives at [WoggleSL/woggle](https://github.com/WoggleSL/woggle); see [wogglesl.github.io](https://wogglesl.github.io)
 
 ## v1.1.0
