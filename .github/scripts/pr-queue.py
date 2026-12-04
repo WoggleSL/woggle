@@ -24,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 ORG = "WoggleSL"
 PROJECT = int(os.environ.get("QUEUE_PROJECT", "4"))
@@ -196,8 +197,12 @@ def do_approve(pr, actor, via, after=None):
     r = gql('mutation($i:ID!){mergePullRequest(input:{pullRequestId:$i,mergeMethod:SQUASH}){pullRequest{mergeCommit{oid}}}}',
             check=False, token=REVIEW_TOKEN, i=pr["id"])
     if "errors" in r:
-        if fetch_pr(pr["repository"]["name"], pr["number"])["state"] == "MERGED":
-            return MERGED  # another run merged it a moment ago
+        # A comment command and the board sync can reach the same PR at once. The other run's
+        # merge can still be "in progress" here, so give it up to 30 seconds to land.
+        for wait in (0, 5, 10, 15):
+            time.sleep(wait)
+            if fetch_pr(pr["repository"]["name"], pr["number"])["state"] == "MERGED":
+                return MERGED  # another run merged it a moment ago
         comment(pr, f"Approved, but merging failed: {r['errors'][0].get('message', 'unknown error')}" + signature(actor, via))
         return AUTHOR
     oid = (((r.get("data") or {}).get("mergePullRequest") or {}).get("pullRequest") or {}).get("mergeCommit") or {}
